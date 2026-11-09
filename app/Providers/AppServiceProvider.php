@@ -27,6 +27,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot()
     {
+        if (class_exists(\Barryvdh\Debugbar\Facades\Debugbar::class)) {
+            if ($this->app->environment('production') || ! config('debugbar.enabled')) {
+                \Barryvdh\Debugbar\Facades\Debugbar::disable();
+            }
+        }
+
         try {
             if (Schema::hasTable('categories')) {
                 // If they use products_count on the header, we can just fetch categories and let them use it.
