@@ -8,13 +8,9 @@ use App\Models\WebSetting;
 
 class ProductPriceCalculator
 {
-    const NORMAL_DEALER_PROFIT_PERCENT  = 15;
-    const SPECIAL_DEALER_PROFIT_PERCENT = 25;
-    const RETAIL_MULTIPLIER             = 42.85714;
-
     public function calculate(int $productId, ?int $dealerId = null): array
     {
-        $recipe = ProductRecipe::with('items.rawMaterialProduct')
+        $recipe = ProductRecipe::with(['items.rawMaterialProduct', 'costSetting.items'])
             ->where('product_id', $productId)
             ->firstOrFail();
 
@@ -26,7 +22,6 @@ class ProductPriceCalculator
 
         foreach ($recipe->items as $item) {
             $material = $item->rawMaterialProduct;
-
 
             $qty  = round($item->area * $material->grade_value, 2);
             $cost = round($qty * $material->price_per_unit, 2);
@@ -44,10 +39,6 @@ class ProductPriceCalculator
         }
 
         // 2. Fixed charges (dynamically loaded from linked CostSetting if available, otherwise legacy fields)
-        if ($recipe->cost_setting_id && $recipe->relationLoaded('costSetting') === false) {
-            $recipe->load('costSetting.items');
-        }
-
         if ($recipe->costSetting && $recipe->costSetting->items->isNotEmpty()) {
             $charges = [];
             foreach ($recipe->costSetting->items as $csItem) {
@@ -73,7 +64,7 @@ class ProductPriceCalculator
         // 3. Total cost price
         $totalCostPrice = round($materialCost + $chargesTotal, 2);
 
-        // 4–5. Dealer and retail prices use the profit calculation (percentage or fixed)
+        // 4–5. Dealer and retail prices dynamically use the profit configured in the recipe
         $priced = $this->pricesFromCost($totalCostPrice, $dealer, $recipe);
         $profitPercent = $priced['profit_percent'];
         $profitAmount = $priced['profit_amount'];
@@ -85,37 +76,30 @@ class ProductPriceCalculator
             'dealer_id'         => $dealerId,
             'dealer_type'       => ($dealer && $dealer->is_special) ? 'special' : 'normal',
             'items'             => $itemBreakdown,
-            'material_cost'     => round($materialCost),
-            'charges_total'     => round($chargesTotal),
-            'total_cost_price'  => round($totalCostPrice),
-            'profit_percent'    => round($profitPercent),
-            'profit_amount'     => round($profitAmount),
-            'dealer_price'      => round($dealerPrice),
-            'retail_price'      => round($retailPrice),
+            'material_cost'     => round($materialCost, 2),
+            'charges_total'     => round($chargesTotal, 2),
+            'total_cost_price'  => round($totalCostPrice, 2),
+            'profit_percent'    => round($profitPercent, 2),
+            'profit_amount'     => round($profitAmount, 2),
+            'dealer_price'      => round($dealerPrice, 2),
+            'retail_price'      => round($retailPrice, 2),
         ];
     }
 
     /**
-     * Regular-sale prices from a cost amount.
+     * Regular-sale prices from a cost amount based on product recipe configuration.
      */
     public function pricesFromCost(float $cost, ?Dealer $dealer = null, ?ProductRecipe $recipe = null): array
     {
-        $settings = $this->profitSettings();
         if ($dealer && $dealer->is_special) {
-            $profitVal = ($recipe && $recipe->special_dealer_profit_percent > 0)
-                ? (float) $recipe->special_dealer_profit_percent
-                : $settings['special'];
+            $profitVal = $recipe ? (float) ($recipe->special_dealer_profit_percent ?? 0) : 0;
             $profitType = $recipe ? ($recipe->special_dealer_profit_type ?? 'percentage') : 'percentage';
         } else {
-            $profitVal = ($recipe && $recipe->dealer_profit_percent > 0)
-                ? (float) $recipe->dealer_profit_percent
-                : $settings['regular'];
+            $profitVal = $recipe ? (float) ($recipe->dealer_profit_percent ?? 0) : 0;
             $profitType = $recipe ? ($recipe->dealer_profit_type ?? 'percentage') : 'percentage';
         }
 
-        $retailVal = ($recipe && $recipe->normal_customer_profit_percent > 0)
-            ? (float) $recipe->normal_customer_profit_percent
-            : null;
+        $retailVal = $recipe ? (float) ($recipe->normal_customer_profit_percent ?? 0) : 0;
         $retailType = $recipe ? ($recipe->normal_customer_profit_type ?? 'percentage') : 'percentage';
 
         return $this->applyProfit($cost, $profitVal, $profitType, $retailVal, $retailType);
@@ -126,41 +110,36 @@ class ProductPriceCalculator
      */
     public function quote(int $productId): array
     {
-        $recipe = ProductRecipe::with('costSetting.items')->where('product_id', $productId)->first();
+        $recipe = ProductRecipe::with(['costSetting.items', 'items.rawMaterialProduct'])->where('product_id', $productId)->first();
         $result = $this->calculate($productId, null);
-        $settings = $this->profitSettings();
 
-        $regularDealerVal = ($recipe && $recipe->dealer_profit_percent > 0)
-            ? (float) $recipe->dealer_profit_percent
-            : $settings['regular'];
+        $regularDealerVal = $recipe ? (float) ($recipe->dealer_profit_percent ?? 0) : 0;
         $regularDealerType = $recipe ? ($recipe->dealer_profit_type ?? 'percentage') : 'percentage';
 
-        $specialDealerVal = ($recipe && $recipe->special_dealer_profit_percent > 0)
-            ? (float) $recipe->special_dealer_profit_percent
-            : $settings['special'];
+        $specialDealerVal = $recipe ? (float) ($recipe->special_dealer_profit_percent ?? 0) : 0;
         $specialDealerType = $recipe ? ($recipe->special_dealer_profit_type ?? 'percentage') : 'percentage';
 
-        $retailVal = ($recipe && $recipe->normal_customer_profit_percent > 0)
-            ? (float) $recipe->normal_customer_profit_percent
-            : null;
+        $retailVal = $recipe ? (float) ($recipe->normal_customer_profit_percent ?? 0) : 0;
         $retailType = $recipe ? ($recipe->normal_customer_profit_type ?? 'percentage') : 'percentage';
 
-        $special = $this->applyProfit((float) $result['total_cost_price'], $specialDealerVal, $specialDealerType, $retailVal, $retailType);
+        $cost = (float) $result['total_cost_price'];
+        $regular = $this->applyProfit($cost, $regularDealerVal, $regularDealerType, $retailVal, $retailType);
+        $special = $this->applyProfit($cost, $specialDealerVal, $specialDealerType, $retailVal, $retailType);
 
         $result['regular_dealer_percent'] = $regularDealerVal;
         $result['regular_dealer_type'] = $regularDealerType;
-        $result['regular_dealer_profit_amount'] = round($result['profit_amount']);
-        $result['regular_dealer_price'] = round($result['dealer_price']);
+        $result['regular_dealer_profit_amount'] = round($regular['profit_amount'], 2);
+        $result['regular_dealer_price'] = round($regular['dealer_price'], 2);
 
         $result['special_dealer_percent'] = $specialDealerVal;
         $result['special_dealer_type'] = $specialDealerType;
-        $result['special_dealer_profit_amount'] = round($special['profit_amount']);
-        $result['special_dealer_price'] = round($special['dealer_price']);
+        $result['special_dealer_profit_amount'] = round($special['profit_amount'], 2);
+        $result['special_dealer_price'] = round($special['dealer_price'], 2);
 
         $result['customer_profit_percent'] = $retailVal;
         $result['customer_profit_type'] = $retailType;
-        $result['customer_profit_amount'] = round($result['retail_price'] - $result['total_cost_price']);
-        $result['regular_price'] = round($result['retail_price']);
+        $result['customer_profit_amount'] = round($regular['retail_profit_amount'], 2);
+        $result['regular_price'] = round($regular['retail_price'], 2);
 
         return $result;
     }
@@ -172,10 +151,10 @@ class ProductPriceCalculator
         return [
             'regular' => ($setting && $setting->dealer_profit_percent !== null)
                 ? (float) $setting->dealer_profit_percent
-                : (float) self::NORMAL_DEALER_PROFIT_PERCENT,
+                : 0.0,
             'special' => ($setting && $setting->special_dealer_profit_percent !== null)
                 ? (float) $setting->special_dealer_profit_percent
-                : (float) self::SPECIAL_DEALER_PROFIT_PERCENT,
+                : 0.0,
         ];
     }
 
@@ -191,22 +170,22 @@ class ProductPriceCalculator
         }
 
         // Retail / Normal Customer price
-        if ($retailProfitValue !== null && $retailProfitValue > 0) {
-            if ($retailProfitType === 'fixed') {
-                $retailPrice = round($cost + $retailProfitValue, 2);
-            } else {
-                $retailPrice = round($cost + ($cost * ($retailProfitValue / 100)), 2);
-            }
+        $retailProfit = (float) ($retailProfitValue ?? 0);
+        if ($retailProfitType === 'fixed') {
+            $retailProfitAmount = round($retailProfit, 2);
+            $retailPrice = round($cost + $retailProfitAmount, 2);
         } else {
-            $retailPrice = round(($dealerPrice * (self::RETAIL_MULTIPLIER / 100)) + $dealerPrice, 2);
+            $retailProfitAmount = round($cost * ($retailProfit / 100), 2);
+            $retailPrice = round($cost + $retailProfitAmount, 2);
         }
 
         return [
-            'profit_percent' => $profitValue,
-            'profit_type'    => $profitType,
-            'profit_amount'  => $profitAmount,
-            'dealer_price'   => $dealerPrice,
-            'retail_price'   => $retailPrice,
+            'profit_percent'       => $profitValue,
+            'profit_type'          => $profitType,
+            'profit_amount'        => $profitAmount,
+            'dealer_price'         => $dealerPrice,
+            'retail_profit_amount' => $retailProfitAmount,
+            'retail_price'         => $retailPrice,
         ];
     }
 }

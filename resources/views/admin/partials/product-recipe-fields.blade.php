@@ -26,10 +26,6 @@
         }
     }
     $selectedMaterialIds = collect($existingItems)->pluck('raw_material_product_id')->map(fn ($id) => (int) $id)->all();
-    $webSetting = \App\Models\WebSetting::first();
-    $defaultDealerProfit = $webSetting ? $webSetting->dealer_profit_percent : 25;
-    $defaultSpecialDealerProfit = $webSetting ? $webSetting->special_dealer_profit_percent : 15;
-    $defaultCustomerProfit = 40;
 
     $dealerProfitType = old('dealer_profit_type', $recipe->dealer_profit_type ?? 'percentage');
     $specialDealerProfitType = old('special_dealer_profit_type', $recipe->special_dealer_profit_type ?? 'percentage');
