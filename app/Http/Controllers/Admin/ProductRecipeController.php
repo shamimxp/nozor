@@ -118,7 +118,12 @@ class ProductRecipeController extends Controller
 
         $totalCharges = 0;
         if ($recipe->costSetting && $recipe->costSetting->items->isNotEmpty()) {
-            $totalCharges = (float)$recipe->costSetting->items->sum('cost_price');
+            foreach ($recipe->costSetting->items as $csItem) {
+                if ($csItem->costHead && (int) $csItem->costHead->status !== 1) {
+                    continue;
+                }
+                $totalCharges += (float) $csItem->cost_price;
+            }
         } else {
             $totalCharges = (float)(
                 $recipe->body_charge + $recipe->finishing_charge + $recipe->bearing +

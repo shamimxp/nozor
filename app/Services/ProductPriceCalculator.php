@@ -10,7 +10,7 @@ class ProductPriceCalculator
 {
     public function calculate(int $productId, ?int $dealerId = null): array
     {
-        $recipe = ProductRecipe::with(['items.rawMaterialProduct', 'costSetting.items'])
+        $recipe = ProductRecipe::with(['items.rawMaterialProduct', 'costSetting.items.costHead'])
             ->where('product_id', $productId)
             ->firstOrFail();
 
@@ -42,6 +42,9 @@ class ProductPriceCalculator
         if ($recipe->costSetting && $recipe->costSetting->items->isNotEmpty()) {
             $charges = [];
             foreach ($recipe->costSetting->items as $csItem) {
+                if ($csItem->costHead && (int) $csItem->costHead->status !== 1) {
+                    continue;
+                }
                 $charges[] = (float) $csItem->cost_price;
             }
             $chargesTotal = array_sum($charges);

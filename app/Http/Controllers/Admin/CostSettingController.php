@@ -34,7 +34,14 @@ class CostSettingController extends Controller
     public function index(Request $request)
     {
         if ($request->ajax()) {
-            $data = CostSetting::with('items.costHead')->latest()->get();
+            $data = CostSetting::with([
+                'items' => function ($query) {
+                    $query->whereHas('costHead', function ($q) {
+                        $q->where('status', 1);
+                    });
+                },
+                'items.costHead'
+            ])->latest()->get();
 
             return DataTables::of($data)
                 ->addIndexColumn()
@@ -110,7 +117,14 @@ class CostSettingController extends Controller
      */
     public function getDetails($id)
     {
-        $costSetting = CostSetting::with(['items.costHead'])->findOrFail($id);
+        $costSetting = CostSetting::with([
+            'items' => function ($query) {
+                $query->whereHas('costHead', function ($q) {
+                    $q->where('status', 1);
+                });
+            },
+            'items.costHead'
+        ])->findOrFail($id);
 
         $items = $costSetting->items->map(function ($item) {
             return [
@@ -181,7 +195,15 @@ class CostSettingController extends Controller
      */
     public function show($id)
     {
-        $costSetting = CostSetting::with(['items.costHead'])->findOrFail($id);
+        $costSetting = CostSetting::with([
+            'items' => function ($query) {
+                $query->whereHas('costHead', function ($q) {
+                    $q->where('status', 1);
+                });
+            },
+            'items.costHead'
+        ])->findOrFail($id);
+
         return view('admin.cost-setting.show', compact('costSetting'));
     }
 
@@ -190,10 +212,16 @@ class CostSettingController extends Controller
      */
     public function edit($id)
     {
-        $costSetting = CostSetting::with('items')->findOrFail($id);
+        $costSetting = CostSetting::with([
+            'items' => function ($query) {
+                $query->whereHas('costHead', function ($q) {
+                    $q->where('status', 1);
+                });
+            }
+        ])->findOrFail($id);
 
-        // Fetch all cost heads (active ones, plus any currently attached even if inactive)
-        $costHeads = CostHead::orderBy('title', 'asc')->get();
+        // Fetch only active cost heads
+        $costHeads = CostHead::where('status', 1)->orderBy('title', 'asc')->get();
 
         // Index existing prices by cost_head_id for simple lookup
         $itemPrices = $costSetting->items->pluck('cost_price', 'cost_head_id')->toArray();

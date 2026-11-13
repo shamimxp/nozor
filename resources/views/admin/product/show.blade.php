@@ -54,6 +54,9 @@
 
     if ($hasCostSetting) {
         foreach ($costSetting->items as $csItem) {
+            if ($csItem->costHead && (int) $csItem->costHead->status !== 1) {
+                continue;
+            }
             $chargeVal = (float) $csItem->cost_price;
             $totalCharges += $chargeVal;
             $chargesBreakdown[] = [

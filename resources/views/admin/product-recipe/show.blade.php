@@ -62,6 +62,9 @@
                         <div class="card-body p-2">
                             <div class="row">
                                 @foreach($recipe->costSetting->items as $headItem)
+                                    @if(optional($headItem->costHead)->status != 1)
+                                        @continue
+                                    @endif
                                     <div class="col-lg-3 col-md-4 col-sm-6 mb-1">
                                         <div class="border rounded p-1 bg-white">
                                             <small class="text-muted font-weight-bold d-block text-truncate" title="{{ $headItem->costHead->title ?? 'N/A' }}">
