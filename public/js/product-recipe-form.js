@@ -126,45 +126,91 @@
         $('#calc_charges_total').text(totalCharges.toFixed(2));
         $('#calc_product_cost').text(totalProductCost.toFixed(2));
 
+        if ($('#is_manufacturer').length && $('#is_manufacturer').is(':checked')) {
+            $('#cost_price').val(totalProductCost.toFixed(2));
+        }
+
         // 1. Dealer pricing (% or fixed)
-        var dealerType = $('input[name="dealer_profit_type"]:checked').val() || 'percentage';
+        var globalType = $('input[name="global_profit_type"]:checked').val() || $('#dealer_profit_type').val() || 'percentage';
+        var dealerType = $('#dealer_profit_type').val() || globalType;
         var dealerVal = parseFloat($('#dealer_profit_percent').val()) || 0;
         var dealerProfitAmount = 0;
         if (dealerType === 'fixed') {
             dealerProfitAmount = dealerVal;
         } else {
-            dealerProfitAmount = Math.round((totalProductCost * (dealerVal / 100)) * 100) / 100;
+            dealerProfitAmount = totalProductCost * (dealerVal / 100);
         }
-        var dealerPrice = Math.round((totalProductCost + dealerProfitAmount) * 100) / 100;
-        $('#calc_dealer_profit_amount').text(dealerProfitAmount.toFixed(2));
-        $('#calc_dealer_price').text(dealerPrice.toFixed(2));
+        var dealerProfitRounded = Math.round(dealerProfitAmount);
+        var dealerPrice = Math.round(totalProductCost + dealerProfitRounded);
+        $('#calc_dealer_profit_amount').text(dealerProfitRounded);
+        $('#calc_dealer_price').text(dealerPrice);
 
         // 2. Special dealer pricing (% or fixed)
-        var specialType = $('input[name="special_dealer_profit_type"]:checked').val() || 'percentage';
+        var specialType = $('#special_dealer_profit_type').val() || globalType;
         var specialVal = parseFloat($('#special_dealer_profit_percent').val()) || 0;
         var specialProfitAmount = 0;
         if (specialType === 'fixed') {
             specialProfitAmount = specialVal;
         } else {
-            specialProfitAmount = Math.round((totalProductCost * (specialVal / 100)) * 100) / 100;
+            specialProfitAmount = totalProductCost * (specialVal / 100);
         }
-        var specialPrice = Math.round((totalProductCost + specialProfitAmount) * 100) / 100;
-        $('#calc_special_dealer_profit_amount').text(specialProfitAmount.toFixed(2));
-        $('#calc_special_dealer_price').text(specialPrice.toFixed(2));
+        var specialProfitRounded = Math.round(specialProfitAmount);
+        var specialPrice = Math.round(totalProductCost + specialProfitRounded);
+        $('#calc_special_dealer_profit_amount').text(specialProfitRounded);
+        $('#calc_special_dealer_price').text(specialPrice);
 
         // 3. Normal customer pricing (% or fixed)
-        var customerType = $('input[name="normal_customer_profit_type"]:checked').val() || 'percentage';
+        var customerType = $('#normal_customer_profit_type').val() || globalType;
         var customerVal = parseFloat($('#normal_customer_profit_percent').val()) || 0;
         var customerProfitAmount = 0;
         if (customerType === 'fixed') {
             customerProfitAmount = customerVal;
         } else {
-            customerProfitAmount = Math.round((totalProductCost * (customerVal / 100)) * 100) / 100;
+            customerProfitAmount = totalProductCost * (customerVal / 100);
         }
-        var customerPrice = Math.round((totalProductCost + customerProfitAmount) * 100) / 100;
-        $('#calc_customer_profit_amount').text(customerProfitAmount.toFixed(2));
-        $('#calc_customer_price').text(customerPrice.toFixed(2));
+        var customerProfitRounded = Math.round(customerProfitAmount);
+        var customerPrice = Math.round(totalProductCost + customerProfitRounded);
+        $('#calc_customer_profit_amount').text(customerProfitRounded);
+        $('#calc_customer_price').text(customerPrice);
     }
+
+    function getMinCustomerProfit(dealerVal, specialVal) {
+        var maxVal = Math.max(dealerVal, specialVal);
+        if (maxVal <= 0) return 0;
+        return (maxVal % 1 === 0) ? (maxVal + 1) : (Math.ceil(maxVal) > maxVal ? Math.ceil(maxVal) : (maxVal + 1));
+    }
+
+    function autoAdjustCustomerProfit() {
+        var isManufacturer = $('#is_manufacturer').length ? $('#is_manufacturer').is(':checked') : true;
+        if (!isManufacturer) {
+            return;
+        }
+
+        var dealerVal = parseFloat($('#dealer_profit_percent').val()) || 0;
+        var specialVal = parseFloat($('#special_dealer_profit_percent').val()) || 0;
+        var maxDealer = Math.max(dealerVal, specialVal);
+        if (maxDealer <= 0) {
+            return;
+        }
+
+        var customerInput = $('#normal_customer_profit_percent');
+        var customerRaw = customerInput.val();
+        var customerVal = parseFloat(customerRaw) || 0;
+
+        // If condition does not meet (customerVal <= maxDealer), real-time change to be greater than dealer & special dealer!
+        if (customerRaw !== '' && customerVal <= maxDealer) {
+            var minProfit = getMinCustomerProfit(dealerVal, specialVal);
+            customerInput.val(minProfit.toFixed(2));
+            calculateProductPricing();
+        }
+    }
+
+    window.getMinCustomerProfit = getMinCustomerProfit;
+    window.autoAdjustCustomerProfit = autoAdjustCustomerProfit;
+    window.validateCustomerProfit = function () {
+        autoAdjustCustomerProfit();
+        return true;
+    };
 
     window.calculateProductPricing = calculateProductPricing;
 
@@ -266,7 +312,30 @@
         loadCostSettingDetails(csId);
     });
 
-    // Profit type toggle handlers (% vs Fixed)
+    // Unified profit type toggle handler (% vs Fixed)
+    $(document).on('change', 'input[name="global_profit_type"]', function () {
+        var type = $(this).val();
+        var symbol = type === 'fixed' ? '৳' : '%';
+        $('input[name="global_profit_type"]').closest('label').removeClass('active');
+        $(this).closest('label').addClass('active');
+
+        $('#dealer_profit_type').val(type);
+        $('#special_dealer_profit_type').val(type);
+        $('#normal_customer_profit_type').val(type);
+
+        $('#dealer_profit_label').html('Dealer Profit (' + symbol + ') <span class="text-danger">*</span>');
+        $('#dealer_profit_unit').text(symbol);
+
+        $('#special_dealer_profit_label').html('Special Dealer Profit (' + symbol + ') <span class="text-danger">*</span>');
+        $('#special_dealer_profit_unit').text(symbol);
+
+        $('#normal_customer_profit_label').html('Customer Profit (' + symbol + ') <span class="text-danger">*</span>');
+        $('#normal_customer_profit_unit').text(symbol);
+
+        calculateProductPricing();
+    });
+
+    // Fallback individual toggle handlers if present
     $(document).on('change', 'input[name="dealer_profit_type"]', function () {
         var type = $(this).val();
         var symbol = type === 'fixed' ? '৳' : '%';
@@ -331,9 +400,9 @@
         calculateProductPricing();
     });
 
-    $(document).on('input', '.row-width, .row-height, .row-thickness', function () {
+    $(document).on('input change keyup paste', '.row-width, .row-height, .row-thickness', function () {
         var tr = $(this).closest('tr');
-        var type = (tr.data('type') || '').toString();
+        var type = (tr.data('type') || '').toString().toLowerCase();
         var grade = parseFloat(tr.data('grade')) || 0;
         var t = parseFloat(tr.find('.row-thickness').val()) || 0;
         var w = parseFloat(tr.find('.row-width').val()) || 0;
@@ -353,12 +422,16 @@
         calculateProductPricing();
     });
 
-    $(document).on('input change', '.legacy-charge-input', function () {
+    $(document).on('input change keyup paste', '.legacy-charge-input', function () {
         calculateProductPricing();
     });
 
-    $(document).on('input change', '#dealer_profit_percent, #special_dealer_profit_percent, #normal_customer_profit_percent', function () {
+    $(document).on('input change keyup paste', '#dealer_profit_percent, #special_dealer_profit_percent, #normal_customer_profit_percent', function () {
         calculateProductPricing();
+    });
+
+    $(document).on('change blur', '#normal_customer_profit_percent, #dealer_profit_percent, #special_dealer_profit_percent', function () {
+        autoAdjustCustomerProfit();
     });
 
     var selectedFiles = new DataTransfer();
@@ -413,6 +486,13 @@
 
     $(document).on('click', '.remove-existing-image', function () {
         $(this).closest('.existing-image-wrapper').remove();
+    });
+
+    $(document).on('submit', 'form', function () {
+        var isManufacturer = $('#is_manufacturer').length ? $('#is_manufacturer').is(':checked') : false;
+        if (isManufacturer) {
+            autoAdjustCustomerProfit();
+        }
     });
 
     $(function () {

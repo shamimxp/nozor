@@ -34,6 +34,8 @@ class ProductRecipeWriter
             }
         }
 
+        $globalProfitType = $request->input('global_profit_type', 'percentage');
+
         $recipe->fill([
             'product_id' => $product->id,
             'cost_setting_id' => $request->filled('cost_setting_id') ? $request->cost_setting_id : null,
@@ -48,11 +50,11 @@ class ProductRecipeWriter
             'wire_price' => $request->filled('wire_price') ? $request->wire_price : 0,
             'pitol_price' => $request->filled('pitol_price') ? $request->pitol_price : 0,
             'dealer_profit_percent' => $request->filled('dealer_profit_percent') ? $request->dealer_profit_percent : 0,
-            'dealer_profit_type' => $request->input('dealer_profit_type', 'percentage'),
+            'dealer_profit_type' => $request->input('dealer_profit_type', $globalProfitType),
             'special_dealer_profit_percent' => $request->filled('special_dealer_profit_percent') ? $request->special_dealer_profit_percent : 0,
-            'special_dealer_profit_type' => $request->input('special_dealer_profit_type', 'percentage'),
+            'special_dealer_profit_type' => $request->input('special_dealer_profit_type', $globalProfitType),
             'normal_customer_profit_percent' => $request->filled('normal_customer_profit_percent') ? $request->normal_customer_profit_percent : 0,
-            'normal_customer_profit_type' => $request->input('normal_customer_profit_type', 'percentage'),
+            'normal_customer_profit_type' => $request->input('normal_customer_profit_type', $globalProfitType),
             'manufacture_images' => $manufactureImages,
         ]);
         $recipe->save();
@@ -89,6 +91,16 @@ class ProductRecipeWriter
                     'qty' => $qty,
                 ]);
             }
+        }
+
+        try {
+            $calculator = app(ProductPriceCalculator::class);
+            $quote = $calculator->quote($product->id);
+            if (isset($quote['total_cost_price']) && (float) $quote['total_cost_price'] > 0) {
+                $product->update(['cost_price' => $quote['total_cost_price']]);
+            }
+        } catch (\Throwable $e) {
+            // Silently fallback if quote calculation fails
         }
 
         return $recipe;

@@ -754,6 +754,20 @@ class ProductController extends Controller
     {
         $isManufacturer = $request->boolean('is_manufacturer');
 
+        if ($isManufacturer) {
+            $dealer = (float) $request->input('dealer_profit_percent', 0);
+            $special = (float) $request->input('special_dealer_profit_percent', 0);
+            $customer = (float) $request->input('normal_customer_profit_percent', 0);
+            $maxDealer = max($dealer, $special);
+            if ($maxDealer > 0 && $customer <= $maxDealer) {
+                $adjusted = (fmod($maxDealer, 1) == 0) ? ($maxDealer + 1) : ceil($maxDealer);
+                if ($adjusted <= $maxDealer) {
+                    $adjusted = $maxDealer + 1;
+                }
+                $request->merge(['normal_customer_profit_percent' => $adjusted]);
+            }
+        }
+
         return [
             'name' => 'required|max:255',
             'model_no' => 'nullable|string|max:100',
@@ -777,6 +791,7 @@ class ProductController extends Controller
             'carrying_charge' => 'nullable|numeric|min:0',
             'wire_price' => 'nullable|numeric|min:0',
             'pitol_price' => 'nullable|numeric|min:0',
+            'global_profit_type' => 'nullable|in:percentage,fixed',
             'dealer_profit_percent' => 'nullable|numeric|min:0',
             'dealer_profit_type' => 'nullable|in:percentage,fixed',
             'special_dealer_profit_percent' => 'nullable|numeric|min:0',

@@ -83,9 +83,9 @@ class ProductPriceCalculator
             'charges_total'     => round($chargesTotal, 2),
             'total_cost_price'  => round($totalCostPrice, 2),
             'profit_percent'    => round($profitPercent, 2),
-            'profit_amount'     => round($profitAmount, 2),
-            'dealer_price'      => round($dealerPrice, 2),
-            'retail_price'      => round($retailPrice, 2),
+            'profit_amount'     => (float) round($profitAmount),
+            'dealer_price'      => (float) round($dealerPrice),
+            'retail_price'      => (float) round($retailPrice),
         ];
     }
 
@@ -131,18 +131,18 @@ class ProductPriceCalculator
 
         $result['regular_dealer_percent'] = $regularDealerVal;
         $result['regular_dealer_type'] = $regularDealerType;
-        $result['regular_dealer_profit_amount'] = round($regular['profit_amount'], 2);
-        $result['regular_dealer_price'] = round($regular['dealer_price'], 2);
+        $result['regular_dealer_profit_amount'] = (float) round($regular['profit_amount']);
+        $result['regular_dealer_price'] = (float) round($regular['dealer_price']);
 
         $result['special_dealer_percent'] = $specialDealerVal;
         $result['special_dealer_type'] = $specialDealerType;
-        $result['special_dealer_profit_amount'] = round($special['profit_amount'], 2);
-        $result['special_dealer_price'] = round($special['dealer_price'], 2);
+        $result['special_dealer_profit_amount'] = (float) round($special['profit_amount']);
+        $result['special_dealer_price'] = (float) round($special['dealer_price']);
 
         $result['customer_profit_percent'] = $retailVal;
         $result['customer_profit_type'] = $retailType;
-        $result['customer_profit_amount'] = round($regular['retail_profit_amount'], 2);
-        $result['regular_price'] = round($regular['retail_price'], 2);
+        $result['customer_profit_amount'] = (float) round($regular['retail_profit_amount']);
+        $result['regular_price'] = (float) round($regular['retail_price']);
 
         return $result;
     }
@@ -163,24 +163,22 @@ class ProductPriceCalculator
 
     private function applyProfit(float $cost, float $profitValue, string $profitType = 'percentage', ?float $retailProfitValue = null, string $retailProfitType = 'percentage'): array
     {
-        // Dealer profit amount
+        // Dealer profit amount (round figure)
         if ($profitType === 'fixed') {
-            $profitAmount = round($profitValue, 2);
-            $dealerPrice = round($cost + $profitAmount, 2);
+            $profitAmount = (float) round($profitValue);
         } else {
-            $profitAmount = round($cost * ($profitValue / 100), 2);
-            $dealerPrice = round($cost + $profitAmount, 2);
+            $profitAmount = (float) round($cost * ($profitValue / 100));
         }
+        $dealerPrice = (float) round($cost + $profitAmount);
 
-        // Retail / Normal Customer price
+        // Retail / Normal Customer price (round figure)
         $retailProfit = (float) ($retailProfitValue ?? 0);
         if ($retailProfitType === 'fixed') {
-            $retailProfitAmount = round($retailProfit, 2);
-            $retailPrice = round($cost + $retailProfitAmount, 2);
+            $retailProfitAmount = (float) round($retailProfit);
         } else {
-            $retailProfitAmount = round($cost * ($retailProfit / 100), 2);
-            $retailPrice = round($cost + $retailProfitAmount, 2);
+            $retailProfitAmount = (float) round($cost * ($retailProfit / 100));
         }
+        $retailPrice = (float) round($cost + $retailProfitAmount);
 
         return [
             'profit_percent'       => $profitValue,

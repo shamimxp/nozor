@@ -274,8 +274,13 @@
             $('#product-recipe-section').toggle(on);
             $('#selling_price').prop('required', !on);
             $('.selling-price-required').toggle(!on);
-            if (on && window.ensureRawMaterialSelect) {
-                window.ensureRawMaterialSelect();
+            if (on) {
+                if (window.ensureRawMaterialSelect) {
+                    window.ensureRawMaterialSelect();
+                }
+                if (window.calculateProductPricing) {
+                    window.calculateProductPricing();
+                }
             }
         }
 
@@ -351,6 +356,9 @@
 
         $('#productDuplicateForm').on('submit', function(e) {
             e.preventDefault();
+            if ($('#is_manufacturer').is(':checked') && window.autoAdjustCustomerProfit) {
+                window.autoAdjustCustomerProfit();
+            }
             for (instance in CKEDITOR.instances) {
                 CKEDITOR.instances[instance].updateElement();
             }

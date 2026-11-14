@@ -33,6 +33,7 @@
     $dealerProfitType = old('dealer_profit_type', $recipe->dealer_profit_type ?? 'percentage');
     $specialDealerProfitType = old('special_dealer_profit_type', $recipe->special_dealer_profit_type ?? 'percentage');
     $customerProfitType = old('normal_customer_profit_type', $recipe->normal_customer_profit_type ?? 'percentage');
+    $profitType = old('global_profit_type', ($dealerProfitType === 'fixed' || $specialDealerProfitType === 'fixed' || $customerProfitType === 'fixed') ? 'fixed' : 'percentage');
 
     $selectedCostSettingId = old('cost_setting_id', $recipe->cost_setting_id ?? '');
 @endphp
@@ -178,40 +179,49 @@
                 </div>
             </div>
 
+            <!-- Unified Profit Type Selection Row -->
+            <div class="row mt-2 align-items-center">
+                <div class="col-12 d-flex align-items-center flex-wrap">
+                    <label class="font-weight-bolder mb-0 mr-1 text-dark">Profit Type:</label>
+                    <div class="btn-group btn-group-toggle" data-toggle="buttons" id="global_profit_type_toggle">
+                        <label class="btn btn-outline-primary btn-sm {{ $profitType === 'percentage' ? 'active' : '' }} py-50 px-1 font-weight-bold">
+                            <input type="radio" name="global_profit_type" value="percentage" {{ $profitType === 'percentage' ? 'checked' : '' }}> % Percentage
+                        </label>
+                        <label class="btn btn-outline-primary btn-sm {{ $profitType === 'fixed' ? 'active' : '' }} py-50 px-1 font-weight-bold">
+                            <input type="radio" name="global_profit_type" value="fixed" {{ $profitType === 'fixed' ? 'checked' : '' }}> Fixed (৳)
+                        </label>
+                    </div>
+                    <input type="hidden" name="dealer_profit_type" id="dealer_profit_type" value="{{ $profitType }}">
+                    <input type="hidden" name="special_dealer_profit_type" id="special_dealer_profit_type" value="{{ $profitType }}">
+                    <input type="hidden" name="normal_customer_profit_type" id="normal_customer_profit_type" value="{{ $profitType }}">
+                </div>
+            </div>
+
             <!-- Profit & Price Configuration Row -->
-            <div class="row mt-2">
-                <!-- Dealer Price -->
+            <div class="row mt-1">
                 <!-- Dealer Price -->
                 <div class="col-md-4 col-12 mb-2">
                     <div class="card border mb-0 h-100">
-                        <div class="card-header bg-light py-1 px-2 border-bottom d-flex justify-content-between align-items-center">
+                        <div class="card-header bg-light py-1 px-2 border-bottom">
                             <h5 class="card-title mb-0 text-success font-weight-bolder">Dealer Pricing</h5>
-                            <div class="btn-group btn-group-sm btn-group-toggle" data-toggle="buttons">
-                                <label class="btn btn-outline-success btn-sm profit-type-btn {{ $dealerProfitType === 'percentage' ? 'active' : '' }} py-25 px-50">
-                                    <input type="radio" name="dealer_profit_type" value="percentage" {{ $dealerProfitType === 'percentage' ? 'checked' : '' }}> %
-                                </label>
-                                <label class="btn btn-outline-success btn-sm profit-type-btn {{ $dealerProfitType === 'fixed' ? 'active' : '' }} py-25 px-50">
-                                    <input type="radio" name="dealer_profit_type" value="fixed" {{ $dealerProfitType === 'fixed' ? 'checked' : '' }}> Fixed (৳)
-                                </label>
-                            </div>
                         </div>
                         <div class="card-body p-2">
                             <div class="form-group mb-1">
-                                <label class="font-weight-bold" id="dealer_profit_label">Dealer Profit ({{ $dealerProfitType === 'fixed' ? '৳' : '%' }}) <span class="text-danger">*</span></label>
+                                <label class="font-weight-bold" id="dealer_profit_label">Dealer Profit ({{ $profitType === 'fixed' ? '৳' : '%' }}) <span class="text-danger">*</span></label>
                                 <div class="input-group">
                                     <input type="number" step="0.01" min="0" name="dealer_profit_percent" id="dealer_profit_percent" class="form-control" placeholder="0.00" value="{{ old('dealer_profit_percent', ($recipe && $recipe->dealer_profit_percent !== null) ? $recipe->dealer_profit_percent : '') }}">
                                     <div class="input-group-append">
-                                        <span class="input-group-text profit-unit-symbol" id="dealer_profit_unit">{{ $dealerProfitType === 'fixed' ? '৳' : '%' }}</span>
+                                        <span class="input-group-text profit-unit-symbol" id="dealer_profit_unit">{{ $profitType === 'fixed' ? '৳' : '%' }}</span>
                                     </div>
                                 </div>
                             </div>
                             <div class="d-flex justify-content-between align-items-center py-1 border-bottom">
                                 <span class="text-muted font-small-3">Profit Amount:</span>
-                                <span class="font-weight-bold text-dark font-small-3">৳ <span id="calc_dealer_profit_amount">0.00</span></span>
+                                <span class="font-weight-bold text-dark font-small-3">৳ <span id="calc_dealer_profit_amount">0</span></span>
                             </div>
                             <div class="d-flex justify-content-between align-items-center pt-1">
                                 <span class="font-weight-bold text-success">Dealer Price:</span>
-                                <h4 class="mb-0 text-success font-weight-bolder">৳ <span id="calc_dealer_price">0.00</span></h4>
+                                <h4 class="mb-0 text-success font-weight-bolder">৳ <span id="calc_dealer_price">0</span></h4>
                             </div>
                         </div>
                     </div>
@@ -220,34 +230,26 @@
                 <!-- Special Dealer Price -->
                 <div class="col-md-4 col-12 mb-2">
                     <div class="card border mb-0 h-100">
-                        <div class="card-header bg-light py-1 px-2 border-bottom d-flex justify-content-between align-items-center">
+                        <div class="card-header bg-light py-1 px-2 border-bottom">
                             <h5 class="card-title mb-0 text-info font-weight-bolder">Special Dealer Pricing</h5>
-                            <div class="btn-group btn-group-sm btn-group-toggle" data-toggle="buttons">
-                                <label class="btn btn-outline-info btn-sm profit-type-btn {{ $specialDealerProfitType === 'percentage' ? 'active' : '' }} py-25 px-50">
-                                    <input type="radio" name="special_dealer_profit_type" value="percentage" {{ $specialDealerProfitType === 'percentage' ? 'checked' : '' }}> %
-                                </label>
-                                <label class="btn btn-outline-info btn-sm profit-type-btn {{ $specialDealerProfitType === 'fixed' ? 'active' : '' }} py-25 px-50">
-                                    <input type="radio" name="special_dealer_profit_type" value="fixed" {{ $specialDealerProfitType === 'fixed' ? 'checked' : '' }}> Fixed (৳)
-                                </label>
-                            </div>
                         </div>
                         <div class="card-body p-2">
                             <div class="form-group mb-1">
-                                <label class="font-weight-bold" id="special_dealer_profit_label">Special Dealer Profit ({{ $specialDealerProfitType === 'fixed' ? '৳' : '%' }}) <span class="text-danger">*</span></label>
+                                <label class="font-weight-bold" id="special_dealer_profit_label">Special Dealer Profit ({{ $profitType === 'fixed' ? '৳' : '%' }}) <span class="text-danger">*</span></label>
                                 <div class="input-group">
                                     <input type="number" step="0.01" min="0" name="special_dealer_profit_percent" id="special_dealer_profit_percent" class="form-control" placeholder="0.00" value="{{ old('special_dealer_profit_percent', ($recipe && $recipe->special_dealer_profit_percent !== null) ? $recipe->special_dealer_profit_percent : '') }}">
                                     <div class="input-group-append">
-                                        <span class="input-group-text profit-unit-symbol" id="special_dealer_profit_unit">{{ $specialDealerProfitType === 'fixed' ? '৳' : '%' }}</span>
+                                        <span class="input-group-text profit-unit-symbol" id="special_dealer_profit_unit">{{ $profitType === 'fixed' ? '৳' : '%' }}</span>
                                     </div>
                                 </div>
                             </div>
                             <div class="d-flex justify-content-between align-items-center py-1 border-bottom">
                                 <span class="text-muted font-small-3">Profit Amount:</span>
-                                <span class="font-weight-bold text-dark font-small-3">৳ <span id="calc_special_dealer_profit_amount">0.00</span></span>
+                                <span class="font-weight-bold text-dark font-small-3">৳ <span id="calc_special_dealer_profit_amount">0</span></span>
                             </div>
                             <div class="d-flex justify-content-between align-items-center pt-1">
                                 <span class="font-weight-bold text-info">Special Dealer Price:</span>
-                                <h4 class="mb-0 text-info font-weight-bolder">৳ <span id="calc_special_dealer_price">0.00</span></h4>
+                                <h4 class="mb-0 text-info font-weight-bolder">৳ <span id="calc_special_dealer_price">0</span></h4>
                             </div>
                         </div>
                     </div>
@@ -256,34 +258,26 @@
                 <!-- Normal Customer Price -->
                 <div class="col-md-4 col-12 mb-2">
                     <div class="card border mb-0 h-100">
-                        <div class="card-header bg-light py-1 px-2 border-bottom d-flex justify-content-between align-items-center">
+                        <div class="card-header bg-light py-1 px-2 border-bottom">
                             <h5 class="card-title mb-0 text-primary font-weight-bolder">Normal Customer Pricing</h5>
-                            <div class="btn-group btn-group-sm btn-group-toggle" data-toggle="buttons">
-                                <label class="btn btn-outline-primary btn-sm profit-type-btn {{ $customerProfitType === 'percentage' ? 'active' : '' }} py-25 px-50">
-                                    <input type="radio" name="normal_customer_profit_type" value="percentage" {{ $customerProfitType === 'percentage' ? 'checked' : '' }}> %
-                                </label>
-                                <label class="btn btn-outline-primary btn-sm profit-type-btn {{ $customerProfitType === 'fixed' ? 'active' : '' }} py-25 px-50">
-                                    <input type="radio" name="normal_customer_profit_type" value="fixed" {{ $customerProfitType === 'fixed' ? 'checked' : '' }}> Fixed (৳)
-                                </label>
-                            </div>
                         </div>
                         <div class="card-body p-2">
                             <div class="form-group mb-1">
-                                <label class="font-weight-bold" id="normal_customer_profit_label">Customer Profit ({{ $customerProfitType === 'fixed' ? '৳' : '%' }}) <span class="text-danger">*</span></label>
+                                <label class="font-weight-bold" id="normal_customer_profit_label">Customer Profit ({{ $profitType === 'fixed' ? '৳' : '%' }}) <span class="text-danger">*</span></label>
                                 <div class="input-group">
                                     <input type="number" step="0.01" min="0" name="normal_customer_profit_percent" id="normal_customer_profit_percent" class="form-control" placeholder="0.00" value="{{ old('normal_customer_profit_percent', ($recipe && $recipe->normal_customer_profit_percent !== null) ? $recipe->normal_customer_profit_percent : '') }}">
                                     <div class="input-group-append">
-                                        <span class="input-group-text profit-unit-symbol" id="normal_customer_profit_unit">{{ $customerProfitType === 'fixed' ? '৳' : '%' }}</span>
+                                        <span class="input-group-text profit-unit-symbol" id="normal_customer_profit_unit">{{ $profitType === 'fixed' ? '৳' : '%' }}</span>
                                     </div>
                                 </div>
                             </div>
                             <div class="d-flex justify-content-between align-items-center py-1 border-bottom">
                                 <span class="text-muted font-small-3">Profit Amount:</span>
-                                <span class="font-weight-bold text-dark font-small-3">৳ <span id="calc_customer_profit_amount">0.00</span></span>
+                                <span class="font-weight-bold text-dark font-small-3">৳ <span id="calc_customer_profit_amount">0</span></span>
                             </div>
                             <div class="d-flex justify-content-between align-items-center pt-1">
                                 <span class="font-weight-bold text-primary">Customer Price:</span>
-                                <h4 class="mb-0 text-primary font-weight-bolder">৳ <span id="calc_customer_price">0.00</span></h4>
+                                <h4 class="mb-0 text-primary font-weight-bolder">৳ <span id="calc_customer_price">0</span></h4>
                             </div>
                         </div>
                     </div>
@@ -291,7 +285,7 @@
             </div>
 
             <div class="alert alert-info py-1 px-2 mb-0 mt-1" role="alert">
-                <small>Prices and profits are calculated automatically in real time. Choose % (percentage) or Fixed amount (৳) for each pricing tier.</small>
+                <small>Prices and profits are calculated automatically in real time. Choose % (percentage) or Fixed amount (৳) above.</small>
             </div>
         </div>
     </div>
@@ -302,6 +296,6 @@
 </script>
 @once
     @push('scripts')
-        <script src="{{ asset('js/product-recipe-form.js') }}?v=6"></script>
+        <script src="{{ asset('js/product-recipe-form.js') }}?v=10"></script>
     @endpush
 @endonce
