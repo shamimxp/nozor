@@ -117,7 +117,7 @@
 <body>
     @php
         $logoFile = public_path('admin/app-assets/images/logo/edited_red_letters.svg');
-        $logoSrc = is_file($logoFile) ? ('file://' . $logoFile) : null;
+        $logoSrc = is_file($logoFile) ? $logoFile : null;
     @endphp
 
     @if($logoSrc)

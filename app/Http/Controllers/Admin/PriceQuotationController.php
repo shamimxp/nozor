@@ -8,9 +8,9 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\WebSetting;
 use App\Services\ProductPriceCalculator;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
-use Symfony\Component\Process\Process;
 
 class PriceQuotationController extends Controller
 {
@@ -171,7 +171,7 @@ class PriceQuotationController extends Controller
 
         $filename = 'price-quotation-' . $priceType . '-' . $quotationDate->format('Ymd') . '-' . $generatedAt->format('His') . '.pdf';
 
-        $html = view('admin.price_quotation.pdf', compact(
+        $pdf = Pdf::loadView('admin.price_quotation.pdf', compact(
             'rows',
             'company',
             'priceType',
@@ -180,88 +180,9 @@ class PriceQuotationController extends Controller
             'generatedAt',
             'title',
             'note'
-        ))->render();
+        ))->setPaper('a4', 'portrait');
 
-        $pdfBinary = $this->renderPdfWithChrome($html);
-
-        return response()->streamDownload(function () use ($pdfBinary) {
-            echo $pdfBinary;
-        }, $filename, [
-            'Content-Type' => 'application/pdf',
-        ]);
-    }
-
-    /**
-     * Render HTML to PDF via Chrome headless (works without PHP GD).
-     */
-    protected function renderPdfWithChrome(string $html): string
-    {
-        $dir = storage_path('app/tmp/price-quotations');
-        File::ensureDirectoryExists($dir);
-
-        $id = uniqid('pq_', true);
-        $htmlPath = $dir . DIRECTORY_SEPARATOR . $id . '.html';
-        $pdfPath = $dir . DIRECTORY_SEPARATOR . $id . '.pdf';
-
-        File::put($htmlPath, $html);
-
-        try {
-            $chrome = $this->resolveChromeBinary();
-            $process = new Process([
-                $chrome,
-                '--headless=new',
-                '--disable-gpu',
-                '--no-pdf-header-footer',
-                '--no-sandbox',
-                '--disable-dev-shm-usage',
-                '--allow-file-access-from-files',
-                '--print-to-pdf=' . $pdfPath,
-                'file://' . $htmlPath,
-            ]);
-            $process->setTimeout(60);
-            $process->run();
-
-            if (!$process->isSuccessful() || !is_file($pdfPath) || filesize($pdfPath) < 100) {
-                throw new \RuntimeException(trim($process->getErrorOutput() ?: $process->getOutput()) ?: 'Chrome PDF generation failed.');
-            }
-
-            return File::get($pdfPath);
-        } finally {
-            @unlink($htmlPath);
-            @unlink($pdfPath);
-        }
-    }
-
-    protected function resolveChromeBinary(): string
-    {
-        $candidates = [
-            '/usr/bin/google-chrome',
-            '/usr/bin/google-chrome-stable',
-            '/usr/bin/chromium-browser',
-            '/usr/bin/chromium',
-            'google-chrome',
-            'google-chrome-stable',
-            'chromium-browser',
-            'chromium',
-        ];
-
-        foreach ($candidates as $bin) {
-            if (str_contains($bin, '/')) {
-                if (is_executable($bin)) {
-                    return $bin;
-                }
-                continue;
-            }
-
-            $process = new Process(['bash', '-lc', 'command -v ' . escapeshellarg($bin)]);
-            $process->run();
-            $path = trim($process->getOutput());
-            if ($path !== '' && is_executable($path)) {
-                return $path;
-            }
-        }
-
-        throw new \RuntimeException('Chrome/Chromium is required to generate quotation PDFs.');
+        return $pdf->download($filename);
     }
 
     protected function presentProduct(Product $product, string $priceType, ProductPriceCalculator $calculator): array
