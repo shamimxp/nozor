@@ -17,7 +17,8 @@
                     </div>
                     @canany(['material_type.create', 'material_type.edit'])
                         <button type="submit" class="btn btn-primary" id="saveBtn">Save</button>
-                    <button type="button" class="btn btn-secondary d-none" id="cancelBtn">Cancel</button>
+                        <button type="button" class="btn btn-secondary d-none" id="cancelBtn">Cancel</button>
+                    @endcanany
                 </form>
             </div>
         </div>
