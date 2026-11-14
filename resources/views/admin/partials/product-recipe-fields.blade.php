@@ -11,6 +11,9 @@
     if ($recipe) {
         foreach ($recipe->items as $item) {
             $material = $item->rawMaterialProduct;
+            $area = (float) $item->area;
+            $grade = (float) ($item->grade_value ?: optional($material)->grade_value);
+            $qty = ($area > 0 && $grade > 0) ? round($area * $grade, 2) : (float) $item->qty;
             $existingItems[] = [
                 'raw_material_product_id' => $item->raw_material_product_id,
                 'name' => $material->name ?? '',
@@ -20,7 +23,7 @@
                 'height' => $item->height,
                 'area' => $item->area,
                 'grade_value' => $item->grade_value,
-                'qty' => $item->qty,
+                'qty' => number_format($qty, 2, '.', ''),
                 'price_per_unit' => optional($material)->price_per_unit ?? 0,
             ];
         }
@@ -299,6 +302,6 @@
 </script>
 @once
     @push('scripts')
-        <script src="{{ asset('js/product-recipe-form.js') }}?v=4"></script>
+        <script src="{{ asset('js/product-recipe-form.js') }}?v=6"></script>
     @endpush
 @endonce

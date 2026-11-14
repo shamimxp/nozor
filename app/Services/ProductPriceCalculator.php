@@ -32,7 +32,7 @@ class ProductPriceCalculator
                 'material'   => $material->name,
                 'area'       => $item->area,
                 'grade_value'=> $material->grade_value,
-                'qty'        => round($qty),
+                'qty'        => $qty,
                 'unit_price' => $material->price_per_unit,
                 'cost'       => round($cost),
             ];

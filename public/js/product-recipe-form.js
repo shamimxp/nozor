@@ -23,9 +23,21 @@
         var thickness = values.thickness !== undefined ? values.thickness : 2;
         var width = values.width !== undefined ? values.width : '';
         var height = values.height !== undefined ? values.height : '';
-        var area = values.area !== undefined ? values.area : 0;
-        var qty = values.qty !== undefined ? values.qty : 0;
+        var area = (values.area !== undefined && values.area !== null && values.area !== '')
+            ? parseFloat(values.area)
+            : 0;
         var gradeValue = values.grade_value !== undefined ? values.grade_value : grade;
+        var numericGrade = parseFloat(gradeValue) || 0;
+
+        var qty;
+        if (area > 0 && numericGrade > 0) {
+            qty = (area * numericGrade).toFixed(2);
+        } else if (values.qty !== undefined && values.qty !== null && values.qty !== '') {
+            qty = parseFloat(values.qty).toFixed(2);
+        } else {
+            qty = '0.00';
+        }
+
         var price = (values.price_per_unit !== undefined && values.price_per_unit !== null)
             ? values.price_per_unit
             : (unitPrice !== undefined ? unitPrice : getMaterialPrice(id));
@@ -36,7 +48,7 @@
                 <td><input type="number" step="0.01" name="thickness[]" class="form-control form-control-sm text-center row-thickness" value="${thickness}"></td>
                 <td><input type="number" step="0.01" name="width[]" placeholder="0" class="form-control form-control-sm text-center row-width" value="${width}"></td>
                 <td><input type="number" step="0.01" name="height[]" placeholder="0" class="form-control form-control-sm text-center row-height" value="${height}"></td>
-                <td><input type="number" step="0.01" name="area[]" class="form-control form-control-sm text-center row-area" value="${area}" readonly></td>
+                <td><input type="number" step="0.01" name="area[]" class="form-control form-control-sm text-center row-area" value="${area ? area.toFixed(2) : '0.00'}" readonly></td>
                 <td><input type="number" step="any" name="grade_value[]" class="form-control form-control-sm text-center" value="${gradeValue || 0}" readonly></td>
                 <td><input type="number" step="0.01" name="qty[]" class="form-control form-control-sm text-center row-qty" value="${qty}" readonly></td>
             </tr>
@@ -87,7 +99,7 @@
             var qtyVal = tr.find('.row-qty').val();
             var qty = parseFloat(qtyVal);
             if (isNaN(qty)) {
-                qty = Math.round(area * grade);
+                qty = parseFloat((area * grade).toFixed(2));
             }
             var cost = qty * price;
             totalMaterialCost += Math.round(cost);
@@ -334,8 +346,9 @@
             area = t * w * h;
         }
 
+        var qty = area * grade;
         tr.find('.row-area').val(area.toFixed(2));
-        tr.find('.row-qty').val(Math.round(area * grade));
+        tr.find('.row-qty').val(qty.toFixed(2));
 
         calculateProductPricing();
     });

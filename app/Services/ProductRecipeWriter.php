@@ -66,15 +66,27 @@ class ProductRecipeWriter
                     continue;
                 }
 
+                $thickness = $request->input('thickness.' . $key, 0) ?? 0;
+                $width = $request->input('width.' . $key, 0) ?? 0;
+                $height = $request->input('height.' . $key, 0) ?? 0;
+                $area = $request->input('area.' . $key, 0) ?? 0;
+                $gradeValue = $request->input('grade_value.' . $key, 0) ?? 0;
+
+                $numArea = (float) $area;
+                $numGrade = (float) $gradeValue;
+                $qty = ($numArea > 0 && $numGrade > 0)
+                    ? round($numArea * $numGrade, 2)
+                    : ($request->input('qty.' . $key, 0) ?? 0);
+
                 ProductRecipeItem::create([
                     'product_recipe_id' => $recipe->id,
                     'raw_material_product_id' => $rawMaterialId,
-                    'thickness' => $request->input('thickness.' . $key, 0) ?? 0,
-                    'width' => $request->input('width.' . $key, 0) ?? 0,
-                    'height' => $request->input('height.' . $key, 0) ?? 0,
-                    'area' => $request->input('area.' . $key, 0) ?? 0,
-                    'grade_value' => $request->input('grade_value.' . $key, 0) ?? 0,
-                    'qty' => $request->input('qty.' . $key, 0) ?? 0,
+                    'thickness' => $thickness,
+                    'width' => $width,
+                    'height' => $height,
+                    'area' => $area,
+                    'grade_value' => $gradeValue,
+                    'qty' => $qty,
                 ]);
             }
         }
