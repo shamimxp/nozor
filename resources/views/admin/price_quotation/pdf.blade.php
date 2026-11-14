@@ -90,6 +90,7 @@
             border: 1px solid #000;
             padding: 4px 6px;
             font-size: 12px;
+            vertical-align: middle;
         }
         .items-table th {
             text-align: center;
@@ -161,17 +162,30 @@
     <table class="items-table">
         <thead>
             <tr>
-                <th style="width: 8%;">SL</th>
-                <th style="width: 52%; text-align: left;">Product Name</th>
-                <th style="width: 15%;">Quantity</th>
-                <th style="width: 25%;">Unit Price</th>
+                <th style="width: 6%;">SL</th>
+                <th style="width: 12%;">Image</th>
+                <th style="width: 48%; text-align: left;">Product Name</th>
+                <th style="width: 14%;">Quantity</th>
+                <th style="width: 20%;">Unit Price</th>
             </tr>
         </thead>
         <tbody>
             @foreach($rows as $index => $item)
                 <tr>
                     <td class="text-center"><b>{{ $index + 1 }}</b></td>
-                    <td class="text-left">{{ $item['name'] }}</td>
+                    <td class="text-center" style="padding: 2px;">
+                        @if(!empty($item['pdf_image_src']))
+                            <img src="{{ $item['pdf_image_src'] }}" style="width: 38px; height: 38px; object-fit: contain; vertical-align: middle;" alt="">
+                        @else
+                            —
+                        @endif
+                    </td>
+                    <td class="text-left">
+                        {{ $item['name'] }}
+                        @if(!empty($item['model_no']))
+                            <div style="font-size: 10px; color: #555;">Model: {{ $item['model_no'] }}</div>
+                        @endif
+                    </td>
                     <td class="text-center">{{ rtrim(rtrim(number_format($item['quantity'], 2, '.', ''), '0'), '.') }}</td>
                     <td class="text-center">
                         @if($item['final_price'] === null)

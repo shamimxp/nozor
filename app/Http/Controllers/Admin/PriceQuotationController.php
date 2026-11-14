@@ -153,6 +153,7 @@ class PriceQuotationController extends Controller
             }
 
             $item['quantity'] = $qty;
+            $item['pdf_image_src'] = $this->productPdfImageSrc($item['image_path']);
 
             return $item;
         })->filter()->values();
@@ -315,18 +316,23 @@ class PriceQuotationController extends Controller
     {
         $candidates = [];
 
-        $recipeImages = $product->recipe->manufacture_images ?? null;
-        if (is_array($recipeImages) && !empty($recipeImages[0])) {
-            $path = ltrim((string) $recipeImages[0], '/');
-            $candidates[] = public_path($path);
-            $candidates[] = public_path('storage/' . $path);
-            $candidates[] = storage_path('app/public/' . $path);
-        }
-
         if ($product->featured_image) {
             $file = ltrim($product->featured_image, '/');
             $candidates[] = public_path(trim(config('imagepath.product'), '/') . '/' . $file);
             $candidates[] = public_path($file);
+            $candidates[] = public_path('storage/' . $file);
+            $candidates[] = storage_path('app/public/' . $file);
+        }
+
+        if ($product->relationLoaded('gallery') || $product->gallery()->exists()) {
+            $firstGallery = $product->gallery->first();
+            if ($firstGallery && !empty($firstGallery->image)) {
+                $file = ltrim($firstGallery->image, '/');
+                $candidates[] = public_path(trim(config('imagepath.product'), '/') . '/' . $file);
+                $candidates[] = public_path($file);
+                $candidates[] = public_path('storage/' . $file);
+                $candidates[] = storage_path('app/public/' . $file);
+            }
         }
 
         $candidates[] = public_path('images/no-image.png');
@@ -338,6 +344,52 @@ class PriceQuotationController extends Controller
         }
 
         return null;
+    }
+
+    protected function productPdfImageSrc(?string $path): ?string
+    {
+        if (!$path || !is_file($path)) {
+            return null;
+        }
+
+        $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+
+        // Dompdf cannot natively parse WebP images without GD imagecreatefromwebp().
+        // Convert to a base64 JPEG thumbnail to render reliably across any server.
+        if ($ext === 'webp') {
+            if (class_exists(\Imagick::class)) {
+                try {
+                    $im = new \Imagick($path);
+                    $im->thumbnailImage(100, 100, true);
+                    $im->setImageFormat('jpeg');
+                    $im->setImageCompressionQuality(85);
+                    $blob = $im->getImageBlob();
+                    $im->clear();
+                    return 'data:image/jpeg;base64,' . base64_encode($blob);
+                } catch (\Throwable $e) {
+                    // fallback to GD or skip
+                }
+            }
+
+            if (function_exists('imagecreatefromwebp')) {
+                try {
+                    $src = @imagecreatefromwebp($path);
+                    if ($src) {
+                        ob_start();
+                        imagejpeg($src, null, 85);
+                        $blob = ob_get_clean();
+                        imagedestroy($src);
+                        return 'data:image/jpeg;base64,' . base64_encode($blob);
+                    }
+                } catch (\Throwable $e) {
+                    // skip
+                }
+            }
+
+            return null;
+        }
+
+        return $path;
     }
 
     protected function productImageUrl(Product $product): string
