@@ -173,8 +173,8 @@
             @endif
 {{--            <li class=" nav-item"><a class="d-flex align-items-center" href="{{route('admin.pos')}}" target="_blank"><i data-feather="mail"></i><span class="menu-title text-truncate" data-i18n="Sale">POS</span></a>--}}
 {{--            </li>--}}
-            @if(Gate::check('category.list') || Gate::check('sub_category.list'))
-            <li class=" nav-item @if(Route::is('admin.category*') || Route::is('admin.sub_category*') || Route::is('admin.sub-category*')) open @endif">
+            @if(Gate::check('category.list') || Gate::check('sub_category.list') || Gate::check('sub_sub_category.list'))
+            <li class=" nav-item @if(Route::is('admin.category*') || Route::is('admin.sub_category*') || Route::is('admin.sub-category*') || Route::is('admin.sub_sub_category*') || Route::is('admin.sub-sub-category*')) open @endif">
                 <a class="d-flex align-items-center" href="#"><i data-feather="grid"></i><span class="menu-title text-truncate" data-i18n="Category Setup">Category Setup</span></a>
                 <ul class="menu-content">
                     @can('category.list')
@@ -185,6 +185,11 @@
                     @can('sub_category.list')
                     <li class="{{ Route::is('admin.sub-category*')?'active':'' }}">
                         <a class="d-flex align-items-center" href="{{route('admin.sub-category.index')}}"><i data-feather="circle"></i><span class="menu-item" data-i18n="Sub Categories">Sub Categories</span></a>
+                    </li>
+                    @endcan
+                    @can('sub_sub_category.list')
+                    <li class="{{ Route::is('admin.sub-sub-category*')?'active':'' }}">
+                        <a class="d-flex align-items-center" href="{{route('admin.sub-sub-category.index')}}"><i data-feather="circle"></i><span class="menu-item" data-i18n="Sub Sub Categories">Sub Sub Categories</span></a>
                     </li>
                     @endcan
                 </ul>

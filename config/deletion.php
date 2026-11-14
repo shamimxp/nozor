@@ -29,6 +29,17 @@ return [
             'display' => 'name',
             'blockers' => [
                 ['relation' => 'products', 'label' => 'Products'],
+                ['relation' => 'subSubCategories', 'label' => 'Sub Sub Categories'],
+            ],
+            'owned' => [],
+        ],
+
+        'sub_sub_category' => [
+            'model' => \App\Models\SubSubCategory::class,
+            'label' => 'Sub Sub Category',
+            'display' => 'name',
+            'blockers' => [
+                ['relation' => 'products', 'label' => 'Products'],
             ],
             'owned' => [],
         ],

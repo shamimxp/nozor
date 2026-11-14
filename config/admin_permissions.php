@@ -56,6 +56,9 @@ return [
         'sub_category' => [
             'label' => 'Sub Categories',
         ],
+        'sub_sub_category' => [
+            'label' => 'Sub Sub Categories',
+        ],
         'product' => [
             'label' => 'Products',
         ],

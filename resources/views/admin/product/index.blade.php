@@ -45,6 +45,14 @@
                         </div>
                         <div class="col-md-2">
                             <div class="form-group mb-0">
+                                <label>Sub Sub Category</label>
+                                <select id="filter_sub_sub_category" class="form-control">
+                                    <option value="">All Sub Sub Categories</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <div class="form-group mb-0">
                                 <label>Status</label>
                                 <select id="filter_status" class="form-control">
                                     <option value="">All Status</option>
@@ -53,9 +61,12 @@
                                 </select>
                             </div>
                         </div>
-                        <div class="col-md-3">
-                            <button type="button" id="filterBtn" class="btn btn-primary">Filter</button>
-                            <button type="button" id="resetBtn" class="btn btn-secondary">Reset</button>
+                        <div class="col-md-2">
+                            <label class="d-none d-md-block">&nbsp;</label>
+                            <div class="d-flex">
+                                <button type="button" id="filterBtn" class="btn btn-primary mr-50">Filter</button>
+                                <button type="button" id="resetBtn" class="btn btn-secondary">Reset</button>
+                            </div>
                         </div>
                     </div>
                 </form>
@@ -236,6 +247,7 @@
                     d.name = $('#filter_name').val();
                     d.category_id = $('#filter_category').val();
                     d.sub_category_id = $('#filter_sub_category').val();
+                    d.sub_sub_category_id = $('#filter_sub_sub_category').val();
                     d.status = $('#filter_status').val();
                 }
             },
@@ -271,12 +283,14 @@
         $('#resetBtn').click(function() {
             $('#filterForm')[0].reset();
             $('#filter_sub_category').html('<option value="">All Sub Categories</option>');
+            $('#filter_sub_sub_category').html('<option value="">All Sub Sub Categories</option>');
             table.draw();
         });
 
-        // Dependent Dropdown
+        // Dependent Dropdown: Category -> Sub Category
         $('#filter_category').change(function() {
             var category_id = $(this).val();
+            $('#filter_sub_sub_category').html('<option value="">All Sub Sub Categories</option>');
             if (category_id) {
                 $.ajax({
                     url: "{{ url('/admin/get-subcategory') }}/" + category_id,
@@ -291,6 +305,26 @@
                 });
             } else {
                 $('#filter_sub_category').html('<option value="">All Sub Categories</option>');
+            }
+        });
+
+        // Dependent Dropdown: Sub Category -> Sub Sub Category
+        $('#filter_sub_category').change(function() {
+            var sub_category_id = $(this).val();
+            if (sub_category_id) {
+                $.ajax({
+                    url: "{{ url('/admin/get-sub-subcategory') }}/" + sub_category_id,
+                    type: "GET",
+                    success: function(data) {
+                        $('#filter_sub_sub_category').empty();
+                        $('#filter_sub_sub_category').append('<option value="">All Sub Sub Categories</option>');
+                        $.each(data, function(key, value) {
+                            $('#filter_sub_sub_category').append('<option value="' + value.id + '">' + value.name + '</option>');
+                        });
+                    }
+                });
+            } else {
+                $('#filter_sub_sub_category').html('<option value="">All Sub Sub Categories</option>');
             }
         });
 

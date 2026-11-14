@@ -103,6 +103,9 @@
                     @if($product->subCategory)
                         <span class="pd-sep">/</span> {{ $product->subCategory->name }}
                     @endif
+                    @if($product->subSubCategory)
+                        <span class="pd-sep">/</span> {{ $product->subSubCategory->name }}
+                    @endif
                 </span>
                 @if($product->unit)
                     <span class="badge badge-light-secondary font-small-2 ml-50">Unit: {{ $product->unit->name }}</span>
@@ -285,10 +288,14 @@
                                 <td>{{ $product->subCategory->name ?? '—' }}</td>
                             </tr>
                             <tr>
+                                <th class="bg-light text-muted">Sub-Sub Category</th>
+                                <td>{{ $product->subSubCategory->name ?? '—' }}</td>
                                 <th class="bg-light text-muted">Unit</th>
                                 <td>{{ $product->unit->name ?? '—' }}</td>
+                            </tr>
+                            <tr>
                                 <th class="bg-light text-muted">Current Stock</th>
-                                <td>
+                                <td colspan="3">
                                     <span class="badge {{ (float)$product->stock > 0 ? 'badge-light-success' : 'badge-light-danger' }} font-weight-bold">
                                         {{ $product->stock ?? 0 }} {{ $product->unit->name ?? 'Units' }}
                                     </span>

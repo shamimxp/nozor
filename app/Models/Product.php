@@ -12,7 +12,7 @@ class Product extends Model
     use HasFactory, TracksSoftDeletion, UploadAble;
 
     protected $fillable = [
-        'name', 'model_no', 'slug', 'category_id', 'sub_category_id', 'unit_id',
+        'name', 'model_no', 'slug', 'category_id', 'sub_category_id', 'sub_sub_category_id', 'unit_id',
         'short_description', 'max_order_qty', 'is_featured',
         'status', 'selling_price', 'cost_price', 'featured_image',
         'stock', 'discount_type', 'discount_amount', 'is_manufacturer',
@@ -29,6 +29,11 @@ class Product extends Model
     public function subCategory()
     {
         return $this->belongsTo(SubCategory::class);
+    }
+
+    public function subSubCategory()
+    {
+        return $this->belongsTo(SubSubCategory::class);
     }
 
     public function unit()

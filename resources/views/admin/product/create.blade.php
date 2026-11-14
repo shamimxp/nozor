@@ -11,14 +11,14 @@
                 <form id="productForm" enctype="multipart/form-data">
                     @csrf
                     <div class="row">
-                        <div class="col-md-4">
+                        <div class="col-md-8">
                             <div class="form-group">
                                 <label for="name">Product Name <span class="text-danger">*</span></label>
                                 <input type="text" name="name" id="name" class="form-control" placeholder="Product Name" required>
                                 <span class="text-danger error-text name_error"></span>
                             </div>
                         </div>
-                        <div class="col-md-2">
+                        <div class="col-md-4">
                             <div class="form-group">
                                 <label for="model_no">Model No</label>
                                 <input type="text" name="model_no" id="model_no" class="form-control" placeholder="Model No">
@@ -44,6 +44,15 @@
                                     <option value="">Select Sub Category</option>
                                 </select>
                                 <span class="text-danger error-text sub_category_id_error"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label for="sub_sub_category_id">Sub Sub Category</label>
+                                <select name="sub_sub_category_id" id="sub_sub_category_id" class="form-control select2">
+                                    <option value="">Select Sub Sub Category</option>
+                                </select>
+                                <span class="text-danger error-text sub_sub_category_id_error"></span>
                             </div>
                         </div>
                         <div class="col-md-3">
@@ -263,6 +272,7 @@
         // Fetch subcategories
         $('#category_id').on('change', function() {
             let category_id = $(this).val();
+            $('#sub_sub_category_id').empty().append('<option value="">Select Sub Sub Category</option>');
             if (category_id) {
                 $.ajax({
                     url: "{{ url('admin/get-subcategory') }}/" + category_id,
@@ -276,8 +286,27 @@
                     }
                 });
             } else {
-                $('#sub_category_id').empty();
-                $('#sub_category_id').append('<option value="">Select Sub Category</option>');
+                $('#sub_category_id').empty().append('<option value="">Select Sub Category</option>');
+            }
+        });
+
+        // Fetch sub-subcategories
+        $('#sub_category_id').on('change', function() {
+            let sub_category_id = $(this).val();
+            if (sub_category_id) {
+                $.ajax({
+                    url: "{{ url('admin/get-sub-subcategory') }}/" + sub_category_id,
+                    type: "GET",
+                    success: function(data) {
+                        $('#sub_sub_category_id').empty();
+                        $('#sub_sub_category_id').append('<option value="">Select Sub Sub Category</option>');
+                        $.each(data, function(key, value) {
+                            $('#sub_sub_category_id').append('<option value="' + value.id + '">' + value.name + '</option>');
+                        });
+                    }
+                });
+            } else {
+                $('#sub_sub_category_id').empty().append('<option value="">Select Sub Sub Category</option>');
             }
         });
 

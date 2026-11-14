@@ -14,6 +14,7 @@ use App\Models\ProductAttribute;
 use App\Models\ProductAttributeValue;
 use App\Models\ProductImage;
 use App\Models\SubCategory;
+use App\Models\SubSubCategory;
 use App\Models\RawMaterialProduct;
 use App\Services\Deletion\SoftDeleteService;
 use App\Services\ProductPriceCalculator;
@@ -36,7 +37,7 @@ class ProductController extends Controller
     public function __construct()
     {
         $this->authorizeAdminModule('product', [
-            'product.list' => ['outOfStock', 'getSubCategory'],
+            'product.list' => ['outOfStock', 'getSubCategory', 'getSubSubCategory'],
             'product.create' => ['duplicate', 'duplicateStore'],
             'product.show' => ['barcode', 'barcodePdf'],
             'product.edit' => [
@@ -52,7 +53,7 @@ class ProductController extends Controller
     public function index(Request $request)
     {
         if ($request->ajax()) {
-            $query = Product::with(['category', 'subCategory', 'recipe'])->latest();
+            $query = Product::with(['category', 'subCategory', 'subSubCategory', 'recipe'])->latest();
 
             if ($request->name) {
                 $query->where('name', 'LIKE', '%' . $request->name . '%');
@@ -62,6 +63,9 @@ class ProductController extends Controller
             }
             if ($request->sub_category_id) {
                 $query->where('sub_category_id', $request->sub_category_id);
+            }
+            if ($request->sub_sub_category_id) {
+                $query->where('sub_sub_category_id', $request->sub_sub_category_id);
             }
             if ($request->status != '') {
                 $query->where('status', $request->status);
@@ -76,7 +80,7 @@ class ProductController extends Controller
     public function outOfStock(Request $request)
     {
         if ($request->ajax()) {
-            $products = Product::with(['category', 'subCategory', 'recipe'])
+            $products = Product::with(['category', 'subCategory', 'subSubCategory', 'recipe'])
                                ->where('stock', '<=', 0)
                                ->where('is_manufacturer', 0)
                                ->latest()
@@ -124,7 +128,8 @@ class ProductController extends Controller
             ->addColumn('category', function ($row) {
                 $cat = $row->category ? $row->category->name : 'N/A';
                 $sub = $row->subCategory ? ' > ' . $row->subCategory->name : '';
-                return $cat . $sub;
+                $subSub = $row->subSubCategory ? ' > ' . $row->subSubCategory->name : '';
+                return $cat . $sub . $subSub;
             })
             ->addColumn('price', function ($row) use ($calculator) {
                 if ($row->is_manufacturer) {
@@ -227,6 +232,7 @@ class ProductController extends Controller
         $product->slug = Str::slug($request->name);
         $product->category_id = $request->category_id;
         $product->sub_category_id = $request->sub_category_id;
+        $product->sub_sub_category_id = $request->sub_sub_category_id;
         $product->unit_id = $request->unit_id;
         $product->short_description = $request->short_description;
         $product->max_order_qty = $request->max_order_qty ?? 0;
@@ -297,12 +303,13 @@ class ProductController extends Controller
         $product = Product::with(['gallery', 'attributes.attribute', 'variations', 'recipe.items.rawMaterialProduct.materialType', 'recipe.items.rawMaterialProduct.unit', 'recipe.costSetting.items.costHead'])->findOrFail($id);
         $categories = Category::where('status', 1)->get();
         $subcategories = SubCategory::where('category_id', $product->category_id)->get();
+        $subsubcategories = $product->sub_category_id ? SubSubCategory::where('sub_category_id', $product->sub_category_id)->get() : collect();
         $attributes = ProductAttribute::where('status', 1)->get();
         $variations = \App\Models\Variation::with('variationValues')->get();
         $units = \App\Models\Unit::where('status', 1)->get();
         $raw_material = RawMaterialProduct::with(['materialType', 'unit'])->get();
         $cost_settings = \App\Models\CostSetting::orderBy('cost_title')->get();
-        return view('admin.product.edit', compact('product', 'categories', 'subcategories', 'attributes', 'variations', 'units', 'raw_material', 'cost_settings'));
+        return view('admin.product.edit', compact('product', 'categories', 'subcategories', 'subsubcategories', 'attributes', 'variations', 'units', 'raw_material', 'cost_settings'));
     }
 
     public function duplicate($id)
@@ -310,13 +317,14 @@ class ProductController extends Controller
         $product = Product::with(['gallery', 'attributes.attribute', 'variations', 'recipe.items.rawMaterialProduct.materialType', 'recipe.items.rawMaterialProduct.unit', 'recipe.costSetting.items.costHead'])->findOrFail($id);
         $categories = Category::where('status', 1)->get();
         $subcategories = SubCategory::where('category_id', $product->category_id)->get();
+        $subsubcategories = $product->sub_category_id ? SubSubCategory::where('sub_category_id', $product->sub_category_id)->get() : collect();
         $attributes = ProductAttribute::where('status', 1)->get();
         $variations = \App\Models\Variation::with('variationValues')->get();
         $units = \App\Models\Unit::where('status', 1)->get();
         $raw_material = RawMaterialProduct::with(['materialType', 'unit'])->get();
         $cost_settings = \App\Models\CostSetting::where('status', 1)->orderBy('cost_title')->get();
 
-        return view('admin.product.duplicate', compact('product', 'categories', 'subcategories', 'attributes', 'variations', 'units', 'raw_material', 'cost_settings'));
+        return view('admin.product.duplicate', compact('product', 'categories', 'subcategories', 'subsubcategories', 'attributes', 'variations', 'units', 'raw_material', 'cost_settings'));
     }
 
     public function duplicateStore(Request $request, $id, ProductRecipeWriter $writer)
@@ -332,6 +340,7 @@ class ProductController extends Controller
         $product->slug = $this->uniqueProductSlug($name);
         $product->category_id = $request->category_id;
         $product->sub_category_id = $request->sub_category_id;
+        $product->sub_sub_category_id = $request->sub_sub_category_id;
         $product->unit_id = $request->unit_id;
         $product->short_description = $request->short_description;
         $product->max_order_qty = $request->max_order_qty ?? 0;
@@ -503,6 +512,7 @@ class ProductController extends Controller
         $product = Product::with([
             'category',
             'subCategory',
+            'subSubCategory',
             'unit',
             'gallery',
             'attributes.attribute',
@@ -528,6 +538,7 @@ class ProductController extends Controller
         $product->slug = Str::slug($request->name);
         $product->category_id = $request->category_id;
         $product->sub_category_id = $request->sub_category_id;
+        $product->sub_sub_category_id = $request->sub_sub_category_id;
         $product->unit_id = $request->unit_id;
         $product->short_description = $request->short_description;
         $product->max_order_qty = $request->max_order_qty ?? 0;
@@ -658,6 +669,12 @@ class ProductController extends Controller
         return response()->json($subcategories);
     }
 
+    public function getSubSubCategory($sub_category_id)
+    {
+        $subsubcategories = SubSubCategory::where('sub_category_id', $sub_category_id)->where('status', 1)->get();
+        return response()->json($subsubcategories);
+    }
+
     public function updatePriceStock(Request $request)
     {
         $product = Product::findOrFail($request->id);
@@ -741,6 +758,8 @@ class ProductController extends Controller
             'name' => 'required|max:255',
             'model_no' => 'nullable|string|max:100',
             'category_id' => 'required',
+            'sub_category_id' => 'nullable',
+            'sub_sub_category_id' => 'nullable',
             'selling_price' => [$isManufacturer ? 'nullable' : 'required', 'numeric'],
             'cost_price' => 'required|numeric',
             'featured_image' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg,webp|max:2048',

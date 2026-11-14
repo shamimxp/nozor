@@ -84,6 +84,12 @@ Route::group(['middleware' => ['auth:admin']], function () {
     Route::resource('sub-category', \App\Http\Controllers\Admin\SubCategoryController::class, ['as' => 'admin']);
     Route::post('/sub-category/status', [\App\Http\Controllers\Admin\SubCategoryController::class, 'getStatus'])->name('admin.sub_category.status');
 
+    //SubSubCategory module
+    \App\Support\TrashRoutes::register('sub-sub-category', \App\Http\Controllers\Admin\SubSubCategoryController::class, 'sub-sub-category');
+    Route::get('/sub-sub-category/get-sub-categories/{category_id}', [\App\Http\Controllers\Admin\SubSubCategoryController::class, 'getSubCategoriesByCategory'])->name('admin.sub_sub_category.get_sub_categories');
+    Route::resource('sub-sub-category', \App\Http\Controllers\Admin\SubSubCategoryController::class, ['as' => 'admin']);
+    Route::post('/sub-sub-category/status', [\App\Http\Controllers\Admin\SubSubCategoryController::class, 'getStatus'])->name('admin.sub_sub_category.status');
+
     //Product Attribute module
     \App\Support\TrashRoutes::register('product-attribute', \App\Http\Controllers\Admin\ProductAttributeController::class, 'product-attribute');
     Route::resource('product-attribute', \App\Http\Controllers\Admin\ProductAttributeController::class, ['as' => 'admin']);
@@ -107,6 +113,7 @@ Route::group(['middleware' => ['auth:admin']], function () {
     Route::post('/product/manufacturer-status', [\App\Http\Controllers\Admin\ProductController::class, 'getManufacturerStatus'])->name('admin.product.manufacturer-status');
     Route::post('/product/update-price-stock', [\App\Http\Controllers\Admin\ProductController::class, 'updatePriceStock'])->name('admin.product.update-price-stock');
     Route::get('/get-subcategory/{category_id}', [\App\Http\Controllers\Admin\ProductController::class, 'getSubCategory'])->name('admin.product.get_subcategory');
+    Route::get('/get-sub-subcategory/{sub_category_id}', [\App\Http\Controllers\Admin\ProductController::class, 'getSubSubCategory'])->name('admin.product.get_sub_subcategory');
 
     //Unit module
     \App\Support\TrashRoutes::register('unit', \App\Http\Controllers\Admin\UnitController::class, 'unit');
