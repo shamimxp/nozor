@@ -1,5 +1,57 @@
 @extends('layouts.admin')
 @section('title', 'Edit Product')
+
+@push('styles')
+<style>
+    .gallery-item-wrapper {
+        position: relative;
+        display: inline-block;
+        margin: 6px;
+        vertical-align: top;
+    }
+    .gallery-item-wrapper img {
+        width: 80px;
+        height: 80px;
+        object-fit: cover;
+        border-radius: 6px;
+        border: 1px solid #d8d6de;
+        background-color: #fff;
+        padding: 2px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.06);
+        transition: all 0.2s ease;
+    }
+    .gallery-item-wrapper:hover img {
+        border-color: #ea5455;
+    }
+    .gallery-remove-btn {
+        position: absolute;
+        top: -6px;
+        right: -6px;
+        width: 20px;
+        height: 20px;
+        background: #ea5455;
+        color: #ffffff !important;
+        border: 2px solid #ffffff;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        font-weight: bold;
+        line-height: 1;
+        cursor: pointer;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.25);
+        transition: transform 0.15s ease, background-color 0.15s ease;
+        padding: 0;
+        z-index: 5;
+    }
+    .gallery-remove-btn:hover {
+        background: #c5292a;
+        transform: scale(1.15);
+    }
+</style>
+@endpush
+
 @section('content')
 <div class="row">
     <div class="col-12">
@@ -177,9 +229,14 @@
                                 <input type="file" name="gallery[]" id="gallery" class="form-control" accept="image/*" multiple>
                                 <div id="galleryPreview" class="mt-1 d-flex flex-wrap">
                                     @foreach($product->gallery as $img)
-                                        <img src="{{ asset(config('imagepath.product') . $img->image) }}" width="80" class="img-thumbnail m-1">
+                                        <div class="gallery-item-wrapper existing-gallery-item" data-id="{{ $img->id }}">
+                                            <img src="{{ asset(config('imagepath.product') . $img->image) }}" class="img-thumbnail" alt="gallery">
+                                            <button type="button" class="gallery-remove-btn remove-existing-gallery" data-id="{{ $img->id }}" title="Remove image">&times;</button>
+                                        </div>
                                     @endforeach
                                 </div>
+                                <div id="newGalleryPreview" class="mt-1 d-flex flex-wrap"></div>
+                                <div id="deletedGalleryInputs"></div>
                             </div>
                         </div>
 
@@ -355,6 +412,64 @@
             reader.readAsDataURL(this.files[0]);
         });
 
+        // Remove existing gallery image
+        $(document).on('click', '.remove-existing-gallery', function(e) {
+            e.preventDefault();
+            const id = $(this).data('id');
+            $(this).closest('.existing-gallery-item').fadeOut(200, function() {
+                $(this).remove();
+            });
+            $('#deletedGalleryInputs').append(`<input type="hidden" name="deleted_gallery_ids[]" value="${id}">`);
+        });
+
+        // Handle newly uploaded gallery images
+        let newGalleryFiles = [];
+        $('#gallery').on('change', function() {
+            if (this.files && this.files.length > 0) {
+                Array.from(this.files).forEach(file => {
+                    const exists = newGalleryFiles.some(f => f.name === file.name && f.size === file.size && f.lastModified === file.lastModified);
+                    if (!exists) {
+                        newGalleryFiles.push(file);
+                    }
+                });
+                renderNewGalleryPreviews();
+            }
+        });
+
+        function renderNewGalleryPreviews() {
+            $('#newGalleryPreview').empty();
+            try {
+                const dt = new DataTransfer();
+                newGalleryFiles.forEach(file => dt.items.add(file));
+                const inputEl = document.getElementById('gallery');
+                if (inputEl) {
+                    inputEl.files = dt.files;
+                }
+            } catch(e) {}
+
+            newGalleryFiles.forEach((file, index) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const itemHtml = `
+                        <div class="gallery-item-wrapper" data-index="${index}">
+                            <img src="${e.target.result}" class="img-thumbnail" alt="preview">
+                            <button type="button" class="gallery-remove-btn remove-new-gallery" data-index="${index}" title="Remove image">&times;</button>
+                        </div>`;
+                    $('#newGalleryPreview').append(itemHtml);
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        $(document).on('click', '.remove-new-gallery', function(e) {
+            e.preventDefault();
+            const index = parseInt($(this).data('index'));
+            if (!isNaN(index) && index >= 0 && index < newGalleryFiles.length) {
+                newGalleryFiles.splice(index, 1);
+                renderNewGalleryPreviews();
+            }
+        });
+
         $('#productEditForm').on('submit', function(e) {
             e.preventDefault();
             if ($('#is_manufacturer').is(':checked') && window.autoAdjustCustomerProfit) {
@@ -369,6 +484,8 @@
 
             let id = "{{ $product->id }}";
             let formData = new FormData(this);
+            formData.delete('gallery[]');
+            newGalleryFiles.forEach(f => formData.append('gallery[]', f));
 
             $.ajax({
                 url: "{{ url('admin/product') }}/" + id,

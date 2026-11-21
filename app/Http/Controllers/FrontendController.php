@@ -140,9 +140,9 @@ class FrontendController extends Controller
     {
         $query = $request->get('q');
         $categoryId = $request->get('category');
-        
+
         $productsQuery = \App\Models\Product::website()->where('name', 'LIKE', '%' . $query . '%');
-        
+
         if (!empty($categoryId)) {
             $category = \App\Models\Category::where('slug', $categoryId)->first();
             if ($category) {
@@ -252,9 +252,16 @@ class FrontendController extends Controller
         return view('frontend.page.dealpage');
     }
     public function details($id){
+        $realId = $id;
+        try {
+            $realId = decrypt($id);
+        } catch (\Throwable $e) {
+            $realId = $id;
+        }
+
         $product = Product::with(['gallery','category', 'variations.variationValue', 'variations.variation', 'reviews' => function($q) {
             $q->where('status', 1)->latest();
-        }])->website()->findOrFail(decrypt($id));
+        }])->website()->findOrFail($realId);
 
         $relatedProducts = Product::website()
             ->where('category_id', $product->category_id);

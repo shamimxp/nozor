@@ -26,11 +26,17 @@ class OrderRequestController extends Controller
      */
     public function index(Request $request)
     {
+        // Clean up any items that have no pending quantity (already fulfilled by draft or confirm)
+        \App\Models\OrderRequestItem::where(function ($q) {
+            $q->whereRaw('requested_qty <= confirmed_qty')
+              ->orWhere('requested_qty', '<=', 0);
+        })->delete();
+
         // Clean up any empty requests where items count is 0
         \App\Models\OrderRequest::doesntHave('items')->delete();
 
         if ($request->ajax()) {
-            $query = \App\Models\OrderRequest::has('items')->with('dealer')->latest();
+            $query = \App\Models\OrderRequest::has('items')->with(['dealer', 'items.product'])->latest();
 
             // Filter logic
             if ($request->filled('request_number')) {
@@ -60,13 +66,16 @@ class OrderRequestController extends Controller
                             <div class='small text-dark'><i data-feather='phone' style='width:12px;height:12px;'></i> {$phone}</div>";
                 })
                 ->addColumn('total_items', function ($row) {
-                    return '<span class="badge badge-light-secondary">' . $row->items()->count() . ' items</span>';
+                    $pendingCount = $row->items->filter(fn($i) => ($i->requested_qty - $i->confirmed_qty) > 0)->count();
+                    return '<span class="badge badge-light-secondary">' . $pendingCount . ' items</span>';
                 })
 
                  ->addColumn('total_amount', function ($row) {
                     $priceCalculator = app(\App\Services\ProductPriceCalculator::class);
                     $total = 0;
                     foreach ($row->items as $item) {
+                        $pendingQty = max(0, $item->requested_qty - $item->confirmed_qty);
+                        if ($pendingQty <= 0) continue;
                         $unitPrice = 0;
                         if ($item->product) {
                             if ($item->product->is_manufacturer == 1) {
@@ -78,7 +87,7 @@ class OrderRequestController extends Controller
                                 $unitPrice = $item->product->selling_price ?? 0;
                             }
                         }
-                        $total += ($unitPrice * $item->requested_qty);
+                        $total += ($unitPrice * $pendingQty);
                     }
                     return '<span class="font-weight-bolder text-primary">' . number_format($total, 0) . ' <small class="text-dark">TK</small></span>';
                 })
@@ -114,6 +123,13 @@ class OrderRequestController extends Controller
      */
     public function show($id)
     {
+        // Clean up any items that have no pending quantity in this request
+        \App\Models\OrderRequestItem::where('order_request_id', $id)
+            ->where(function ($q) {
+                $q->whereRaw('requested_qty <= confirmed_qty')
+                  ->orWhere('requested_qty', '<=', 0);
+            })->delete();
+
         $orderRequest = \App\Models\OrderRequest::with(['dealer', 'items.product'])->find($id);
         if (!$orderRequest || $orderRequest->items->count() === 0) {
             if ($orderRequest) {
@@ -141,8 +157,27 @@ class OrderRequestController extends Controller
 
         try {
             $order = $this->orderRequestService->confirmOrderRequest($id, $request->items, $request->order_note, $request->admin_note);
+
+            if ($request->ajax()) {
+                $orderRequestExists = \App\Models\OrderRequest::where('id', $id)->exists();
+                return response()->json([
+                    'success'       => true,
+                    'message'       => 'Order confirmed successfully!',
+                    'order_id'      => $order->id,
+                    'order_number'  => $order->order_number,
+                    'all_confirmed' => !$orderRequestExists,
+                    'redirect_url'  => route('admin.order-requests.index'),
+                ]);
+            }
+
             return redirect()->route('admin.order-requests.index')->with('success', 'Order created/confirmed successfully!');
         } catch (\Exception $e) {
+            if ($request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $e->getMessage(),
+                ], 422);
+            }
             return redirect()->back()->with('error', $e->getMessage());
         }
     }

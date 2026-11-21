@@ -175,16 +175,19 @@ class OrderRequestService
                 $requestItem->save();
 
                 // 4. If fully confirmed, delete item
-                if (($requestItem->requested_qty - $requestItem->confirmed_qty) == 0) {
+                if (($requestItem->requested_qty - $requestItem->confirmed_qty) <= 0 || $requestItem->requested_qty <= 0) {
                     $requestItem->delete();
                 }
             }
 
-            // 5. Check if all items are deleted
-            $remainingItemsCount = OrderRequestItem::where('order_request_id', $orderRequest->id)->count();
+            // 5. Check if all items are deleted or no pending items remain
+            $remainingItemsCount = OrderRequestItem::where('order_request_id', $orderRequest->id)
+                ->whereRaw('requested_qty > confirmed_qty')
+                ->count();
             
             if ($remainingItemsCount == 0) {
-                // Delete the order request if all items are fulfilled
+                // Delete any remaining 0-pending items and the order request
+                OrderRequestItem::where('order_request_id', $orderRequest->id)->delete();
                 $orderRequest->delete();
             } else {
                 // 6. Update order_request status
@@ -312,7 +315,7 @@ class OrderRequestService
 
                 // Deduct from requested_qty
                 $requestItem->requested_qty -= $draftQty;
-                if ($requestItem->requested_qty <= 0) {
+                if ($requestItem->requested_qty <= 0 || ($requestItem->requested_qty - $requestItem->confirmed_qty) <= 0) {
                     $requestItem->delete();
                 } else {
                     $requestItem->save();
@@ -320,8 +323,11 @@ class OrderRequestService
             }
 
             // 3. Update order request status or remove if no items remain
-            $remainingCount = OrderRequestItem::where('order_request_id', $orderRequest->id)->count();
+            $remainingCount = OrderRequestItem::where('order_request_id', $orderRequest->id)
+                ->whereRaw('requested_qty > confirmed_qty')
+                ->count();
             if ($remainingCount == 0) {
+                OrderRequestItem::where('order_request_id', $orderRequest->id)->delete();
                 $orderRequest->delete();
             } else {
                 $orderRequest->status = 'partially_drafted';

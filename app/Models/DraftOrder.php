@@ -36,14 +36,27 @@ class DraftOrder extends Model
     ];
 
     /**
-     * Generate next draft number like DRF-2026-0001
+     * Generate next unique draft number like DRF-20261120-0001 (includes Year, Month, Date)
      */
     public static function generateDraftNumber(): string
     {
-        $year   = date('Y');
-        $last   = self::whereYear('created_at', $year)->latest('id')->first();
-        $nextId = $last ? ($last->id + 1) : 1;
-        return 'DRF-' . $year . '-' . str_pad($nextId, 4, '0', STR_PAD_LEFT);
+        $prefix = 'DRF-' . date('Ymd') . '-';
+        $last = self::withTrashed()
+            ->where('draft_number', 'LIKE', $prefix . '%')
+            ->orderByRaw('LENGTH(draft_number) DESC, draft_number DESC')
+            ->first();
+
+        $nextSeq = 1;
+        if ($last && preg_match('/-(\d+)$/', $last->draft_number, $matches)) {
+            $nextSeq = ((int) $matches[1]) + 1;
+        }
+
+        do {
+            $draftNumber = $prefix . str_pad($nextSeq, 4, '0', STR_PAD_LEFT);
+            $nextSeq++;
+        } while (self::withTrashed()->where('draft_number', $draftNumber)->exists());
+
+        return $draftNumber;
     }
 
     public function dealer()

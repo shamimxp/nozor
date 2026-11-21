@@ -238,7 +238,7 @@
                     <tr>
                         <th style="width:46px; padding-left:1rem;">
                             <div class="custom-control custom-checkbox">
-                                <input type="checkbox" class="custom-control-input" id="selectAll">
+                                <input type="checkbox" class="custom-control-input" id="selectAll" checked>
                                 <label class="custom-control-label" for="selectAll"></label>
                             </div>
                         </th>
@@ -286,7 +286,7 @@
                         {{-- Checkbox --}}
                         <td style="padding-left:1rem;">
                             <div class="custom-control custom-checkbox">
-                                <input type="checkbox" class="custom-control-input item-checkbox" id="itemCheck{{$index}}" name="items[{{ $index }}][selected]" value="1" data-index="{{ $index }}">
+                                <input type="checkbox" class="custom-control-input item-checkbox" id="itemCheck{{$index}}" name="items[{{ $index }}][selected]" value="1" data-index="{{ $index }}" {{ $pendingQty > 0 ? 'checked' : '' }}>
                                 <label class="custom-control-label" for="itemCheck{{$index}}"></label>
                             </div>
                             <input type="hidden" name="items[{{ $index }}][order_request_item_id]" value="{{ $item->id }}">
@@ -403,6 +403,16 @@
 @push('scripts')
 <script>
 $(document).ready(function () {
+    @if(session('success'))
+        toastr.success(@json(session('success')));
+    @endif
+    @if(session('error'))
+        toastr.error(@json(session('error')));
+    @endif
+    @if(session('warning'))
+        toastr.warning(@json(session('warning')));
+    @endif
+
     const initialGrandTotal = {{ $grandTotal }};
     const promotionalOffers = @json($promotionalOffers ?? []);
     $('#display_total_amount').html(Math.round(initialGrandTotal).toLocaleString() + ' <span style="font-size:0.75rem;font-weight:600;">TK</span>');
@@ -463,13 +473,25 @@ $(document).ready(function () {
         $('#display_total_amount').html(Math.round(afterNet).toLocaleString() + ' <span style="font-size:0.75rem;font-weight:600;">TK</span>');
     }
 
+    // Initialize select-all state based on pre-checked checkboxes
+    $('#selectAll').prop('checked', $('.item-checkbox:checked').length > 0 && $('.item-checkbox:checked').length === $('.item-checkbox').length);
     calculateTotals();
 
-    $('.confirm-qty-input').on('input change', function () { calculateTotals(); });
+    $('.confirm-qty-input').on('input change', function () {
+        const index = $(this).data('index');
+        const qty = parseInt($(this).val()) || 0;
+        if (qty > 0 && !$('#itemCheck' + index).is(':checked')) {
+            $('#itemCheck' + index).prop('checked', true);
+        } else if (qty === 0 && $('#itemCheck' + index).is(':checked')) {
+            $('#itemCheck' + index).prop('checked', false);
+        }
+        $('#selectAll').prop('checked', $('.item-checkbox:checked').length > 0 && $('.item-checkbox:checked').length === $('.item-checkbox').length);
+        calculateTotals();
+    });
 
     $('.item-checkbox').on('change', function () {
         calculateTotals();
-        $('#selectAll').prop('checked', $('.item-checkbox:checked').length === $('.item-checkbox').length);
+        $('#selectAll').prop('checked', $('.item-checkbox:checked').length > 0 && $('.item-checkbox:checked').length === $('.item-checkbox').length);
     });
 
     $('#selectAll').on('change', function () {
@@ -478,14 +500,73 @@ $(document).ready(function () {
     });
 
     $('#confirmForm').on('submit', function (e) {
-        if ($('.item-checkbox:checked').length === 0) {
-            e.preventDefault();
+        e.preventDefault();
+
+        const selectedCheckboxes = $('.item-checkbox:checked');
+        if (selectedCheckboxes.length === 0) {
             toastr.error('Please select at least one item to confirm.');
             return;
         }
+
+        let hasValidQty = false;
+        selectedCheckboxes.each(function () {
+            const index = $(this).data('index');
+            const qty = parseInt($('input[name="items[' + index + '][confirm_qty]"]').val()) || 0;
+            if (qty > 0) hasValidQty = true;
+        });
+
+        if (!hasValidQty) {
+            toastr.error('Selected items must have a quantity greater than 0.');
+            return;
+        }
+
+        // Set unselected items confirm_qty to 0 in form
         $('.item-checkbox:not(:checked)').each(function () {
             const index = $(this).data('index');
             $('input[name="items[' + index + '][confirm_qty]"]').val(0);
+        });
+
+        const $btn = $('.btn-confirm');
+        const originalHtml = $btn.html();
+        $btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm mr-1"></span> Processing...');
+
+        const formData = new FormData($('#confirmForm')[0]);
+
+        $.ajax({
+            url: '{{ route("admin.order-requests.confirm", $orderRequest->id) }}',
+            type: 'POST',
+            data: formData,
+            processData: false,
+            contentType: false,
+            headers: {
+                'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') || '{{ csrf_token() }}'
+            },
+            success: function (res) {
+                if (res.success) {
+                    sessionStorage.setItem('order_request_success', res.message || 'Order confirmed successfully!');
+                    toastr.success(res.message || 'Order confirmed successfully!');
+                    setTimeout(function () {
+                        if (res.all_confirmed && res.redirect_url) {
+                            window.location.href = res.redirect_url;
+                        } else {
+                            window.location.reload();
+                        }
+                    }, 800);
+                } else {
+                    toastr.error(res.message || 'Failed to confirm order.');
+                    $btn.prop('disabled', false).html(originalHtml);
+                    if (typeof feather !== 'undefined') feather.replace();
+                }
+            },
+            error: function (xhr) {
+                let msg = 'Error confirming order.';
+                if (xhr.responseJSON && xhr.responseJSON.message) {
+                    msg = xhr.responseJSON.message;
+                }
+                toastr.error(msg);
+                $btn.prop('disabled', false).html(originalHtml);
+                if (typeof feather !== 'undefined') feather.replace();
+            }
         });
     });
 

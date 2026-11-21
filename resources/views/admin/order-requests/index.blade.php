@@ -55,6 +55,22 @@
 @push('scripts')
 <script>
     $(document).ready(function() {
+        const clientMsg = sessionStorage.getItem('order_request_success');
+        if (clientMsg) {
+            toastr.success(clientMsg);
+            sessionStorage.removeItem('order_request_success');
+        }
+
+        @if(session('success'))
+            toastr.success(@json(session('success')));
+        @endif
+        @if(session('error'))
+            toastr.error(@json(session('error')));
+        @endif
+        @if(session('warning'))
+            toastr.warning(@json(session('warning')));
+        @endif
+
         let table = $('#order-requests-table').DataTable({
             processing: true,
             serverSide: true,

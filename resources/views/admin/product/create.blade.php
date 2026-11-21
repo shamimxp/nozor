@@ -1,5 +1,57 @@
 @extends('layouts.admin')
 @section('title', 'Create Product')
+
+@push('styles')
+<style>
+    .gallery-item-wrapper {
+        position: relative;
+        display: inline-block;
+        margin: 6px;
+        vertical-align: top;
+    }
+    .gallery-item-wrapper img {
+        width: 80px;
+        height: 80px;
+        object-fit: cover;
+        border-radius: 6px;
+        border: 1px solid #d8d6de;
+        background-color: #fff;
+        padding: 2px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.06);
+        transition: all 0.2s ease;
+    }
+    .gallery-item-wrapper:hover img {
+        border-color: #ea5455;
+    }
+    .gallery-remove-btn {
+        position: absolute;
+        top: -6px;
+        right: -6px;
+        width: 20px;
+        height: 20px;
+        background: #ea5455;
+        color: #ffffff !important;
+        border: 2px solid #ffffff;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        font-weight: bold;
+        line-height: 1;
+        cursor: pointer;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.25);
+        transition: transform 0.15s ease, background-color 0.15s ease;
+        padding: 0;
+        z-index: 5;
+    }
+    .gallery-remove-btn:hover {
+        background: #c5292a;
+        transform: scale(1.15);
+    }
+</style>
+@endpush
+
 @section('content')
 <div class="row">
     <div class="col-12">
@@ -345,20 +397,50 @@
             reader.readAsDataURL(this.files[0]);
         });
 
+        let galleryFiles = [];
         $('#gallery').on('change', function() {
-            $('#galleryPreview').empty();
-            if (this.files) {
+            if (this.files && this.files.length > 0) {
                 Array.from(this.files).forEach(file => {
-                    let reader = new FileReader();
-                    reader.onload = (e) => {
-                        $('<img/>', {
-                            src: e.target.result,
-                            width: 100,
-                            class: 'img-thumbnail m-1'
-                        }).appendTo('#galleryPreview');
+                    const exists = galleryFiles.some(f => f.name === file.name && f.size === file.size && f.lastModified === file.lastModified);
+                    if (!exists) {
+                        galleryFiles.push(file);
                     }
-                    reader.readAsDataURL(file);
                 });
+                renderGalleryPreviews();
+            }
+        });
+
+        function renderGalleryPreviews() {
+            $('#galleryPreview').empty();
+            try {
+                const dt = new DataTransfer();
+                galleryFiles.forEach(file => dt.items.add(file));
+                const inputEl = document.getElementById('gallery');
+                if (inputEl) {
+                    inputEl.files = dt.files;
+                }
+            } catch(e) {}
+
+            galleryFiles.forEach((file, index) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const itemHtml = `
+                        <div class="gallery-item-wrapper" data-index="${index}">
+                            <img src="${e.target.result}" class="img-thumbnail" alt="preview">
+                            <button type="button" class="gallery-remove-btn remove-gallery-file" data-index="${index}" title="Remove image">&times;</button>
+                        </div>`;
+                    $('#galleryPreview').append(itemHtml);
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        $(document).on('click', '.remove-gallery-file', function(e) {
+            e.preventDefault();
+            const index = parseInt($(this).data('index'));
+            if (!isNaN(index) && index >= 0 && index < galleryFiles.length) {
+                galleryFiles.splice(index, 1);
+                renderGalleryPreviews();
             }
         });
 
@@ -376,6 +458,8 @@
             $('.error-text').text('');
 
             let formData = new FormData(this);
+            formData.delete('gallery[]');
+            galleryFiles.forEach(f => formData.append('gallery[]', f));
 
             $.ajax({
                 url: "{{ route('admin.product.store') }}",

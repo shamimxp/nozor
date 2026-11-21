@@ -39,7 +39,7 @@ class ProductController extends Controller
         $this->authorizeAdminModule('product', [
             'product.list' => ['outOfStock', 'getSubCategory', 'getSubSubCategory'],
             'product.create' => ['duplicate', 'duplicateStore'],
-            'product.show' => ['barcode', 'barcodePdf'],
+            'product.show' => ['barcode', 'barcodePdf', 'sticker', 'stickerPdf'],
             'product.edit' => [
                 'getStatus',
                 'getFeaturedStatus',
@@ -192,7 +192,8 @@ class ProductController extends Controller
             ->addColumn('action', function ($row) {
                 $items = admin_module_actions('product', [
                     'show' => '<a class="dropdown-item" href="' . route('admin.product.show', $row->id) . '"><i data-feather="eye" class="mr-50"></i><span>View</span></a>'
-                        . '<a class="dropdown-item" href="' . route('admin.product.barcode', $row->id) . '"><i data-feather="grid" class="mr-50"></i><span>Barcode</span></a>',
+                        . '<a class="dropdown-item" href="' . route('admin.product.barcode', $row->id) . '"><i data-feather="grid" class="mr-50"></i><span>Barcode</span></a>'
+                        . '<a class="dropdown-item" href="' . route('admin.product.sticker', $row->id) . '"><i data-feather="tag" class="mr-50"></i><span>Sticker (32x55)</span></a>',
                     'edit' => '<a class="dropdown-item" href="' . route('admin.product.edit', $row->id) . '"><i data-feather="edit-2" class="mr-50"></i><span>Edit</span></a>',
                     'create' => '<a class="dropdown-item" href="' . route('admin.product.duplicate', $row->id) . '"><i data-feather="copy" class="mr-50"></i><span>Duplicate</span></a>',
                     'delete' => '<a class="dropdown-item deleteProduct" href="javascript:void(0)" data-id="' . $row->id . '"><i data-feather="trash" class="mr-50"></i><span>Delete</span></a>',
@@ -256,6 +257,18 @@ class ProductController extends Controller
 
         if ($request->boolean('is_manufacturer')) {
             $writer->sync($product, $request);
+        }
+
+        // Delete removed gallery images
+        if ($request->filled('deleted_gallery_ids')) {
+            $deletedIds = (array) $request->deleted_gallery_ids;
+            $delImages = ProductImage::where('product_id', $product->id)->whereIn('id', $deletedIds)->get();
+            foreach ($delImages as $delImg) {
+                if ($delImg->image) {
+                    $this->deleteOne(config('imagepath.product'), $delImg->image);
+                }
+                $delImg->delete();
+            }
         }
 
         // Multi images
@@ -388,7 +401,11 @@ class ProductController extends Controller
             }
         }
 
+        $excludedGalleryIds = (array) $request->input('excluded_gallery_ids', []);
         foreach ($source->gallery as $image) {
+            if (in_array($image->id, $excludedGalleryIds)) {
+                continue;
+            }
             $copied = $this->copyPublicFile(
                 trim(config('imagepath.product'), '/') . '/' . ltrim($image->image, '/'),
                 config('imagepath.product')
@@ -507,6 +524,171 @@ class ProductController extends Controller
         return $pdf->download('barcode-' . $safe . '.pdf');
     }
 
+    public function sticker($id)
+    {
+        $product = Product::findOrFail($id);
+        $productDetailsUrl = 'https://woodmachinery.com.bd/product/' . $product->id;
+        $qrSvg = $this->generateQrSvg($productDetailsUrl);
+        $toolImage = $this->getProcessedToolImage($product, 'rct', false);
+
+        return view('admin.product.sticker', compact('product', 'qrSvg', 'toolImage', 'productDetailsUrl'));
+    }
+
+    public function stickerPdf(Request $request, $id)
+    {
+        $product = Product::findOrFail($id);
+        $brand = strtolower((string) $request->query('brand', 'rct'));
+        if (!in_array($brand, ['rct', 'tiger', 'tiger_bd', 'tiger-bd'])) {
+            $brand = 'rct';
+        }
+        if ($brand === 'tiger_bd' || $brand === 'tiger-bd') {
+            $brand = 'tiger';
+        }
+
+        $row = max(1, min(10, (int) $request->query('row', 3)));
+        $column = max(1, min(30, (int) $request->query('column', 8)));
+        $customName = trim((string) $request->query('name', ''));
+        $productName = $customName !== '' ? $customName : $product->name;
+
+        $productDetailsUrl = 'https://woodmachinery.com.bd/product/' . $product->id;
+        $qrSvg = $this->generateQrSvg($productDetailsUrl);
+        $toolImage = $this->getProcessedToolImage($product, $brand, true);
+
+        $rctLogo = public_path('images/stickers/rct_logo.jpg');
+        $tigerShark = public_path('images/stickers/tiger_shark.jpg');
+
+        // Original sticker dimensions strictly 55mm x 32mm (32x55mm)
+        $cellWidth = 55.0;
+        $cellHeight = 32.0;
+
+        // Auto orientation: if row > 3 (e.g. 5 across), Landscape fits 55mm*5 = 275mm within 297mm
+        $orientation = $request->query('orientation');
+        if (!in_array($orientation, ['portrait', 'landscape'])) {
+            $orientation = $row > 3 ? 'landscape' : 'portrait';
+        }
+
+        if ($orientation === 'landscape') {
+            $pageW = 297.0;
+            $pageH = 210.0;
+            $maxRowsPerPage = 6;
+        } else {
+            $pageW = 210.0;
+            $pageH = 297.0;
+            $maxRowsPerPage = 9;
+        }
+
+        $totalW = $row * $cellWidth;
+        $marginH = max(4.0, floor((($pageW - $totalW) / 2) * 10) / 10);
+        $marginV = max(2.0, floor((($pageH - (min($maxRowsPerPage, $column) * $cellHeight)) / 2) * 10) / 10);
+        if ($orientation === 'portrait' && $column >= 9) {
+            $marginV = 2.0;
+        }
+
+        $scaleW = 1.0;
+        $scaleH = 1.0;
+        $scaleMin = 1.0;
+
+        $toolWidth = 15.0;
+        $toolMaxH = 28.0;
+
+        $mainWidth = 38.0;
+        $nameBoxH = 6.5;
+
+        $logoMaxW = $brand === 'tiger' ? 13.5 : 15.0;
+        $logoMaxH = 8.0;
+
+        $qrSize = 8.5;
+        $fontSize = 6.5;
+        $lineHeight = 8.0;
+        $brandFontSize = 6.0;
+
+        $pdf = Pdf::loadView('admin.product.sticker_pdf', compact(
+            'product', 'brand', 'row', 'column', 'productName', 'qrSvg', 'toolImage', 'rctLogo', 'tigerShark',
+            'cellWidth', 'cellHeight', 'marginH', 'marginV', 'scaleW', 'scaleH', 'toolWidth', 'toolMaxH',
+            'mainWidth', 'nameBoxH', 'logoMaxW', 'logoMaxH', 'qrSize', 'fontSize', 'lineHeight', 'brandFontSize',
+            'orientation'
+        ))
+        ->setPaper('a4', $orientation)
+        ->setOption('isRemoteEnabled', true);
+
+        $safe = trim(preg_replace('/[^A-Za-z0-9_-]+/', '-', $productName), '-') ?: $product->id;
+
+        return $pdf->download('sticker-32x55-' . $brand . '-' . $safe . '.pdf');
+    }
+
+    protected function generateQrSvg(string $url): string
+    {
+        $options = new \chillerlan\QRCode\QROptions([
+            'eccLevel'      => \chillerlan\QRCode\Common\EccLevel::M,
+            'addQuietzone'  => true,
+            'quietzoneSize' => 4,
+            'drawLightModules' => true,
+        ]);
+        $raw = (new \chillerlan\QRCode\QRCode($options))->render($url);
+        $svg = base64_decode(substr($raw, strpos($raw, ',') + 1));
+        // Inject opaque white background rectangle covering the full quiet zone
+        $svg = preg_replace('/(<svg[^>]*>)/i', '$1<rect width="100%" height="100%" fill="#ffffff"/>', $svg);
+
+        return 'data:image/svg+xml;base64,' . base64_encode($svg);
+    }
+
+    protected function getProcessedToolImage(Product $product, string $brand = 'rct', bool $forPdf = false): string
+    {
+        $dir = public_path('images/stickers/processed');
+        if (!is_dir($dir)) {
+            mkdir($dir, 0755, true);
+        }
+
+        if ($product->featured_image && file_exists(public_path(config('imagepath.product') . $product->featured_image))) {
+            $src = public_path(config('imagepath.product') . $product->featured_image);
+            $hash = md5($src . filemtime($src));
+
+            if ($forPdf) {
+                $bgColor = $brand === 'tiger' ? '#dcd98f' : '#f7c120';
+                $outJpg = $dir . '/prod_' . $product->id . '_' . $brand . '_' . $hash . '.jpg';
+                if (!file_exists($outJpg)) {
+                    try {
+                        $im = new \Imagick($src);
+                        $im->transparentPaintImage(new \ImagickPixel('white'), 0, 0.28 * \Imagick::getQuantum(), false);
+                        $im->transparentPaintImage(new \ImagickPixel('#e0ffff'), 0, 0.28 * \Imagick::getQuantum(), false);
+                        $im->trimImage(0);
+                        $im->setImagePage(0, 0, 0, 0);
+                        $im->setImageBackgroundColor(new \ImagickPixel($bgColor));
+                        $flattened = $im->mergeImageLayers(\Imagick::LAYERMETHOD_FLATTEN);
+                        $flattened->setImageFormat('jpeg');
+                        $flattened->writeImage($outJpg);
+                        return $outJpg;
+                    } catch (\Throwable $e) {
+                        return public_path('images/stickers/default_tool_v_' . $brand . '.jpg');
+                    }
+                }
+                return $outJpg;
+            } else {
+                $outPng = $dir . '/prod_' . $product->id . '_' . $hash . '_tight.png';
+                if (!file_exists($outPng)) {
+                    try {
+                        $im = new \Imagick($src);
+                        $im->transparentPaintImage(new \ImagickPixel('white'), 0, 0.28 * \Imagick::getQuantum(), false);
+                        $im->transparentPaintImage(new \ImagickPixel('#e0ffff'), 0, 0.28 * \Imagick::getQuantum(), false);
+                        $im->trimImage(0);
+                        $im->setImagePage(0, 0, 0, 0);
+                        $im->setImageFormat('png');
+                        $im->writeImage($outPng);
+                        return asset('images/stickers/processed/' . basename($outPng));
+                    } catch (\Throwable $e) {
+                        return asset('images/stickers/default_tool_v.png');
+                    }
+                }
+                return asset('images/stickers/processed/' . basename($outPng));
+            }
+        }
+
+        if ($forPdf) {
+            return public_path('images/stickers/default_tool_v_' . $brand . '.jpg');
+        }
+        return asset('images/stickers/default_tool_v.png');
+    }
+
     public function show($id, ProductPriceCalculator $calculator)
     {
         $product = Product::with([
@@ -565,6 +747,18 @@ class ProductController extends Controller
 
         if ($request->boolean('is_manufacturer')) {
             $writer->sync($product, $request);
+        }
+
+        // Delete removed gallery images
+        if ($request->filled('deleted_gallery_ids')) {
+            $deletedIds = (array) $request->deleted_gallery_ids;
+            $delImages = ProductImage::where('product_id', $product->id)->whereIn('id', $deletedIds)->get();
+            foreach ($delImages as $delImg) {
+                if ($delImg->image) {
+                    $this->deleteOne(config('imagepath.product'), $delImg->image);
+                }
+                $delImg->delete();
+            }
         }
 
         // Multi images

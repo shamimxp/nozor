@@ -4,10 +4,21 @@
 
 @section('content')
 <div class="card">
-    <div class="card-body">
-        <h4 class="card-title mb-2">Print Item</h4>
-        <p class="text-muted mb-2">{{ $product->name }}</p>
-
+    <div class="card-header border-bottom p-1 d-flex justify-content-between align-items-center">
+        <div>
+            <h4 class="card-title mb-25">Print Barcode</h4>
+            <span class="text-muted">{{ $product->name }}</span>
+        </div>
+        <div>
+            <a href="{{ route('admin.product.sticker', $product->id) }}" class="btn btn-outline-warning btn-sm mr-50">
+                <i data-feather="tag" class="mr-25"></i> Sticker (32x55mm)
+            </a>
+            <a href="{{ route('admin.product.index') }}" class="btn btn-outline-primary btn-sm">
+                <i data-feather="arrow-left" class="mr-25"></i> Back to Products
+            </a>
+        </div>
+    </div>
+    <div class="card-body pt-2">
         <div class="barcode-controls">
             <div class="row">
                 <div class="col-md-6 mb-1">

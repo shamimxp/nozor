@@ -141,9 +141,13 @@ class PosOrderController extends Controller
     public function store(Request $request)
     {
         $request->validate([
+            'customer_id' => 'required|exists:customers,id',
             'items' => 'required|array|min:1',
             'total_amount' => 'required|numeric',
             'payable_amount' => 'required|numeric',
+        ], [
+            'customer_id.required' => 'Customer selection is required.',
+            'customer_id.exists' => 'The selected customer is invalid.',
         ]);
 
         try {

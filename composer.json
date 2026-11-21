@@ -8,6 +8,7 @@
         "php": "^8.0.2",
         "barryvdh/laravel-dompdf": "^3.1",
         "brian2694/laravel-toastr": "^5.59",
+        "chillerlan/php-qrcode": "^6.0",
         "guzzlehttp/guzzle": "^7.2",
         "intervention/image": "^2.7",
         "laravel/framework": "^10.10",

@@ -104,6 +104,8 @@ Route::group(['middleware' => ['auth:admin']], function () {
     \App\Support\TrashRoutes::register('product', \App\Http\Controllers\Admin\ProductController::class, 'product');
     Route::get('/product/{id}/barcode', [\App\Http\Controllers\Admin\ProductController::class, 'barcode'])->name('admin.product.barcode');
     Route::get('/product/{id}/barcode/pdf', [\App\Http\Controllers\Admin\ProductController::class, 'barcodePdf'])->name('admin.product.barcode.pdf');
+    Route::get('/product/{id}/sticker', [\App\Http\Controllers\Admin\ProductController::class, 'sticker'])->name('admin.product.sticker');
+    Route::get('/product/{id}/sticker/pdf', [\App\Http\Controllers\Admin\ProductController::class, 'stickerPdf'])->name('admin.product.sticker.pdf');
     Route::get('/product/{id}/duplicate', [\App\Http\Controllers\Admin\ProductController::class, 'duplicate'])->name('admin.product.duplicate');
     Route::post('/product/{id}/duplicate', [\App\Http\Controllers\Admin\ProductController::class, 'duplicateStore'])->name('admin.product.duplicate.store');
     Route::resource('product', \App\Http\Controllers\Admin\ProductController::class, ['as' => 'admin']);

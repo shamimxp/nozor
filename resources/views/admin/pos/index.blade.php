@@ -1270,24 +1270,28 @@
                     <!-- card box header -->
                     <div class="card_box_header mb-3">
                         <div class="row gx-2 mb-3">
-                            <div class="col-12">
+                            <div class="col-6">
                                 <div class="input-group">
-                                    <div class="flex-grow-1" style="flex: 1 1 auto; max-width: 30%;">
+                                    <div class="flex-grow-1" style="width: 1%; min-width: 0;">
                                         <select name="customer_id" id="customer_id" class="form-select select2-customer w-100" style="border-radius: 0;">
-                                            <option value="">Walk-In Customer</option>
+                                            <option value="">Select Customer</option>
                                             @foreach($customers as $customer)
                                                 <option value="{{ $customer->id }}">{{ $customer->name }} ({{ $customer->phone }})</option>
                                             @endforeach
                                         </select>
                                     </div>
-                                    <button class="input-group-text rounded-0 bg-navy add_btn" data-bs-target="#addcustomer_modal" data-bs-toggle="modal">
+                                    <button type="button" class="input-group-text rounded-0 bg-navy add_btn" data-bs-target="#addcustomer_modal" data-bs-toggle="modal" title="Add Customer">
                                         <i class="fa-solid fa-circle-plus"></i>
                                     </button>
-                                    <button class="input-group-text rounded-0 add_btn" data-bs-toggle="modal" data-bs-target="#search_add">
-                                        <i class="fa-solid fa-magnifying-glass"></i>
-                                    </button>
-                                    <input class="form-control rounded-0" type="text" placeholder="Enter Product Name / SKU / Product bar Code">
-                                    <button class="input-group-text rounded-0 bg-navy add_btn" data-bs-target="#add_product" data-bs-toggle="modal">
+                                </div>
+                                <div id="customer_error_msg" class="text-danger small mt-1" style="display: none; font-size: 11px;">
+                                    <i class="fa-solid fa-circle-exclamation me-1"></i> Customer selection is required.
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="input-group">
+                                    <input class="form-control rounded-0" type="text" id="cart_product_search" placeholder="Enter Product Name / SKU / Product bar Code">
+                                    <button type="button" class="input-group-text rounded-0 bg-navy add_btn" data-bs-target="#add_product" data-bs-toggle="modal" title="Add Product">
                                         <i class="fa-solid fa-circle-plus"></i>
                                     </button>
                                 </div>
@@ -1343,33 +1347,7 @@
                             </div>
                         </div>
 
-                        <!-- search modal -->
-                        <div class="modal fade" id="search_add">
-                            <div class="modal-dialog">
-                                <div class="modal-content">
-                                    <div class="modal-header">
-                                        <h2 class="modal-title">Search products by</h2>
-                                        <button class="btn btn-close" data-bs-dismiss="modal"></button>
-                                    </div>
-                                    <div class="modal-body">
-                                        <div class="search_modal_row">
-                                            <div class="row gy-3">
-                                                <div class="col-md-6"><div class="search_checked"><label class="check_inner"><input type="checkbox"><span class="checkmark"></span></label><span>Product Name</span></div></div>
-                                                <div class="col-md-6"><div class="search_checked"><label class="check_inner"><input type="checkbox"><span class="checkmark"></span></label><span>SKU</span></div></div>
-                                                <div class="col-md-6"><div class="search_checked"><label class="check_inner"><input type="checkbox"><span class="checkmark"></span></label><span>Custom Field1</span></div></div>
-                                                <div class="col-md-6"><div class="search_checked"><label class="check_inner"><input type="checkbox"><span class="checkmark"></span></label><span>Custom Field2</span></div></div>
-                                                <div class="col-md-6"><div class="search_checked"><label class="check_inner"><input type="checkbox"><span class="checkmark"></span></label><span>Custom Field3</span></div></div>
-                                                <div class="col-md-6"><div class="search_checked"><label class="check_inner"><input type="checkbox"><span class="checkmark"></span></label><span>Custom Field4</span></div></div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="modal-footer">
-                                        <button type="button" class="btn_main footer_innerbtn misty-color">Save</button>
-                                        <button type="button" class="btn_main footer_innerbtn bg-navy" data-bs-dismiss="modal">Close</button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+
 
                         <!-- add new product -->
                         <div class="modal fade" id="add_product">
@@ -2010,8 +1988,25 @@ $(document).ready(function() {
     };
 
     // Initialize Select2
-    $('.select2, .select2-customer').select2({
+    $('.select2').select2({
         width: '100%'
+    });
+
+    $('.select2-customer').select2({
+        width: '100%',
+        placeholder: 'Select Customer'
+    });
+
+    // Realtime Customer Validation Clear
+    $('#customer_id').on('change', function() {
+        if ($(this).val()) {
+            $(this).removeClass('is-invalid');
+            $(this).next('.select2-container').find('.select2-selection').css({
+                'border': '',
+                'background-color': ''
+            });
+            $('#customer_error_msg').slideUp(150);
+        }
     });
 
     let currentOffset = 0;
@@ -2109,7 +2104,13 @@ $(document).ready(function() {
     });
 
     let searchTimer;
-    $('#product_search').on('input', function() {
+    $('#product_search, #cart_product_search').on('input', function() {
+        const val = $(this).val();
+        if ($(this).attr('id') === 'cart_product_search') {
+            $('#product_search').val(val);
+        } else {
+            $('#cart_product_search').val(val);
+        }
         clearTimeout(searchTimer);
         searchTimer = setTimeout(function() {
             loadProducts();
@@ -2555,6 +2556,24 @@ function updateDynamicChange() {
         }
 
         const customerId = $('#customer_id').val();
+        if (!customerId) {
+            toastr.error('Customer selection is required! Please select a customer.');
+            $('#customer_id').addClass('is-invalid');
+            $('#customer_id').next('.select2-container').find('.select2-selection').css({
+                'border': '1.5px solid #dc3545',
+                'background-color': '#fff8f8'
+            });
+            $('#customer_error_msg').slideDown(150);
+            $('#customer_id').select2('open');
+            return;
+        } else {
+            $('#customer_id').removeClass('is-invalid');
+            $('#customer_id').next('.select2-container').find('.select2-selection').css({
+                'border': '',
+                'background-color': ''
+            });
+            $('#customer_error_msg').hide();
+        }
         const discountType = extraDiscount.type;
         const discountValue = extraDiscount.amount;
         const subtotal = parseFloat($('#summary_subtotal').text().replace(/,/g, '')) || 0;
