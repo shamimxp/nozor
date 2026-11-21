@@ -639,8 +639,44 @@ class ProductController extends Controller
             mkdir($dir, 0755, true);
         }
 
-        if ($product->featured_image && file_exists(public_path(config('imagepath.product') . $product->featured_image))) {
-            $src = public_path(config('imagepath.product') . $product->featured_image);
+        // Strictly use the product's Featured Image first
+        $src = null;
+        if (!empty($product->featured_image)) {
+            $candidates = [
+                public_path(trim(config('imagepath.product'), '/') . '/' . ltrim($product->featured_image, '/')),
+                public_path(config('imagepath.product') . $product->featured_image),
+                public_path(ltrim($product->featured_image, '/')),
+            ];
+            foreach ($candidates as $c) {
+                if (file_exists($c) && !is_dir($c)) {
+                    $src = $c;
+                    break;
+                }
+            }
+        }
+
+        // Safe Fallback: If Featured Image file is missing on disk, fallback to Gallery image
+        if (!$src) {
+            $gallery = $product->relationLoaded('gallery') ? $product->gallery : $product->gallery()->get();
+            if ($gallery) {
+                foreach ($gallery as $galleryItem) {
+                    if ($galleryItem->image) {
+                        $candidates = [
+                            public_path(trim(config('imagepath.product'), '/') . '/' . ltrim($galleryItem->image, '/')),
+                            public_path(ltrim($galleryItem->image, '/')),
+                        ];
+                        foreach ($candidates as $c) {
+                            if (file_exists($c) && !is_dir($c)) {
+                                $src = $c;
+                                break 2;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if ($src) {
             $hash = md5($src . filemtime($src));
 
             if ($forPdf) {
