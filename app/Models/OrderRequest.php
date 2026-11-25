@@ -13,12 +13,28 @@ class OrderRequest extends Model
 
     protected $fillable = ['request_number', 'dealer_id', 'status', 'note'];
 
+    /**
+     * Generate next unique request number like REQ-20261124-0001 (includes Year, Month, Date)
+     */
     public static function generateRequestNumber(): string
     {
-        $year   = date('Y');
-        $last   = self::whereYear('created_at', $year)->latest('id')->first();
-        $nextId = $last ? ($last->id + 1) : 1;
-        return 'REQ-' . $year . '-' . str_pad($nextId, 4, '0', STR_PAD_LEFT);
+        $prefix = 'REQ-' . date('Ymd') . '-';
+        $last = self::withTrashed()
+            ->where('request_number', 'LIKE', $prefix . '%')
+            ->orderByRaw('LENGTH(request_number) DESC, request_number DESC')
+            ->first();
+
+        $nextSeq = 1;
+        if ($last && preg_match('/-(\d+)$/', $last->request_number, $matches)) {
+            $nextSeq = ((int) $matches[1]) + 1;
+        }
+
+        do {
+            $requestNumber = $prefix . str_pad($nextSeq, 4, '0', STR_PAD_LEFT);
+            $nextSeq++;
+        } while (self::withTrashed()->where('request_number', $requestNumber)->exists());
+
+        return $requestNumber;
     }
     public function items()
     {

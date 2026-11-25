@@ -15,9 +15,9 @@
         }
         td.sticker-cell {
             width: {{ $cellWidth }}mm;
-            height: {{ $cellHeight - 2 }}mm;
+            height: {{ $cellHeight - 1 }}mm;
             vertical-align: top;
-            padding: 1.0mm 1.2mm;
+            padding: 0.5mm 1.0mm;
             box-sizing: border-box;
             page-break-inside: avoid;
         }
@@ -29,10 +29,10 @@
         }
         .name-box-rct {
             width: 100%;
-            height: 6.5mm;
+            height: {{ $nameBoxH }}mm;
             background-color: transparent;
-            border: 0.15mm solid #444444;
-            border-radius: 0.8mm;
+            border: 0.18mm solid #333333;
+            border-radius: 1.0mm;
             border-collapse: collapse;
         }
 
@@ -43,25 +43,27 @@
         }
         .name-box-tiger {
             width: 100%;
-            height: 6.5mm;
+            height: {{ $nameBoxH }}mm;
             background-color: transparent;
-            border: 0.15mm solid #444444;
-            border-radius: 0.8mm;
+            border: 0.18mm solid #333333;
+            border-radius: 1.0mm;
             border-collapse: collapse;
         }
 
         .tool-col {
             width: {{ $toolWidth }}mm;
-            height: 29.8mm;
+            height: 30.8mm;
             vertical-align: middle;
             text-align: center;
+            background-color: transparent;
+            padding: 0;
         }
 
         .main-col {
             width: {{ $mainWidth }}mm;
-            height: 29.8mm;
+            height: 30.8mm;
             vertical-align: top;
-            padding-left: 0.8mm;
+            padding: 0.6mm 0 0.6mm 1.2mm;
         }
 
         .name-content {
@@ -71,7 +73,7 @@
             font-weight: bold;
             color: #000000;
             line-height: {{ $lineHeight }}pt;
-            padding: 0.2mm 0.5mm;
+            padding: 0.3mm 0.7mm;
             text-transform: uppercase;
         }
     </style>
@@ -83,28 +85,28 @@
                 @for ($cell = 0; $cell < $row; $cell++)
                     @if ($brand === 'tiger')
                         <td class="sticker-cell brand-tiger">
-                            <table style="width: 100%; height: 29.8mm; border-collapse: collapse;">
+                            <table style="width: 100%; height: 29.6mm; border-collapse: collapse;">
                                 <tr>
-                                    <!-- Full Height Tool Image (Centered Vertically) -->
+                                    <!-- Full-Height Clean Product Image (No White Box) -->
                                     <td class="tool-col">
-                                        <img src="{{ $toolImage }}" style="max-width: {{ $toolWidth }}mm; max-height: {{ $toolMaxH }}mm; height: {{ $toolMaxH }}mm; display: block; margin: 0 auto;">
+                                        <img src="{{ $toolImage }}" style="max-width: {{ $toolWidth }}mm; max-height: {{ $toolMaxH }}mm; height: {{ $toolMaxH }}mm; width: auto; display: block; margin: 0 auto;">
                                     </td>
                                     <!-- Right Content Column -->
                                     <td class="main-col">
-                                        <table style="width: 100%; height: 29.8mm; border-collapse: collapse;">
+                                        <table style="width: 100%; height: 29.6mm; border-collapse: collapse;">
                                             <tr>
-                                                <td style="height: 20mm; vertical-align: middle; text-align: center;">
-                                                    <img src="{{ $tigerShark }}" style="max-width: {{ $logoMaxW }}mm; max-height: {{ $logoMaxH }}mm; display: block; margin: 0 auto;">
-                                                    <div style="font-size: {{ $brandFontSize }}pt; font-weight: bold; font-style: italic; color: #008568; margin-top: 0.3mm; letter-spacing: 0.2px;">
+                                                <td style="height: 20.6mm; vertical-align: top; text-align: center; padding-top: 1.8mm; padding-right: 0.6mm;">
+                                                    <img src="{{ $tigerShark }}" style="max-width: {{ $logoMaxW }}mm; max-height: {{ $logoMaxH }}mm; width: auto; height: auto; display: block; margin: 0 auto;">
+                                                    <div style="font-size: {{ $brandFontSize }}pt; font-weight: bold; font-style: italic; color: #008568; margin-top: 0.5mm; letter-spacing: 0.25px;">
                                                         TIGER-BD
                                                     </div>
                                                 </td>
-                                                <td style="width: {{ $qrSize + 0.5 }}mm; height: 20mm; vertical-align: top; text-align: right; padding-top: 0.2mm;">
-                                                    <img src="{{ $qrSvg }}" style="width: {{ $qrSize }}mm; height: {{ $qrSize }}mm; display: block; margin-left: auto;">
+                                                <td style="width: {{ $qrSize + 0.4 }}mm; height: 20.6mm; vertical-align: middle; text-align: right;">
+                                                    <img src="{{ $qrSvg }}" style="width: {{ $qrSize }}mm; height: {{ $qrSize }}mm; display: block; margin-left: auto; background: transparent;">
                                                 </td>
                                             </tr>
                                             <tr>
-                                                <td colspan="2" style="height: 7mm; vertical-align: bottom;">
+                                                <td colspan="2" style="height: {{ $nameBoxH + 1.0 }}mm; vertical-align: bottom;">
                                                     <table class="name-box-tiger">
                                                         <tr>
                                                             <td class="name-content">
@@ -121,25 +123,25 @@
                         </td>
                     @else
                         <td class="sticker-cell brand-rct">
-                            <table style="width: 100%; height: 29.8mm; border-collapse: collapse;">
+                            <table style="width: 100%; height: 29.6mm; border-collapse: collapse;">
                                 <tr>
-                                    <!-- Full Height Tool Image (Centered Vertically) -->
+                                    <!-- Full-Height Clean Product Image (No White Box) -->
                                     <td class="tool-col">
-                                        <img src="{{ $toolImage }}" style="max-width: {{ $toolWidth }}mm; max-height: {{ $toolMaxH }}mm; height: {{ $toolMaxH }}mm; display: block; margin: 0 auto;">
+                                        <img src="{{ $toolImage }}" style="max-width: {{ $toolWidth }}mm; max-height: {{ $toolMaxH }}mm; height: {{ $toolMaxH }}mm; width: auto; display: block; margin: 0 auto;">
                                     </td>
                                     <!-- Right Content Column -->
                                     <td class="main-col">
-                                        <table style="width: 100%; height: 29.8mm; border-collapse: collapse;">
+                                        <table style="width: 100%; height: 29.6mm; border-collapse: collapse;">
                                             <tr>
-                                                <td style="height: 20mm; vertical-align: middle; text-align: center;">
-                                                    <img src="{{ $rctLogo }}" style="max-width: {{ $logoMaxW }}mm; max-height: {{ $logoMaxH }}mm; display: block; margin: 0 auto;">
+                                                <td style="height: 20.6mm; vertical-align: top; text-align: center; padding-top: 1.8mm; padding-right: 0.6mm;">
+                                                    <img src="{{ $rctLogo }}" style="max-width: {{ $logoMaxW }}mm; max-height: {{ $logoMaxH }}mm; width: {{ $logoMaxW }}mm; height: auto; display: block; margin: 0 auto;">
                                                 </td>
-                                                <td style="width: {{ $qrSize + 0.5 }}mm; height: 20mm; vertical-align: top; text-align: right; padding-top: 0.2mm;">
-                                                    <img src="{{ $qrSvg }}" style="width: {{ $qrSize }}mm; height: {{ $qrSize }}mm; display: block; margin-left: auto;">
+                                                <td style="width: {{ $qrSize + 0.4 }}mm; height: 20.6mm; vertical-align: middle; text-align: right;">
+                                                    <img src="{{ $qrSvg }}" style="width: {{ $qrSize }}mm; height: {{ $qrSize }}mm; display: block; margin-left: auto; background: transparent;">
                                                 </td>
                                             </tr>
                                             <tr>
-                                                <td colspan="2" style="height: 7mm; vertical-align: bottom;">
+                                                <td colspan="2" style="height: {{ $nameBoxH + 1.0 }}mm; vertical-align: bottom;">
                                                     <table class="name-box-rct">
                                                         <tr>
                                                             <td class="name-content">

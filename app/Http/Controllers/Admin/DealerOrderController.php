@@ -349,7 +349,7 @@ class DealerOrderController extends Controller
 
     public function show($id)
     {
-        $order = DealerOrder::with(['items.product.gallery', 'items.product.recipe.costSetting.items.costHead', 'dealer'])->findOrFail($id);
+        $order = DealerOrder::with(['items.product.gallery', 'items.product.recipe.costSetting.items.costHead', 'dealer', 'collections'])->findOrFail($id);
         $workers = \App\Models\Worker::where('status', 1)->get();
         $setting = \App\Models\WebSetting::first();
 
@@ -382,6 +382,19 @@ class DealerOrderController extends Controller
         $dealers     = Dealer::orderBy('shop_name')->get();
         $categories  = \App\Models\Category::orderBy('name')->get();
         $calculator  = app(\App\Services\ProductPriceCalculator::class);
+
+        $existingCollections = Collection::where(function ($q) use ($order) {
+            $q->where(function ($sub) use ($order) {
+                $sub->where('source_type', DealerOrder::class)
+                    ->where('source_id', $order->id);
+            })->orWhere(function ($sub) use ($order) {
+                $sub->where('collection_type', 'dealer')
+                    ->where('party_id', $order->dealer_id)
+                    ->where('note', 'like', '%' . $order->order_number . '%');
+            });
+        })->latest('id')->get();
+
+        $dealerWalletBalance = (float) (optional($order->dealer)->wallet_balance ?? 0);
 
         $rawProducts = Product::with(['recipe.items.rawMaterialProduct', 'recipe.costSetting.items', 'category'])
             ->where('status', 1)
@@ -444,7 +457,7 @@ class DealerOrderController extends Controller
         $promotionalOffers = app(\App\Services\PromotionalDiscountService::class)
             ->activeOffersForFrontend($order->order_date ? \Carbon\Carbon::parse($order->order_date) : null);
 
-        return view('admin.dealer-order.edit', compact('order', 'dealers', 'categories', 'products', 'promotionalOffers'));
+        return view('admin.dealer-order.edit', compact('order', 'dealers', 'categories', 'products', 'promotionalOffers', 'existingCollections', 'dealerWalletBalance'));
     }
 
     public function update(Request $request, $id)
@@ -457,16 +470,38 @@ class DealerOrderController extends Controller
         }
 
         $request->validate([
-            'order_date'      => 'required|date',
-            'dealer_id'       => 'required|exists:dealers,id',
-            'carrying_charge' => 'nullable|numeric|min:0',
-            'discount'        => 'nullable|numeric|min:0',
-            'paid'            => 'nullable|numeric|min:0',
-            'items'           => 'required|array|min:1',
-            'items.*.product_id' => 'required|exists:products,id',
-            'items.*.qty'     => 'required|integer|min:1',
-            'items.*.price'   => 'required|numeric|min:0',
+            'order_date'          => 'required|date',
+            'dealer_id'           => 'required|exists:dealers,id',
+            'carrying_charge'     => 'nullable|numeric|min:0',
+            'discount'            => 'nullable|numeric|min:0',
+            'paid'                => 'nullable|numeric|min:0',
+            'items'               => 'required|array|min:1',
+            'items.*.product_id'  => 'required|exists:products,id',
+            'items.*.qty'         => 'required|integer|min:1',
+            'items.*.price'       => 'required|numeric|min:0',
+            // Payment fields (Collection from Dealer Order)
+            'payment_amount'      => 'nullable|numeric|min:0',
+            'payment_method'      => 'nullable|in:Cash,Bank,bKash,Nagad,Rocket',
+            'payment_date'        => 'nullable|date',
+            'payment_status'      => 'nullable|in:pending,accepted',
+            'transaction_id'      => 'nullable|string|max:191',
+            'bank_name'           => 'nullable|string|max:191',
+            'account_no'          => 'nullable|string|max:191',
+            'payment_note'        => 'nullable|string|max:1000',
         ]);
+
+        $paymentAmount = (float) ($request->payment_amount ?? 0);
+        if ($paymentAmount > 0) {
+            $paymentMethod = $request->payment_method ?? 'Cash';
+            if ($paymentMethod === 'Bank' && empty($request->bank_name)) {
+                toastr()->error('Bank Name is required when payment method is Bank Transfer.');
+                return back()->withInput();
+            }
+            if (in_array($paymentMethod, ['bKash', 'Nagad', 'Rocket']) && empty($request->transaction_id)) {
+                toastr()->error('Transaction ID (TrxID) is required for mobile payments.');
+                return back()->withInput();
+            }
+        }
 
         $oldStatus = $order->status;
         $newStatus = $request->status ?? $order->status;
@@ -513,22 +548,22 @@ class DealerOrderController extends Controller
             );
             $promotionalDiscount = (float) $promoCalc['total'];
             $grandTotal     = max(0, ($subTotal - $discount - $promotionalDiscount) + $carryingCharge);
-            $paid           = (float) ($request->paid ?? 0);
-            $due            = $grandTotal - $paid;
+            $currentPaid    = (float) ($order->paid ?? 0);
+            $due            = max(0, $grandTotal - $currentPaid);
 
             $order->update([
-                'order_date'      => $request->order_date,
-                'dealer_id'       => $request->dealer_id,
-                'note'            => $request->note,
-                'admin_notes'     => $request->admin_notes,
-                'sub_total'       => $subTotal,
-                'discount'        => $discount,
+                'order_date'           => $request->order_date,
+                'dealer_id'            => $request->dealer_id,
+                'note'                 => $request->note,
+                'admin_notes'          => $request->admin_notes,
+                'sub_total'            => $subTotal,
+                'discount'             => $discount,
                 'promotional_discount' => $promotionalDiscount,
-                'carrying_charge' => $carryingCharge,
-                'grand_total'     => $grandTotal,
-                'paid'            => $paid,
-                'due'             => $due,
-                'status'          => $newStatus,
+                'carrying_charge'      => $carryingCharge,
+                'grand_total'          => $grandTotal,
+                'paid'                 => $currentPaid,
+                'due'                  => $due,
+                'status'               => $newStatus,
             ]);
 
             $order->items()->delete();
@@ -541,6 +576,44 @@ class DealerOrderController extends Controller
                 $order->load('items');
                 $this->deductOrderStock($order);
             }
+
+            // Handle Collection / Payment linked to Dealer Wallet
+            $createdCollection = null;
+            if ($paymentAmount > 0) {
+                $walletService = app(\App\Services\DealerWalletService::class);
+                $paymentStatus = $request->payment_status ?? 'pending';
+                $paymentMethod = $request->payment_method ?? 'Cash';
+                $adminId       = auth('admin')->id() ?? auth()->id();
+
+                $depositResult = $walletService->deposit(
+                    (int) $order->dealer_id,
+                    $paymentAmount,
+                    $paymentMethod,
+                    [
+                        'status'         => $paymentStatus,
+                        'payment_date'   => $request->payment_date ?? now()->toDateString(),
+                        'transaction_id' => $request->transaction_id,
+                        'bank_name'      => $request->bank_name,
+                        'account_no'     => $request->account_no,
+                        'note'           => $request->payment_note ?: "Collection via Order #{$order->order_number}",
+                        'source_type'    => \App\Models\DealerOrder::class,
+                        'source_id'      => $order->id,
+                        'created_by'     => $adminId,
+                    ]
+                );
+
+                $createdCollection = $depositResult['collection'] ?? null;
+            }
+
+            // If status changed to delivered, trigger FIFO wallet auto-settlement
+            if ($newStatus === 'delivered') {
+                app(\App\Services\DealerWalletService::class)->settleDeliveredOrders($order->dealer_id, auth('admin')->id() ?? auth()->id());
+            }
+
+            // Refresh order instance to reflect any settled payments
+            $order->refresh();
+            $order->due = max(0, (float) $order->grand_total - (float) $order->paid);
+            $order->save();
 
             if ($oldStatus !== $newStatus) {
                 OrderActivityService::logStatusChange(
@@ -564,7 +637,25 @@ class DealerOrderController extends Controller
                 remarks: $order->note ?: $order->admin_notes
             );
 
+            if ($createdCollection) {
+                OrderActivityService::logPayment(
+                    order: $order,
+                    amount: $paymentAmount,
+                    method: $paymentMethod ?? 'Cash',
+                    remarks: "Collection #{$createdCollection->collection_no} recorded (" . ucfirst($createdCollection->status) . ")."
+                );
+            }
+
             DB::commit();
+
+            if ($createdCollection) {
+                if ($createdCollection->status === 'pending') {
+                    toastr()->info('Collection #' . $createdCollection->collection_no . ' (৳ ' . number_format($paymentAmount, 2) . ') recorded as Pending.');
+                } else {
+                    toastr()->success('Collection #' . $createdCollection->collection_no . ' (৳ ' . number_format($paymentAmount, 2) . ') accepted & credited to dealer wallet.');
+                }
+            }
+
             toastr()->success('Dealer order updated successfully.');
             return redirect()->route('admin.dealer-order.index');
         } catch (\Exception $e) {

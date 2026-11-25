@@ -13,20 +13,20 @@
                 </div>
             </div>
             <div class="card-body table-responsive pt-2">
-                <table id="productTable" class="table table-bordered table-striped">
+                <table id="productTable" class="table table-bordered table-hover w-100">
                     <thead>
                         <tr>
-                            <th>#</th>
-                            <th>Product Name</th>
-                            <th>Category</th>
-                            <th>Stock Quantity</th>
-                            <th>Price</th>
-                            <th>Featured</th>
-                            <th>Model No</th>
-                            <th>Dealer Show</th>
-                            <th>Customer Show</th>
-                            <th>Status</th>
-                            <th>Action</th>
+                            <th class="text-center">#</th>
+                            <th style="min-width: 240px;">Product Name</th>
+                            <th style="min-width: 150px;">Category</th>
+                            <th class="text-center">Stock</th>
+                            <th class="text-right">Price</th>
+                            <th class="text-center">Featured</th>
+                            <th class="text-center">Model No</th>
+                            <th class="text-center">Dealer Show</th>
+                            <th class="text-center">Customer Show</th>
+                            <th class="text-center">Status</th>
+                            <th class="text-center">Action</th>
                         </tr>
                     </thead>
                     <tbody></tbody>
@@ -35,6 +35,28 @@
         </div>
     </div>
 </div>
+
+<style>
+    #productTable thead th { padding: 11px 10px !important; font-size: 11px !important; white-space: nowrap !important; }
+    #productTable tbody td { padding: 10px 10px !important; vertical-align: middle !important; font-size: 13px !important; }
+    .product-info-cell { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .product-thumb-img { width: 44px; height: 44px; min-width: 44px; object-fit: cover; border-radius: 8px; border: 1px solid #e6dfd5; background: #fff; padding: 2px; flex-shrink: 0; }
+    .product-info-text { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+    .product-name-link { color: #1e293b !important; font-weight: 600; font-size: 13.5px; line-height: 1.35; word-break: break-word; overflow-wrap: anywhere; }
+    .product-meta-model { font-size: 11.5px; color: #64748b; }
+    .category-trail { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; }
+    .category-trail .cat-primary { font-weight: 600; color: #1e293b; font-size: 12.5px; }
+    .category-trail .cat-sub { color: #64748b; font-size: 12px; }
+    .category-trail .cat-sep { color: #94a3b8; font-weight: 700; }
+    .stock-pill { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+    .stock-badge-ok { background: rgba(40, 199, 111, 0.14); color: #1c8c4d; }
+    .stock-badge-low { background: rgba(255, 159, 67, 0.16); color: #c26a12; }
+    .stock-badge-empty { background: rgba(234, 84, 85, 0.13); color: #c93738; }
+    .price-text { font-weight: 600; color: #1e293b; white-space: nowrap; }
+    .model-code-pill { display: inline-block; padding: 2px 8px; border-radius: 5px; background: #f1ece4; color: #334155; font-size: 12px; font-weight: 500; }
+    #productTable td .inline-edit-btn { width: 24px !important; height: 24px !important; padding: 0 !important; min-width: 24px !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; border-radius: 5px !important; margin: 0 !important; }
+    #productTable td .inline-edit-btn svg { width: 12px; height: 12px; }
+</style>
 
 <!-- Modal -->
 <div class="modal fade" id="priceStockModal" tabindex="-1" role="dialog" aria-hidden="true">

@@ -29,14 +29,28 @@ class DealerOrder extends Model
     ];
 
     /**
-     * Generate next order number like D-ORD-2026-0001
+     * Generate next unique order number like D-ORD-2026-0001
      */
     public static function generateOrderNumber(): string
     {
         $year   = date('Y');
-        $last   = self::whereYear('order_date', $year)->latest('id')->first();
-        $nextId = $last ? ($last->id + 1) : 1;
-        return 'D-ORD-' . $year . '-' . str_pad($nextId, 4, '0', STR_PAD_LEFT);
+        $prefix = 'D-ORD-' . $year . '-';
+        $last   = self::withTrashed()
+            ->where('order_number', 'LIKE', $prefix . '%')
+            ->orderByRaw('LENGTH(order_number) DESC, order_number DESC')
+            ->first();
+
+        $nextSeq = 1;
+        if ($last && preg_match('/-(\d+)$/', $last->order_number, $matches)) {
+            $nextSeq = ((int) $matches[1]) + 1;
+        }
+
+        do {
+            $orderNumber = $prefix . str_pad($nextSeq, 4, '0', STR_PAD_LEFT);
+            $nextSeq++;
+        } while (self::withTrashed()->where('order_number', $orderNumber)->exists());
+
+        return $orderNumber;
     }
 
     public function dealer()
@@ -57,5 +71,10 @@ class DealerOrder extends Model
     public function payments()
     {
         return $this->hasMany(DealerOrderPayment::class, 'dealer_order_id');
+    }
+
+    public function collections()
+    {
+        return $this->morphMany(Collection::class, 'source');
     }
 }

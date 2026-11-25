@@ -243,6 +243,45 @@
                                     <span class="font-weight-bold text-primary">Admin Notes:</span><br>
                                     <span>{{ $order->admin_notes ?: 'No admin notes provided.' }}</span>
                                 </p>
+                                @if(isset($order->collections) && $order->collections->count() > 0)
+                                    <div class="mt-2">
+                                        <h6 class="font-weight-bold text-dark mb-1 font-small-3">
+                                            <i data-feather="credit-card" class="mr-25 text-primary"></i> Collections Linked to this Order ({{ $order->collections->count() }}):
+                                        </h6>
+                                        <div class="table-responsive">
+                                            <table class="table table-sm table-bordered">
+                                                <thead class="thead-light font-small-2">
+                                                    <tr>
+                                                        <th>Collection #</th>
+                                                        <th>Date</th>
+                                                        <th>Method</th>
+                                                        <th>Amount</th>
+                                                        <th>Status</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody class="font-small-2">
+                                                    @foreach($order->collections as $col)
+                                                        <tr>
+                                                            <td class="font-weight-bold text-primary">#{{ $col->collection_no }}</td>
+                                                            <td>{{ $col->payment_date ? $col->payment_date->format('d M, Y') : '-' }}</td>
+                                                            <td><span class="badge badge-light-secondary">{{ $col->payment_method }}</span></td>
+                                                            <td class="font-weight-bold text-success">৳ {{ number_format($col->amount, 2) }}</td>
+                                                            <td>
+                                                                @if($col->status === 'accepted')
+                                                                    <span class="badge badge-pill badge-light-success">Accepted</span>
+                                                                @elseif($col->status === 'pending')
+                                                                    <span class="badge badge-pill badge-light-warning">Pending</span>
+                                                                @else
+                                                                    <span class="badge badge-pill badge-light-danger">{{ ucfirst($col->status) }}</span>
+                                                                @endif
+                                                            </td>
+                                                        </tr>
+                                                    @endforeach
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                @endif
                             </div>
                             <div class="col-md-6 d-flex justify-content-end order-md-2 order-1">
                                 <div class="invoice-total-wrapper" style="width: 100%; max-width: 200px;">

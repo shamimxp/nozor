@@ -42,6 +42,36 @@
         height: 38px !important;
         top: 0 !important;
     }
+
+    .method-pill-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .method-pill {
+        border: 1.5px solid #d8d6de;
+        border-radius: 20px;
+        padding: 7px 16px;
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 13px;
+        background: #ffffff;
+        color: #4b4b4b;
+        transition: all 0.2s;
+        display: inline-flex;
+        align-items: center;
+        user-select: none;
+    }
+    .method-pill:hover {
+        border-color: #7367f0;
+        color: #7367f0;
+    }
+    .method-pill.active {
+        background: #7367f0 !important;
+        color: #ffffff !important;
+        border-color: #7367f0 !important;
+        box-shadow: 0 2px 8px rgba(115, 103, 240, 0.3);
+    }
 </style>
 
 <form action="{{ route('admin.dealer-order.update', $order->id) }}" method="POST" enctype="multipart/form-data" id="dealerOrderForm">
@@ -199,7 +229,146 @@
                         </div>
                     </div>
 
-                    <!-- 4. Notes & Financial Summary (Invoice Style Bottom Row) -->
+                    <!-- 4. Payment Method & Reference -->
+                    <div class="card border mb-2 shadow-none" style="border-radius: 10px; border-color: #e2e8f0 !important; background: #ffffff;">
+                        <div class="card-header bg-white py-1 px-1_5 border-bottom d-flex justify-content-between align-items-center flex-wrap">
+                            <span class="font-weight-bolder font-medium-1 text-dark">
+                                <i data-feather="credit-card" class="mr-50 text-primary"></i> 4. Payment Method & Reference
+                            </span>
+                            <div class="d-flex align-items-center flex-wrap" style="gap: 10px;">
+                                <span class="badge badge-light-primary font-weight-bold px-1 py-50" style="font-size: 12px;">
+                                    <i data-feather="dollar-sign" style="width:12px;height:12px;" class="mr-25"></i> Dealer Wallet Balance: ৳ {{ number_format($dealerWalletBalance, 2) }}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="card-body p-1_5">
+                            <label class="font-weight-bold d-block mb-1">Select Payment Method <span class="text-danger">*</span></label>
+                            <div class="method-pill-grid mb-2">
+                                <span class="method-pill active" data-method="Cash"><i data-feather="dollar-sign" class="mr-25"></i> Cash</span>
+                                <span class="method-pill" data-method="Bank"><i data-feather="credit-card" class="mr-25"></i> Bank Transfer</span>
+                                <span class="method-pill" data-method="bKash"><i data-feather="smartphone" class="mr-25"></i> bKash</span>
+                                <span class="method-pill" data-method="Nagad"><i data-feather="smartphone" class="mr-25"></i> Nagad</span>
+                                <span class="method-pill" data-method="Rocket"><i data-feather="smartphone" class="mr-25"></i> Rocket</span>
+                            </div>
+                            <input type="hidden" name="payment_method" id="paymentMethod" value="Cash">
+
+                            <!-- Conditional Bank Fields -->
+                            <div id="bankFields" style="display: none;" class="p-1 mb-2 bg-light rounded border">
+                                <h6 class="font-weight-bolder text-dark mb-1"><i data-feather="home" class="mr-50 text-primary"></i> Bank Account Information</h6>
+                                <div class="row">
+                                    <div class="col-md-6 col-12">
+                                        <div class="form-group mb-1">
+                                            <label class="font-small-2 font-weight-bold" for="bankName">Bank Name <span class="text-danger">*</span></label>
+                                            <input type="text" name="bank_name" id="bankName" class="form-control form-control-sm" placeholder="e.g. Dutch Bangla Bank, City Bank">
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6 col-12">
+                                        <div class="form-group mb-1">
+                                            <label class="font-small-2 font-weight-bold" for="accountNo">Account Number</label>
+                                            <input type="text" name="account_no" id="accountNo" class="form-control form-control-sm" placeholder="e.g. 123.105.XXXXX">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Conditional Online MFS (bKash, Nagad, Rocket) Fields -->
+                            <div id="onlineFields" style="display: none;" class="p-1 mb-2 bg-light rounded border">
+                                <h6 class="font-weight-bolder text-dark mb-1"><i data-feather="hash" class="mr-50 text-primary"></i> Mobile Transaction Reference</h6>
+                                <div class="row">
+                                    <div class="col-md-12 col-12">
+                                        <div class="form-group mb-0">
+                                            <label class="font-small-2 font-weight-bold" for="transactionId">Transaction ID (TrxID) / Ref <span class="text-danger">*</span></label>
+                                            <input type="text" name="transaction_id" id="transactionId" class="form-control form-control-sm" placeholder="e.g. 9K72BXYZ10">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Amount, Date & Status -->
+                            <div class="row">
+                                <div class="col-md-4 col-12">
+                                    <div class="form-group">
+                                        <label class="font-weight-bold" for="paymentAmount">Collection Amount (৳) <span class="text-danger">*</span></label>
+                                        <div class="input-group input-group-merge">
+                                            <div class="input-group-prepend">
+                                                <span class="input-group-text font-weight-bolder text-success">৳</span>
+                                            </div>
+                                            <input type="number" name="payment_amount" id="paymentAmount" class="form-control form-control-lg font-weight-bolder" step="0.01" min="0" placeholder="0.00" value="0.00">
+                                        </div>
+                                        <small class="text-muted font-small-1">Leave 0.00 if no new collection is being recorded.</small>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-4 col-12">
+                                    <div class="form-group">
+                                        <label class="font-weight-bold" for="paymentDate">Payment Date <span class="text-danger">*</span></label>
+                                        <input type="date" name="payment_date" id="paymentDate" class="form-control" value="{{ date('Y-m-d') }}">
+                                    </div>
+                                </div>
+
+                                <div class="col-md-4 col-12">
+                                    <div class="form-group">
+                                        <label class="font-weight-bold" for="paymentStatus">Collection Status <span class="text-danger">*</span></label>
+                                        <select name="payment_status" id="paymentStatus" class="form-control font-weight-bold">
+                                            <option value="pending" selected>Pending (Requires Acceptance)</option>
+                                            <option value="accepted">Accepted (Credit Immediately)</option>
+                                        </select>
+                                        <small class="text-muted font-small-1">Default is <strong>Pending</strong>.</small>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Note -->
+                            <div class="form-group mb-0">
+                                <label class="font-weight-bold" for="paymentNote">Reference Note / Remarks</label>
+                                <textarea name="payment_note" id="paymentNote" class="form-control" rows="2" placeholder="e.g. Received via cheque, advance deposit, store cashier collection..."></textarea>
+                            </div>
+
+                            @if(isset($existingCollections) && $existingCollections->count() > 0)
+                                <div class="mt-2 pt-1 border-top">
+                                    <h6 class="font-weight-bold text-dark mb-1 font-small-3">
+                                        <i data-feather="clock" class="mr-25 text-info"></i> Recorded Collections for this Order ({{ $existingCollections->count() }}):
+                                    </h6>
+                                    <div class="table-responsive">
+                                        <table class="table table-sm table-bordered mb-0">
+                                            <thead class="thead-light font-small-2">
+                                                <tr>
+                                                    <th>Collection #</th>
+                                                    <th>Date</th>
+                                                    <th>Method</th>
+                                                    <th>Amount</th>
+                                                    <th>Status</th>
+                                                    <th>Note</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody class="font-small-2">
+                                                @foreach($existingCollections as $col)
+                                                    <tr>
+                                                        <td class="font-weight-bold text-primary">#{{ $col->collection_no }}</td>
+                                                        <td>{{ $col->payment_date ? $col->payment_date->format('d M, Y') : '-' }}</td>
+                                                        <td><span class="badge badge-light-secondary">{{ $col->payment_method }}</span></td>
+                                                        <td class="font-weight-bold text-success">৳ {{ number_format($col->amount, 2) }}</td>
+                                                        <td>
+                                                            @if($col->status === 'accepted')
+                                                                <span class="badge badge-pill badge-light-success">Accepted</span>
+                                                            @elseif($col->status === 'pending')
+                                                                <span class="badge badge-pill badge-light-warning">Pending</span>
+                                                            @else
+                                                                <span class="badge badge-pill badge-light-danger">{{ ucfirst($col->status) }}</span>
+                                                            @endif
+                                                        </td>
+                                                        <td class="text-muted">{{ $col->note ?: '-' }}</td>
+                                                    </tr>
+                                                @endforeach
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+
+                    <!-- 5. Notes & Financial Summary (Invoice Style Bottom Row) -->
                     <div class="row mt-2 pt-2 border-top">
                         <!-- Left Side: Notes -->
                         <div class="col-md-7 col-12">
@@ -247,12 +416,18 @@
                                     </div>
 
                                     <div class="d-flex justify-content-between align-items-center mb-1">
-                                        <span class="text-muted font-weight-bold">Payment Received (৳):</span>
-                                        <input type="number" step="0.01" name="paid" id="paidAmount" class="form-control form-control-sm text-right font-weight-bold text-dark" style="width: 130px;" value="{{ $order->paid ?? 0 }}">
+                                        <span class="text-muted font-weight-bold">Already Settled / Paid:</span>
+                                        <span class="font-weight-bold text-success" id="summaryAlreadyPaid" style="font-size:1rem;">৳{{ number_format($order->paid ?? 0, 2) }}</span>
+                                        <input type="hidden" name="paid" id="paidAmount" value="{{ $order->paid ?? 0 }}">
+                                    </div>
+
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <span class="text-muted font-weight-bold">New Collection (৳):</span>
+                                        <span class="font-weight-bold text-primary" id="summaryNewCollection" style="font-size:1rem;">৳0.00</span>
                                     </div>
 
                                     <div class="d-flex justify-content-between align-items-center pt-1 border-top">
-                                        <span class="font-weight-bold text-dark" style="font-size:1rem;">Balance Due:</span>
+                                        <span class="font-weight-bold text-dark" style="font-size:1rem;">Net Estimated Due:</span>
                                         <span class="font-weight-bolder" id="summaryDue" style="font-size:1.2rem; color: #ea5455;">৳{{ number_format($order->due, 2) }}</span>
                                     </div>
 
@@ -499,8 +674,26 @@
             $(this).val('').trigger('change.select2');
         });
 
+        // Payment Method Pills
+        $('.method-pill').on('click', function() {
+            var method = $(this).data('method');
+            $('#paymentMethod').val(method);
+            $('.method-pill').removeClass('active');
+            $(this).addClass('active');
+
+            if (method === 'Bank') {
+                $('#bankFields').slideDown(200);
+                $('#onlineFields').slideUp(200);
+            } else if (['bKash', 'Nagad', 'Rocket'].includes(method)) {
+                $('#onlineFields').slideDown(200);
+                $('#bankFields').slideUp(200);
+            } else {
+                $('#bankFields, #onlineFields').slideUp(200);
+            }
+        });
+
         // Inputs triggering financial summary update
-        $('#discount, #carryingCharge, #paidAmount').on('input change', function() {
+        $('#discount, #carryingCharge, #paidAmount, #paymentAmount').on('input change', function() {
             updateSummary();
         });
 
@@ -515,6 +708,22 @@
                 e.preventDefault();
                 toastr.error('Please add at least one product to the order.');
                 return false;
+            }
+            let payAmt = parseFloat($('#paymentAmount').val()) || 0;
+            if (payAmt > 0) {
+                let method = $('#paymentMethod').val();
+                if (method === 'Bank' && !$('#bankName').val().trim()) {
+                    e.preventDefault();
+                    toastr.error('Please enter Bank Name for Bank Transfer payment.');
+                    $('#bankName').focus();
+                    return false;
+                }
+                if (['bKash', 'Nagad', 'Rocket'].includes(method) && !$('#transactionId').val().trim()) {
+                    e.preventDefault();
+                    toastr.error('Please enter Transaction ID (TrxID) for mobile payment.');
+                    $('#transactionId').focus();
+                    return false;
+                }
             }
             $('#btnSubmitOrder').prop('disabled', true).html('<span class="spinner-border spinner-border-sm mr-50"></span> Updating Order...');
         });
@@ -699,17 +908,21 @@
         let discount = parseFloat($('#discount').val()) || 0;
         let promotionalDiscount = calcDealerPromotionalDiscount();
         let carryingCharge = parseFloat($('#carryingCharge').val()) || 0;
-        let paid = parseFloat($('#paidAmount').val()) || 0;
+        let alreadyPaid = parseFloat($('#paidAmount').val()) || 0;
+        let newCollection = parseFloat($('#paymentAmount').val()) || 0;
 
         let grandTotal = (subTotal - discount - promotionalDiscount) + carryingCharge;
         if (grandTotal < 0) grandTotal = 0;
-        let due = grandTotal - paid;
+        let totalPaid = alreadyPaid + newCollection;
+        let due = Math.max(0, grandTotal - totalPaid);
 
         $('#summaryTotalQty').text(`${totalQty} Pcs`);
         $('#summarySubTotal').text(`৳${subTotal.toFixed(2)}`);
         $('#summaryPromotionalDiscount').text(`৳${promotionalDiscount.toFixed(2)}`);
         $('#promotionalDiscount').val(promotionalDiscount.toFixed(2));
         $('#summaryGrandTotal').text(`৳${grandTotal.toFixed(2)}`);
+        $('#summaryAlreadyPaid').text(`৳${alreadyPaid.toFixed(2)}`);
+        $('#summaryNewCollection').text(`৳${newCollection.toFixed(2)}`);
         $('#summaryDue').text(`৳${due.toFixed(2)}`);
 
         if (due <= 0) {

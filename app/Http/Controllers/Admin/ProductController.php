@@ -98,11 +98,11 @@ class ProductController extends Controller
             ->addIndexColumn()
             ->addColumn('product', function ($row) {
                 $url = $row->featured_image ? asset(config('imagepath.product') . $row->featured_image) : asset('images/no-image.png');
-                $model = $row->model_no ? '<small class="text-muted d-block">Model: ' . e($row->model_no) . '</small>' : '';
-                return '<div class="d-flex align-items-center">
-                            <img src="' . $url . '" width="40" class="img-thumbnail mr-1" alt="">
-                            <div>
-                                <a href="'.route('admin.product.show', $row->id).'" class="text-body font-weight-bold">' . e($row->name) . '</a>
+                $model = $row->model_no ? '<span class="product-meta-model">Model: ' . e($row->model_no) . '</span>' : '';
+                return '<div class="product-info-cell">
+                            <img src="' . $url . '" class="product-thumb-img" alt="' . e($row->name) . '">
+                            <div class="product-info-text">
+                                <a href="' . route('admin.product.show', $row->id) . '" class="product-name-link" title="' . e($row->name) . '">' . e($row->name) . '</a>
                                 ' . $model . '
                             </div>
                         </div>';
@@ -110,26 +110,47 @@ class ProductController extends Controller
             ->addColumn('manufacture_image', function ($row) {
                 $recipe = $row->recipe;
                 $imgs = $recipe && !empty($recipe->manufacture_images) ? $recipe->manufacture_images : [];
-                $img = !empty($imgs) && isset($imgs[0]) ? asset($imgs[0]) : asset('images/no-image.png');
-                $allImgs = !empty($imgs) ? array_map(function($im) { return asset($im); }, $imgs) : [$img];
+                $hasImg = !empty($imgs) && isset($imgs[0]);
+                $img = $hasImg ? asset($imgs[0]) : asset('images/no-image.png');
+                $allImgs = $hasImg ? array_map(function($im) { return asset($im); }, $imgs) : [$img];
                 $title = $row->name;
 
-                return '<div class="btn-preview-mfg-img" 
-                             data-img="'.$img.'" 
-                             data-all-images="'.e(json_encode($allImgs)).'" 
-                             data-title="'.e($title).'" 
+                if (!$hasImg) {
+                    return '<div class="mfg-empty-box" title="No manufacture image">
+                                <i data-feather="image" style="width: 15px; height: 15px;"></i>
+                                <span>No Image</span>
+                            </div>';
+                }
+
+                $countBadge = count($allImgs) > 1 ? '<span class="mfg-count-badge">' . count($allImgs) . '</span>' : '';
+
+                return '<div class="btn-preview-mfg-img"
+                             data-img="' . $img . '"
+                             data-all-images="' . e(json_encode($allImgs)) . '"
+                             data-title="' . e($title) . '"
                              title="Click to view full blueprint">
-                            <img src="'.$img.'" alt="Blueprint">
+                            <img src="' . $img . '" alt="Blueprint">
+                            ' . $countBadge . '
                             <div class="mfg-zoom-badge">
                                 <i data-feather="zoom-in" style="width: 10px; height: 10px;"></i>
                             </div>
                         </div>';
             })
             ->addColumn('category', function ($row) {
-                $cat = $row->category ? $row->category->name : 'N/A';
-                $sub = $row->subCategory ? ' > ' . $row->subCategory->name : '';
-                $subSub = $row->subSubCategory ? ' > ' . $row->subSubCategory->name : '';
-                return $cat . $sub . $subSub;
+                $parts = [];
+                if ($row->category) {
+                    $parts[] = '<span class="cat-primary">' . e($row->category->name) . '</span>';
+                }
+                if ($row->subCategory) {
+                    $parts[] = '<span class="cat-sub">' . e($row->subCategory->name) . '</span>';
+                }
+                if ($row->subSubCategory) {
+                    $parts[] = '<span class="cat-sub">' . e($row->subSubCategory->name) . '</span>';
+                }
+                if (empty($parts)) {
+                    return '<span class="text-muted">N/A</span>';
+                }
+                return '<div class="category-trail">' . implode('<span class="cat-sep">&rsaquo;</span>', $parts) . '</div>';
             })
             ->addColumn('price', function ($row) use ($calculator) {
                 if ($row->is_manufacturer) {
@@ -139,23 +160,28 @@ class ProductController extends Controller
                         $price = $row->selling_price;
                     }
 
-                    return '৳' . number_format((float) $price, 2);
+                    return '<span class="price-text">৳' . number_format((float) $price, 2) . '</span>';
                 }
 
-                $editBtn = ' <a href="javascript:void(0)" class="btn btn-primary p-0 px-25 editPriceStock" data-id="'.$row->id.'" data-type="price" data-value="'.$row->selling_price.'"><i data-feather="edit"></i></a>';
-                return '৳' . $row->selling_price . $editBtn;
+                $formattedPrice = '৳' . number_format((float) ($row->selling_price ?? 0), 2);
+                $editBtn = '<a href="javascript:void(0)" class="btn btn-sm btn-outline-primary inline-edit-btn editPriceStock" data-id="' . $row->id . '" data-type="price" data-value="' . $row->selling_price . '" title="Edit Price"><i data-feather="edit-2"></i></a>';
+                return '<div class="d-inline-flex align-items-center justify-content-end" style="gap: 5px;"><span class="price-text">' . $formattedPrice . '</span>' . $editBtn . '</div>';
             })
             ->addColumn('stock', function ($row) {
+                $qty = (int) $row->stock;
+                $badgeClass = $qty <= 0 ? 'stock-badge-empty' : ($qty <= 10 ? 'stock-badge-low' : 'stock-badge-ok');
+                $badge = '<span class="stock-pill ' . $badgeClass . '">' . number_format($qty) . '</span>';
+
                 if ($row->is_manufacturer) {
-                    return $row->stock;
+                    return $badge;
                 }
 
-                $editBtn = ' <a href="javascript:void(0)" class="btn btn-primary p-0 px-25 editPriceStock" data-id="'.$row->id.'" data-type="stock" data-value="'.$row->stock.'"><i data-feather="edit"></i></a>';
-                return $row->stock . $editBtn;
+                $editBtn = '<a href="javascript:void(0)" class="btn btn-sm btn-outline-primary inline-edit-btn editPriceStock" data-id="' . $row->id . '" data-type="stock" data-value="' . $row->stock . '" title="Edit Stock"><i data-feather="edit-2"></i></a>';
+                return '<div class="d-inline-flex align-items-center justify-content-center" style="gap: 5px;">' . $badge . $editBtn . '</div>';
             })
             ->addColumn('featured', function ($row) {
                 $featured = $row->is_featured == 1 ? 'checked' : '';
-                return '<div class="custom-control custom-switch custom-switch-success">
+                return '<div class="custom-control custom-switch custom-switch-success d-inline-block">
                             <input type="checkbox" class="custom-control-input changeFeatured" data-id="' . $row->id . '" id="featured_' . $row->id . '" ' . $featured . '>
                             <label class="custom-control-label" for="featured_' . $row->id . '">
                                 <span class="switch-icon-left"><i data-feather="check"></i></span>
@@ -164,7 +190,9 @@ class ProductController extends Controller
                         </div>';
             })
             ->addColumn('model_no', function ($row) {
-                return $row->model_no ? e($row->model_no) : '—';
+                return $row->model_no
+                    ? '<span class="model-code-pill">' . e($row->model_no) . '</span>'
+                    : '<span class="text-muted">&mdash;</span>';
             })
             ->addColumn('dealer_show', function ($row) {
                 return $this->visibilityToggle($row->id, 'dealer_show', (bool) $row->dealer_show);
@@ -181,7 +209,7 @@ class ProductController extends Controller
             })
             ->addColumn('status', function ($row) {
                 $status = $row->status == 1 ? 'checked' : '';
-                return perm_html('product.edit', '<div class="custom-control custom-switch custom-switch-success">
+                return perm_html('product.edit', '<div class="custom-control custom-switch custom-switch-success d-inline-block">
                             <input type="checkbox" class="custom-control-input changeStatus" data-id="' . $row->id . '" id="status_' . $row->id . '" ' . $status . '>
                             <label class="custom-control-label" for="status_' . $row->id . '">
                                 <span class="switch-icon-left"><i data-feather="check"></i></span>
@@ -208,7 +236,7 @@ class ProductController extends Controller
                     <div class="dropdown-menu dropdown-menu-right">' . $items . '</div>
                 </div>';
             })
-            ->rawColumns(['product', 'manufacture_image', 'price', 'stock', 'featured', 'manufacturer', 'dealer_show', 'customer_show', 'status', 'action'])
+            ->rawColumns(['product', 'manufacture_image', 'category', 'price', 'stock', 'featured', 'model_no', 'manufacturer', 'dealer_show', 'customer_show', 'status', 'action'])
             ->make(true);
     }
 
@@ -588,19 +616,19 @@ class ProductController extends Controller
         $scaleH = 1.0;
         $scaleMin = 1.0;
 
-        $toolWidth = 15.0;
-        $toolMaxH = 28.0;
+        $toolWidth = 17.5;
+        $toolMaxH = 30.8;
 
-        $mainWidth = 38.0;
-        $nameBoxH = 6.5;
+        $mainWidth = 34.3;
+        $nameBoxH = 8.0;
 
-        $logoMaxW = $brand === 'tiger' ? 13.5 : 15.0;
-        $logoMaxH = 8.0;
+        $logoMaxW = $brand === 'tiger' ? 18.5 : 20.5;
+        $logoMaxH = $brand === 'tiger' ? 12.0 : 14.0;
 
-        $qrSize = 8.5;
-        $fontSize = 6.5;
-        $lineHeight = 8.0;
-        $brandFontSize = 6.0;
+        $qrSize = 13.0;
+        $fontSize = 7.0;
+        $lineHeight = 8.2;
+        $brandFontSize = 7.0;
 
         $pdf = Pdf::loadView('admin.product.sticker_pdf', compact(
             'product', 'brand', 'row', 'column', 'productName', 'qrSvg', 'toolImage', 'rctLogo', 'tigerShark',
@@ -619,37 +647,34 @@ class ProductController extends Controller
     protected function generateQrSvg(string $url): string
     {
         $options = new \chillerlan\QRCode\QROptions([
-            'eccLevel'      => \chillerlan\QRCode\Common\EccLevel::M,
-            'addQuietzone'  => true,
-            'quietzoneSize' => 4,
-            'drawLightModules' => true,
+            'eccLevel'         => \chillerlan\QRCode\Common\EccLevel::M,
+            'addQuietzone'     => true,
+            'quietzoneSize'    => 1,
+            'drawLightModules' => false,
         ]);
         $raw = (new \chillerlan\QRCode\QRCode($options))->render($url);
         $svg = base64_decode(substr($raw, strpos($raw, ',') + 1));
-        // Inject opaque white background rectangle covering the full quiet zone
-        $svg = preg_replace('/(<svg[^>]*>)/i', '$1<rect width="100%" height="100%" fill="#ffffff"/>', $svg);
 
         return 'data:image/svg+xml;base64,' . base64_encode($svg);
     }
 
     protected function getProcessedToolImage(Product $product, string $brand = 'rct', bool $forPdf = false): string
     {
-        $dir = public_path('images/stickers/processed');
-        if (!is_dir($dir)) {
-            mkdir($dir, 0755, true);
-        }
-
-        // Strictly use the product's Featured Image first
+        // Strictly use the product's original Featured Image (unchanged, same as Product List)
         $src = null;
+        $publicRelPath = null;
+
         if (!empty($product->featured_image)) {
-            $candidates = [
-                public_path(trim(config('imagepath.product'), '/') . '/' . ltrim($product->featured_image, '/')),
-                public_path(config('imagepath.product') . $product->featured_image),
-                public_path(ltrim($product->featured_image, '/')),
+            $relCandidates = [
+                trim(config('imagepath.product'), '/') . '/' . ltrim($product->featured_image, '/'),
+                ltrim(config('imagepath.product') . $product->featured_image, '/'),
+                ltrim($product->featured_image, '/'),
             ];
-            foreach ($candidates as $c) {
-                if (file_exists($c) && !is_dir($c)) {
-                    $src = $c;
+            foreach ($relCandidates as $rel) {
+                $full = public_path($rel);
+                if (file_exists($full) && !is_dir($full)) {
+                    $src = $full;
+                    $publicRelPath = $rel;
                     break;
                 }
             }
@@ -661,13 +686,15 @@ class ProductController extends Controller
             if ($gallery) {
                 foreach ($gallery as $galleryItem) {
                     if ($galleryItem->image) {
-                        $candidates = [
-                            public_path(trim(config('imagepath.product'), '/') . '/' . ltrim($galleryItem->image, '/')),
-                            public_path(ltrim($galleryItem->image, '/')),
+                        $relCandidates = [
+                            trim(config('imagepath.product'), '/') . '/' . ltrim($galleryItem->image, '/'),
+                            ltrim($galleryItem->image, '/'),
                         ];
-                        foreach ($candidates as $c) {
-                            if (file_exists($c) && !is_dir($c)) {
-                                $src = $c;
+                        foreach ($relCandidates as $rel) {
+                            $full = public_path($rel);
+                            if (file_exists($full) && !is_dir($full)) {
+                                $src = $full;
+                                $publicRelPath = $rel;
                                 break 2;
                             }
                         }
@@ -677,42 +704,39 @@ class ProductController extends Controller
         }
 
         if ($src) {
-            $hash = md5($src . filemtime($src));
+            $dir = public_path('images/stickers/processed');
+            if (!is_dir($dir)) {
+                mkdir($dir, 0755, true);
+            }
+            $hash = md5($src . filemtime($src) . '_v4_trim');
 
             if ($forPdf) {
                 $bgColor = $brand === 'tiger' ? '#dcd98f' : '#f7c120';
                 $outJpg = $dir . '/prod_' . $product->id . '_' . $brand . '_' . $hash . '.jpg';
                 if (!file_exists($outJpg)) {
                     try {
-                        $im = new \Imagick($src);
-                        $im->transparentPaintImage(new \ImagickPixel('white'), 0, 0.28 * \Imagick::getQuantum(), false);
-                        $im->transparentPaintImage(new \ImagickPixel('#e0ffff'), 0, 0.28 * \Imagick::getQuantum(), false);
-                        $im->trimImage(0);
-                        $im->setImagePage(0, 0, 0, 0);
+                        $im = $this->extractCleanProductImage($src);
                         $im->setImageBackgroundColor(new \ImagickPixel($bgColor));
                         $flattened = $im->mergeImageLayers(\Imagick::LAYERMETHOD_FLATTEN);
                         $flattened->setImageFormat('jpeg');
+                        $flattened->setImageCompressionQuality(95);
                         $flattened->writeImage($outJpg);
                         return $outJpg;
                     } catch (\Throwable $e) {
-                        return public_path('images/stickers/default_tool_v_' . $brand . '.jpg');
+                        return $this->ensureJpgFallback($dir, $brand, $bgColor);
                     }
                 }
                 return $outJpg;
             } else {
-                $outPng = $dir . '/prod_' . $product->id . '_' . $hash . '_tight.png';
+                $outPng = $dir . '/prod_' . $product->id . '_' . $hash . '.png';
                 if (!file_exists($outPng)) {
                     try {
-                        $im = new \Imagick($src);
-                        $im->transparentPaintImage(new \ImagickPixel('white'), 0, 0.28 * \Imagick::getQuantum(), false);
-                        $im->transparentPaintImage(new \ImagickPixel('#e0ffff'), 0, 0.28 * \Imagick::getQuantum(), false);
-                        $im->trimImage(0);
-                        $im->setImagePage(0, 0, 0, 0);
+                        $im = $this->extractCleanProductImage($src);
                         $im->setImageFormat('png');
                         $im->writeImage($outPng);
                         return asset('images/stickers/processed/' . basename($outPng));
                     } catch (\Throwable $e) {
-                        return asset('images/stickers/default_tool_v.png');
+                        return asset($publicRelPath);
                     }
                 }
                 return asset('images/stickers/processed/' . basename($outPng));
@@ -720,9 +744,64 @@ class ProductController extends Controller
         }
 
         if ($forPdf) {
-            return public_path('images/stickers/default_tool_v_' . $brand . '.jpg');
+            $dir = public_path('images/stickers/processed');
+            if (!is_dir($dir)) {
+                mkdir($dir, 0755, true);
+            }
+            $bgColor = $brand === 'tiger' ? '#dcd98f' : '#f7c120';
+            return $this->ensureJpgFallback($dir, $brand, $bgColor);
         }
-        return asset('images/stickers/default_tool_v.png');
+        return asset('images/no-image.png');
+    }
+
+    /**
+     * DomPDF embeds JPEG natively without the PHP GD extension (PNG requires GD).
+     */
+    protected function ensureJpgFallback(string $dir, string $brand, string $bgColor): string
+    {
+        $outJpg = $dir . '/no_image_' . $brand . '.jpg';
+        if (!file_exists($outJpg)) {
+            try {
+                $im = new \Imagick(public_path('images/no-image.png'));
+                $im->setImageBackgroundColor(new \ImagickPixel($bgColor));
+                $flattened = $im->mergeImageLayers(\Imagick::LAYERMETHOD_FLATTEN);
+                $flattened->setImageFormat('jpeg');
+                $flattened->setImageCompressionQuality(90);
+                $flattened->writeImage($outJpg);
+            } catch (\Throwable $e) {
+                return public_path('images/stickers/rct_logo.jpg');
+            }
+        }
+        return $outJpg;
+    }
+
+    /**
+     * Remove ONLY the exterior white background via flood-fill from outside edges
+     * (never punching holes inside the metallic/light parts of the product itself)
+     * and tightly trim empty margins so the product fills its sticker space cleanly.
+     */
+    protected function extractCleanProductImage(string $src): \Imagick
+    {
+        $im = new \Imagick($src);
+        $im->setImageAlphaChannel(\Imagick::ALPHACHANNEL_ACTIVATE);
+
+        $cornerPixel = $im->getImagePixelColor(0, 0);
+        $rgba = $cornerPixel->getColor(true);
+
+        // Only flood-fill if the outer corner is opaque & light/white;
+        // if already transparent, skip flood-fill so we never touch product pixels.
+        if ($rgba['a'] >= 0.9 && $rgba['r'] > 0.85 && $rgba['g'] > 0.85 && $rgba['b'] > 0.85) {
+            $im->borderImage($cornerPixel, 1, 1);
+            $fuzz = 0.07 * \Imagick::getQuantum();
+            $im->floodFillPaintImage(new \ImagickPixel('none'), $fuzz, $cornerPixel, 0, 0, false);
+            $im->shaveImage(1, 1);
+        }
+
+        // Trim transparent outer margins tightly (5% fuzz strips faint ghost edge pixels)
+        $im->trimImage(0.05 * \Imagick::getQuantum());
+        $im->setImagePage(0, 0, 0, 0);
+
+        return $im;
     }
 
     public function show($id, ProductPriceCalculator $calculator)

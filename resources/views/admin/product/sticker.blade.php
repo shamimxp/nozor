@@ -131,12 +131,13 @@
         width: var(--cell-w, 55mm);
         height: var(--cell-h, 32mm);
         box-sizing: border-box;
-        padding: var(--pad-v, 1mm) var(--pad-h, 1.2mm);
+        padding: var(--pad-v, 1.2mm) var(--pad-h, 1.3mm);
         position: relative;
         display: flex;
         flex-direction: row;
         align-items: stretch;
         justify-content: space-between;
+        gap: var(--col-gap, 1.4mm);
         break-inside: avoid;
         page-break-inside: avoid;
         overflow: hidden;
@@ -149,15 +150,15 @@
     }
     .sticker-label.brand-rct .sticker-name-box {
         background: transparent !important;
-        border: 0.6px solid rgba(0, 0, 0, 0.6) !important;
-        border-radius: 1.5px;
-        height: var(--name-box-h, 6.5mm);
-        min-height: var(--name-box-h, 6.5mm);
+        border: 0.65px solid rgba(0, 0, 0, 0.68) !important;
+        border-radius: 1.2mm;
+        height: var(--name-box-h, 8mm);
+        min-height: var(--name-box-h, 8mm);
         display: flex;
         align-items: center;
         justify-content: center;
         text-align: center;
-        padding: 0.2mm 0.5mm;
+        padding: 0.3mm 0.8mm;
     }
 
     /* Tiger BD Brand Design */
@@ -167,31 +168,35 @@
     }
     .sticker-label.brand-tiger .sticker-name-box {
         background: transparent !important;
-        border: 0.6px solid rgba(0, 0, 0, 0.6) !important;
-        border-radius: 1.5px;
-        height: var(--name-box-h, 6.5mm);
-        min-height: var(--name-box-h, 6.5mm);
+        border: 0.65px solid rgba(0, 0, 0, 0.68) !important;
+        border-radius: 1.2mm;
+        height: var(--name-box-h, 8mm);
+        min-height: var(--name-box-h, 8mm);
         display: flex;
         align-items: center;
         justify-content: center;
         text-align: center;
-        padding: 0.2mm 0.5mm;
+        padding: 0.3mm 0.8mm;
     }
 
-    /* Left Full-Height Tool Image Column */
+    /* Left Full-Height Product Image Column (Transparent bg, full-height crisp product) */
     .sticker-tool-col {
-        width: var(--tool-w, 15mm);
+        width: var(--tool-w, 16.5mm);
         height: 100%;
+        background: transparent !important;
+        padding: 0;
+        box-sizing: border-box;
         display: flex;
         align-items: center;
         justify-content: center;
         flex-shrink: 0;
+        overflow: hidden;
     }
     .sticker-tool-img {
-        max-width: var(--tool-w, 15mm);
-        max-height: var(--tool-max-h, 28mm);
-        height: 100%;
+        max-width: 100%;
+        max-height: 100%;
         width: auto;
+        height: 100%;
         object-fit: contain;
         display: block;
         background: transparent !important;
@@ -199,75 +204,86 @@
 
     /* Right Content Column */
     .sticker-main-col {
-        width: var(--main-w, 36mm);
+        width: var(--main-w, 34.3mm);
         height: 100%;
+        padding: 0.7mm 0;
+        box-sizing: border-box;
         display: flex;
         flex-direction: column;
         justify-content: space-between;
-        padding-left: var(--main-pl, 0.8mm);
+        gap: 1.0mm;
+        min-width: 0;
         flex: 1;
     }
 
-    /* Top Elements Row: Centered Logo + QR at top-right */
+    /* Top Elements Row: Prominent Logo (shifted slightly up) + Large Transparent QR */
     .sticker-header-row {
-        height: var(--header-h, 19.5mm);
+        flex: 1;
+        min-height: 0;
         display: flex;
         align-items: center;
         justify-content: space-between;
+        gap: 0.8mm;
         position: relative;
     }
     .sticker-brand-center {
         flex: 1;
+        min-width: 0;
+        height: 100%;
         display: flex;
         flex-direction: column;
         align-items: center;
-        justify-content: center;
+        justify-content: flex-start;
+        padding-top: 1.8mm;
         text-align: center;
     }
     .sticker-brand-logo {
-        max-width: var(--logo-w, 15mm);
-        max-height: var(--logo-h, 8mm);
+        max-width: var(--logo-w, 20.5mm);
+        max-height: var(--logo-h, 14mm);
+        width: 100%;
+        height: auto;
         object-fit: contain;
         display: block;
     }
     .sticker-tiger-shark {
-        max-width: var(--tiger-logo-w, 13.5mm);
-        max-height: var(--logo-h, 8mm);
+        max-width: var(--tiger-logo-w, 18.5mm);
+        max-height: var(--logo-h, 12mm);
+        width: auto;
+        height: auto;
         object-fit: contain;
         display: block;
     }
     .tiger-brand-text {
         font-family: Arial, sans-serif;
-        font-size: var(--brand-font-size, 6pt);
+        font-size: var(--brand-font-size, 7pt);
         font-weight: 900;
         font-style: italic;
         color: #008568;
-        letter-spacing: 0.2px;
+        letter-spacing: 0.25px;
         line-height: 1;
-        margin-top: 0.3mm;
+        margin-top: 0.5mm;
     }
     .sticker-qr-anchor {
-        width: var(--qr-size, 8.5mm);
-        height: var(--qr-size, 8.5mm);
-        align-self: flex-start;
-        margin-left: 0.5mm;
+        width: var(--qr-size, 13mm);
+        height: var(--qr-size, 13mm);
+        align-self: center;
         flex-shrink: 0;
-        background: #ffffff;
+        background: transparent !important;
         display: flex;
         align-items: center;
         justify-content: center;
     }
     .sticker-qr-img {
-        width: var(--qr-size, 8.5mm);
-        height: var(--qr-size, 8.5mm);
+        width: var(--qr-size, 13mm);
+        height: var(--qr-size, 13mm);
         display: block;
-        background: #ffffff;
+        background: transparent !important;
         image-rendering: pixelated;
         image-rendering: -webkit-optimize-contrast;
         image-rendering: crisp-edges;
     }
 
-    /* Product Name Text: Compact, scaled font, no border */
+    /* Product Name Text: Crisp, balanced, centered */
     .sticker-name-text {
         font-family: Arial, 'DejaVu Sans', sans-serif;
         font-size: var(--font-size, 7pt);
@@ -276,7 +292,7 @@
         line-height: var(--line-height, 1.15);
         text-transform: uppercase;
         word-break: break-word;
-        letter-spacing: 0.1px;
+        letter-spacing: 0.15px;
         display: -webkit-box;
         -webkit-line-clamp: 2;
         -webkit-box-orient: vertical;
@@ -449,24 +465,24 @@
         const marginH = Math.max(4.0, Math.floor(((pageW - totalW) / 2) * 10) / 10);
         const marginV = Math.max(4.0, Math.floor(((pageH - (Math.min(maxRowsPerPage, col) * cellHeight)) / 2) * 10) / 10);
 
-        const toolWidth = '15.0mm';
-        const toolMaxH = '28.0mm';
-        const mainWidth = '38.0mm';
-        const nameBoxH = '6.5mm';
-        const headerH = '20.0mm';
+        const toolWidth = '17.5mm';
+        const toolMaxH = '30.8mm';
+        const mainWidth = '34.3mm';
+        const nameBoxH = '8.0mm';
+        const headerH = '20.4mm';
 
-        const logoMaxW = (brand === 'tiger' ? 13.5 : 15.0) + 'mm';
-        const logoMaxH = '8.0mm';
-        const tigerLogoMaxW = '13.5mm';
+        const logoMaxW = (brand === 'tiger' ? 18.5 : 20.5) + 'mm';
+        const logoMaxH = (brand === 'tiger' ? 12.0 : 14.0) + 'mm';
+        const tigerLogoMaxW = '18.5mm';
 
-        const qrSize = '8.5mm';
-        const fontSize = '6.5pt';
-        const lineHeight = '8.0pt';
-        const brandFontSize = '6.0pt';
+        const qrSize = '13.0mm';
+        const fontSize = '7.0pt';
+        const lineHeight = '8.2pt';
+        const brandFontSize = '7.0pt';
 
-        const padV = '1.0mm';
-        const padH = '1.2mm';
-        const mainPl = '0.8mm';
+        const padV = '0.5mm';
+        const padH = '1.0mm';
+        const colGap = '1.2mm';
 
         const area = document.getElementById('printableArea');
         area.style.setProperty('--cols', row);
@@ -489,7 +505,7 @@
         area.style.setProperty('--brand-font-size', brandFontSize);
         area.style.setProperty('--pad-v', padV);
         area.style.setProperty('--pad-h', padH);
-        area.style.setProperty('--main-pl', mainPl);
+        area.style.setProperty('--col-gap', colGap);
 
         // Dynamic @page style for browser print
         let printStyle = document.getElementById('dynamicPrintStyle');
