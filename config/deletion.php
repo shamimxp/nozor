@@ -91,7 +91,7 @@ return [
         'cost_head' => [
             'model' => \App\Models\CostHead::class,
             'label' => 'Cost Head',
-            'display' => 'name',
+            'display' => 'title',
             'blockers' => [
                 ['relation' => 'costSettingItems', 'label' => 'Cost Setting Items'],
             ],

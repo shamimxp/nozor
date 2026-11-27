@@ -93,8 +93,12 @@ class CostHeadController extends Controller
 
     public function getStatus(Request $request)
     {
+        $request->validate([
+            'id' => 'required|integer|exists:cost_heads,id',
+            'status' => 'required|in:0,1',
+        ]);
         $costHead = CostHead::findOrFail($request->id);
-        $costHead->status = $request->status;
+        $costHead->status = (int) $request->status;
         $costHead->save();
 
         return response()->json(['success' => 'Status changed successfully.']);

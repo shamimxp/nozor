@@ -86,10 +86,10 @@ class RawMaterialProductController extends Controller
         $request->validate([
             'name' => 'required|unique:raw_material_products,name|max:255',
             'cost_price' => 'required|numeric|min:0',
-            'unit_id' => 'nullable|integer',
-            'material_type_id' => 'nullable|integer',
+            'unit_id' => 'nullable|integer|exists:units,id,deleted_at,NULL',
+            'material_type_id' => 'nullable|integer|exists:material_types,id,deleted_at,NULL',
             'price_per_unit' => 'required|numeric|min:0',
-            'grade_value' => 'required|numeric',
+            'grade_value' => 'required|numeric|min:0',
         ]);
 
         $gmUnit = Unit::where('name', 'gm')->first();
@@ -124,10 +124,10 @@ class RawMaterialProductController extends Controller
         $request->validate([
             'name' => 'required|max:255|unique:raw_material_products,name,' . $id,
             'cost_price' => 'required|numeric|min:0',
-            'unit_id' => 'nullable|integer',
-            'material_type_id' => 'nullable|integer',
+            'unit_id' => 'nullable|integer|exists:units,id,deleted_at,NULL',
+            'material_type_id' => 'nullable|integer|exists:material_types,id,deleted_at,NULL',
             'price_per_unit' => 'required|numeric|min:0',
-            'grade_value' => 'required|numeric',
+            'grade_value' => 'required|numeric|min:0',
         ]);
 
         $gmUnit = Unit::where('name', 'gm')->first();
@@ -158,8 +158,12 @@ class RawMaterialProductController extends Controller
 
     public function getStatus(Request $request)
     {
+        $request->validate([
+            'id' => 'required|integer|exists:raw_material_products,id',
+            'status' => 'required|in:0,1',
+        ]);
         $data = RawMaterialProduct::findOrFail($request->id);
-        $data->status = $request->status;
+        $data->status = (int) $request->status;
         $data->save();
         return response()->json(['success' => 'Status changed successfully.']);
     }

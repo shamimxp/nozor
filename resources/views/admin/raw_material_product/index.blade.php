@@ -144,8 +144,8 @@
             columns: [
                 {data: 'DT_RowIndex', name: 'DT_RowIndex', orderable: false, searchable: false},
                 {data: 'name', name: 'name'},
-                {data: 'material_type', name: 'material_type'},
-                {data: 'unit_name', name: 'unit_name'},
+                {data: 'material_type', name: 'materialType.name', orderable: false},
+                {data: 'unit_name', name: 'unit.name', orderable: false},
                 {data: 'grade_value', name: 'grade_value'},
                 {data: 'cost_price', name: 'cost_price'},
                 {data: 'price', name: 'price_per_unit'},

@@ -24,7 +24,9 @@ class CostSettingController extends Controller
 
     public function __construct()
     {
-        $this->authorizeAdminModule('cost_setting');
+        $this->authorizeAdminModule('cost_setting', [
+            'cost_setting.edit' => ['getStatus'],
+        ]);
     }
 
 
@@ -99,7 +101,7 @@ class CostSettingController extends Controller
             return response()->json(['valid' => true]);
         }
 
-        $query = CostSetting::where('cost_title', $title);
+        $query = CostSetting::withTrashed()->where('cost_title', $title);
         if (!empty($id)) {
             $query->where('id', '!=', $id);
         }
@@ -318,8 +320,12 @@ class CostSettingController extends Controller
      */
     public function getStatus(Request $request)
     {
+        $request->validate([
+            'id' => 'required|integer|exists:cost_settings,id',
+            'status' => 'required|in:0,1',
+        ]);
         $costSetting = CostSetting::findOrFail($request->id);
-        $costSetting->status = $request->status;
+        $costSetting->status = (int) $request->status;
         $costSetting->save();
 
         return response()->json(['success' => 'Status changed successfully.']);

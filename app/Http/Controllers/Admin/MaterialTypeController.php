@@ -44,7 +44,7 @@ class MaterialTypeController extends Controller
                             </div>');
                 })
                 ->addColumn('action', function ($row) {
-                    $btn = perm_html('material_type.edit', '<a href="javascript:void(0)" data-id="' . $row->id . '" data-name="' . $row->name . '" class="btn btn-primary p-0 px-25 editBtn" title="Edit"><i data-feather="edit"></i></a>');
+                    $btn = perm_html('material_type.edit', '<a href="javascript:void(0)" data-id="' . $row->id . '" data-name="' . e($row->name) . '" class="btn btn-primary p-0 px-25 editBtn" title="Edit"><i data-feather="edit"></i></a>');
                     $btn .= perm_html('material_type.delete', ' <a href="javascript:void(0)" data-id="' . $row->id . '" class="btn btn-danger p-0 px-25 deleteBtn" title="Delete"><i data-feather="trash-2"></i></a>');
                     return $btn;
                 })
@@ -90,8 +90,12 @@ class MaterialTypeController extends Controller
 
     public function getStatus(Request $request)
     {
-        $materialType = MaterialType::find($request->id);
-        $materialType->status = $request->status;
+        $request->validate([
+            'id' => 'required|integer|exists:material_types,id',
+            'status' => 'required|in:0,1',
+        ]);
+        $materialType = MaterialType::findOrFail($request->id);
+        $materialType->status = (int) $request->status;
         $materialType->save();
         return response()->json(['success' => 'Status changed successfully.']);
     }

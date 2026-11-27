@@ -42,7 +42,7 @@ class ProductRecipeController extends Controller
                 })
                 ->addColumn('material_items', function ($row) {
                     return $row->items->map(function ($item) {
-                        return $item->rawMaterialProduct ? '<span class="badge badge-light-primary">' . $item->rawMaterialProduct->name . '</span>' : '';
+                        return $item->rawMaterialProduct ? '<span class="badge badge-light-primary">' . e($item->rawMaterialProduct->name) . '</span>' : '';
                     })->filter()->implode(' ');
                 })
                 ->addColumn('images', function ($row) {
