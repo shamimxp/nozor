@@ -47,7 +47,7 @@ class InventoryPurchase extends Model
 
     public static function generatePurchaseNumber()
     {
-        $latest = self::latest()->first();
+        $latest = self::withTrashed()->latest('id')->lockForUpdate()->first();
         if (!$latest) {
             return 'STK-PUR-1001';
         }

@@ -77,34 +77,130 @@ class ReturnService
                     continue;
                 }
 
-                $returnQty = (float) ($item['return_qty'] ?? 0);
+                $returnQty = (int) ($item['return_qty'] ?? 0);
                 if ($returnQty <= 0) {
                     continue; // Skip zero/negative returns
                 }
 
                 $productId = (int) ($item['product_id'] ?? 0);
+                $orderId = (int) ($item['order_id'] ?? 0);
+                $orderItemId = !empty($item['order_item_id']) ? (int) $item['order_item_id'] : null;
                 $product = Product::findOrFail($productId);
-                $unitPrice = (float) ($item['unit_price'] ?? 0);
+
+                // Verify source order ownership, status, and remaining returnable quantity
+                $orderNumber = (string) ($item['order_number'] ?? '-');
+                $orderedQty = (int) ($item['ordered_qty'] ?? 0);
+                $unitPrice = max(0, (float) ($item['unit_price'] ?? 0));
+
+                if ($channel === 'dealer') {
+                    $srcOrder = DealerOrder::where('id', $orderId)
+                        ->where('dealer_id', $partyId)
+                        ->where('status', 'delivered')
+                        ->lockForUpdate()
+                        ->first();
+                    if (!$srcOrder) {
+                        throw ValidationException::withMessages(['items' => "Invalid or undelivered Dealer Order #{$orderId} for this dealer."]);
+                    }
+                    $orderNumber = $srcOrder->order_number;
+                    $srcItem = $orderItemId
+                        ? DealerOrderItem::where('id', $orderItemId)->where('dealer_order_id', $srcOrder->id)->first()
+                        : DealerOrderItem::where('dealer_order_id', $srcOrder->id)->where('product_id', $product->id)->first();
+                    if (!$srcItem) {
+                        throw ValidationException::withMessages(['items' => "Product '{$product->name}' was not found on order {$orderNumber}."]);
+                    }
+                    $orderItemId = $srcItem->id;
+                    $orderedQty = (int) ($srcItem->confirm_qty ?: $srcItem->qty);
+                    $unitPrice = (float) $srcItem->price;
+                } elseif ($channel === 'pos') {
+                    $srcOrder = PosOrder::where('id', $orderId)
+                        ->where('customer_id', $partyId)
+                        ->where('order_status', 'completed')
+                        ->lockForUpdate()
+                        ->first();
+                    if (!$srcOrder) {
+                        throw ValidationException::withMessages(['items' => "Invalid or incomplete POS Order #{$orderId} for this customer."]);
+                    }
+                    $orderNumber = $srcOrder->order_number;
+                    $srcItem = $orderItemId
+                        ? PosOrderItem::where('id', $orderItemId)->where('pos_order_id', $srcOrder->id)->first()
+                        : PosOrderItem::where('pos_order_id', $srcOrder->id)->where('product_id', $product->id)->first();
+                    if (!$srcItem) {
+                        throw ValidationException::withMessages(['items' => "Product '{$product->name}' was not found on order {$orderNumber}."]);
+                    }
+                    $orderItemId = $srcItem->id;
+                    $orderedQty = (int) $srcItem->quantity;
+                    if ($unitPrice <= 0) {
+                        $unitPrice = (float) $srcItem->unit_price;
+                    }
+                } elseif ($channel === 'web') {
+                    $srcOrder = WebOrder::where('id', $orderId)
+                        ->where('user_id', $partyId)
+                        ->where('status', 'delivered')
+                        ->lockForUpdate()
+                        ->first();
+                    if (!$srcOrder) {
+                        throw ValidationException::withMessages(['items' => "Invalid or undelivered Web Order #{$orderId} for this customer."]);
+                    }
+                    $orderNumber = $srcOrder->invoice_no ?? ('#' . $srcOrder->id);
+                    $srcItem = $orderItemId
+                        ? WebOrderItem::where('id', $orderItemId)->where('web_order_id', $srcOrder->id)->first()
+                        : WebOrderItem::where('web_order_id', $srcOrder->id)->where('product_id', $product->id)->first();
+                    if (!$srcItem) {
+                        throw ValidationException::withMessages(['items' => "Product '{$product->name}' was not found on order {$orderNumber}."]);
+                    }
+                    $orderItemId = $srcItem->id;
+                    $orderedQty = (int) $srcItem->quantity;
+                    $unitPrice = (float) ($srcItem->price ?? $srcItem->unit_price ?? $unitPrice);
+                }
+
+                $prevQuery = ReturnOrderItem::where('order_type', $channel)
+                    ->where('order_id', $orderId)
+                    ->whereHas('returnOrder', function ($q) {
+                        $q->whereIn('status', ['pending', 'approved']);
+                    });
+                if ($orderItemId) {
+                    $prevQuery->where(function ($q) use ($orderItemId, $product) {
+                        $q->where('order_item_id', $orderItemId)
+                          ->orWhere(function ($sub) use ($product) {
+                              $sub->whereNull('order_item_id')->where('product_id', $product->id);
+                          });
+                    });
+                } else {
+                    $prevQuery->where('product_id', $product->id);
+                }
+                $previouslyReturned = (int) $prevQuery->sum('return_qty');
+                $remainingReturnable = max(0, $orderedQty - $previouslyReturned);
+
+                if ($returnQty > $remainingReturnable) {
+                    throw ValidationException::withMessages([
+                        'items' => "Return quantity ({$returnQty}) for '{$product->name}' on {$orderNumber} exceeds remaining returnable quantity ({$remainingReturnable}).",
+                    ]);
+                }
+
                 $lineSubtotal = round($returnQty * $unitPrice, 2);
 
                 $totalItemsCount++;
                 $totalQty += $returnQty;
                 $subtotal += $lineSubtotal;
 
+                $condition = in_array($item['condition'] ?? 'good', ['good', 'damaged', 'expired'], true)
+                    ? ($item['condition'] ?? 'good')
+                    : 'good';
+
                 $processedItems[] = [
                     'order_type'              => $channel,
-                    'order_id'                => (int) ($item['order_id'] ?? 0),
-                    'order_number'            => (string) ($item['order_number'] ?? '-'),
-                    'order_item_id'           => !empty($item['order_item_id']) ? (int) $item['order_item_id'] : null,
+                    'order_id'                => $orderId,
+                    'order_number'            => $orderNumber,
+                    'order_item_id'           => $orderItemId,
                     'product_id'              => $product->id,
                     'product_name'            => $product->name,
                     'product_code'            => $product->code ?? $product->sku ?? null,
-                    'ordered_qty'             => (float) ($item['ordered_qty'] ?? 0),
-                    'previously_returned_qty' => (float) ($item['previously_returned_qty'] ?? 0),
+                    'ordered_qty'             => $orderedQty,
+                    'previously_returned_qty' => $previouslyReturned,
                     'return_qty'              => $returnQty,
                     'unit_price'              => $unitPrice,
                     'subtotal'                => $lineSubtotal,
-                    'condition'               => $item['condition'] ?? 'good',
+                    'condition'               => $condition,
                     'restock'                 => !empty($item['restock']),
                     'item_note'               => !empty($item['item_note']) ? trim($item['item_note']) : null,
                 ];
@@ -114,7 +210,7 @@ class ReturnService
                 throw ValidationException::withMessages(['items' => 'Total return quantity must be greater than zero.']);
             }
 
-            $deduction = max(0, (float) ($data['deduction_amount'] ?? 0));
+            $deduction = min($subtotal, max(0, round((float) ($data['deduction_amount'] ?? 0), 2)));
             $netRefundAmount = max(0, round($subtotal - $deduction, 2));
 
             // Create Master Return Record in 'pending' status
@@ -145,7 +241,7 @@ class ReturnService
 
             // Log event in UserActivity
             ActivityLogger::log(
-                "Created Return Request #{$returnOrder->return_no} ({$returnOrder->channel_badge}, Amount: {$returnOrder->refund_amount}, Status: Pending)",
+                "Created Return Request #{$returnOrder->return_no} (" . ucfirst($returnOrder->channel) . ", Amount: {$returnOrder->refund_amount}, Status: Pending)",
                 'created',
                 $returnOrder,
                 ['attributes' => $returnOrder->toArray()],
@@ -162,15 +258,16 @@ class ReturnService
      */
     public function approveReturn(ReturnOrder $return, ?string $adminNote, int $userId): ReturnOrder
     {
-        if ($return->status !== 'pending') {
-            throw new \Exception("Only pending returns can be approved.");
-        }
-
         return DB::transaction(function () use ($return, $adminNote, $userId) {
+            $return = ReturnOrder::with('items')->lockForUpdate()->findOrFail($return->id);
+            if ($return->status !== 'pending') {
+                throw new \Exception("Only pending returns can be approved.");
+            }
+
             $now = now();
 
             // 1. If Refund Type is 'wallet' and Party is Dealer: Credit Dealer Wallet
-            if ($return->refund_type === 'wallet' && $return->channel === 'dealer' && $return->party_id) {
+            if ($return->refund_type === 'wallet' && $return->channel === 'dealer' && $return->party_id && (float) $return->refund_amount > 0) {
                 $dealer = Dealer::lockForUpdate()->findOrFail($return->party_id);
                 $before = (float) ($dealer->wallet_balance ?? 0.00);
                 $after  = $before + (float) $return->refund_amount;
@@ -205,50 +302,59 @@ class ReturnService
                 ]);
 
                 $return->dealer_wallet_transaction_id = $dwt->id;
+
+                // Auto-settle any open delivered dealer orders in FIFO order
+                app(DealerWalletService::class)->settleDeliveredOrders($dealer->id, $userId);
             }
 
             // 2. Restock eligible products into warehouse stock
             if (!$return->stock_restocked) {
                 $stockService = app(StockService::class);
+                $restockedAny = false;
                 foreach ($return->items as $item) {
                     if ($item->restock && $item->condition === 'good' && $item->return_qty > 0) {
                         $itemNoteSuffix = !empty($item->item_note) ? " ({$item->item_note})" : "";
                         $stockService->recordIn(
                             productId: $item->product_id,
-                            quantity: $item->return_qty,
+                            quantity: (int) $item->return_qty,
                             sourceType: 'return',
                             sourceId: $return->id,
                             reference: $return->return_no,
                             note: "Restock: Return #{$return->return_no}{$itemNoteSuffix}",
                             userId: $userId
                         );
+                        $restockedAny = true;
                     }
                 }
-                $return->stock_restocked = true;
+                $return->stock_restocked = $restockedAny;
             }
 
-                // 2b. For POS orders, reduce outstanding due_amount first before cash refund obligation
-                if ($return->channel === 'pos') {
-                    $itemsByOrder = $return->items->where('order_type', 'pos')->groupBy('order_id');
-                    foreach ($itemsByOrder as $posOrderId => $rItems) {
-                        if (!$posOrderId) {
-                            continue;
+            // 2b. For POS orders, reduce outstanding due_amount first before cash refund obligation
+            if ($return->channel === 'pos' && (float) $return->refund_amount > 0) {
+                $totalReturnSub = (float) $return->subtotal;
+                $itemsByOrder = $return->items->where('order_type', 'pos')->groupBy('order_id');
+                foreach ($itemsByOrder as $posOrderId => $rItems) {
+                    if (!$posOrderId) {
+                        continue;
+                    }
+                    $posOrder = PosOrder::lockForUpdate()->find($posOrderId);
+                    if ($posOrder && (float) $posOrder->due_amount > 0) {
+                        $orderGross = (float) $rItems->sum('subtotal');
+                        $orderNetCredit = $totalReturnSub > 0
+                            ? round((float) $return->refund_amount * ($orderGross / $totalReturnSub), 2)
+                            : $orderGross;
+                        $newDue = max(0, round((float) $posOrder->due_amount - $orderNetCredit, 2));
+                        $posOrder->due_amount = $newDue;
+                        if ($newDue <= 0.001) {
+                            $posOrder->due_amount = 0.00;
+                            $posOrder->payment_status = 'paid';
+                        } else {
+                            $posOrder->payment_status = ((float) $posOrder->paid_amount > 0) ? 'partial' : 'due';
                         }
-                        $posOrder = PosOrder::lockForUpdate()->find($posOrderId);
-                        if ($posOrder && (float) $posOrder->due_amount > 0) {
-                            $orderReturnTotal = (float) $rItems->sum('subtotal');
-                            $newDue = max(0, round((float) $posOrder->due_amount - $orderReturnTotal, 2));
-                            $posOrder->due_amount = $newDue;
-                            if ($newDue <= 0.001) {
-                                $posOrder->due_amount = 0.00;
-                                $posOrder->payment_status = ((float) $posOrder->paid_amount > 0) ? 'paid' : 'due';
-                            } else {
-                                $posOrder->payment_status = ((float) $posOrder->paid_amount > 0) ? 'partial' : 'due';
-                            }
-                            $posOrder->save();
-                        }
+                        $posOrder->save();
                     }
                 }
+            }
 
             // 3. Mark return status as 'approved'
             $return->status = 'approved';
@@ -278,11 +384,12 @@ class ReturnService
      */
     public function rejectReturn(ReturnOrder $return, string $reason, int $userId): ReturnOrder
     {
-        if ($return->status !== 'pending') {
-            throw new \Exception("Only pending returns can be rejected.");
-        }
-
         return DB::transaction(function () use ($return, $reason, $userId) {
+            $return = ReturnOrder::lockForUpdate()->findOrFail($return->id);
+            if ($return->status !== 'pending') {
+                throw new \Exception("Only pending returns can be rejected.");
+            }
+
             $return->status = 'rejected';
             $return->rejected_at = now();
             $return->rejected_by = $userId;
@@ -313,12 +420,12 @@ class ReturnService
             return DealerOrder::where('dealer_id', $partyId)
                 ->where('status', 'delivered')
                 ->orderByDesc('id')
-                ->get(['id', 'order_number', 'order_date', 'grand_total', 'paid', 'due', 'status'])
+                ->get(['id', 'order_number', 'order_date', 'grand_total', 'paid', 'due', 'status', 'created_at'])
                 ->map(function ($o) {
                     return [
                         'id'           => $o->id,
                         'order_number' => $o->order_number,
-                        'order_date'   => $o->order_date ? date('Y-m-d', strtotime($o->order_date)) : $o->created_at->format('Y-m-d'),
+                        'order_date'   => $o->order_date ? date('Y-m-d', strtotime($o->order_date)) : ($o->created_at?->format('Y-m-d') ?? ''),
                         'grand_total'  => (float) $o->grand_total,
                         'paid'         => (float) $o->paid,
                         'status'       => ucfirst($o->status),
@@ -330,12 +437,12 @@ class ReturnService
             return PosOrder::where('customer_id', $partyId)
                 ->where('order_status', 'completed')
                 ->orderByDesc('id')
-                ->get(['id', 'order_number', 'order_date', 'payable_amount', 'paid_amount', 'order_status'])
+                ->get(['id', 'order_number', 'order_date', 'payable_amount', 'paid_amount', 'order_status', 'created_at'])
                 ->map(function ($o) {
                     return [
                         'id'           => $o->id,
                         'order_number' => $o->order_number,
-                        'order_date'   => $o->order_date ? date('Y-m-d', strtotime($o->order_date)) : $o->created_at->format('Y-m-d'),
+                        'order_date'   => $o->order_date ? date('Y-m-d', strtotime($o->order_date)) : ($o->created_at?->format('Y-m-d') ?? ''),
                         'grand_total'  => (float) $o->payable_amount,
                         'paid'         => (float) $o->paid_amount,
                         'status'       => ucfirst($o->order_status ?? 'completed'),
@@ -352,7 +459,7 @@ class ReturnService
                     return [
                         'id'           => $o->id,
                         'order_number' => $o->invoice_no ?? '#' . $o->id,
-                        'order_date'   => $o->created_at->format('Y-m-d'),
+                        'order_date'   => $o->created_at?->format('Y-m-d') ?? '',
                         'grand_total'  => (float) $o->total,
                         'paid'         => (float) $o->total,
                         'status'       => ucfirst($o->status ?? 'delivered'),

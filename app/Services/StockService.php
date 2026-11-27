@@ -36,14 +36,19 @@ class StockService
     public function validateAvailability(array $items): array
     {
         $errors = [];
+        $totalsByProduct = [];
         foreach ($items as $item) {
             $productId = $item['product_id'] ?? $item['id'] ?? null;
-            $qty = (float) ($item['qty'] ?? $item['quantity'] ?? 0);
+            $qty = (int) ($item['qty'] ?? $item['quantity'] ?? 0);
 
             if (!$productId || $qty <= 0) {
                 continue;
             }
 
+            $totalsByProduct[(int) $productId] = ($totalsByProduct[(int) $productId] ?? 0) + $qty;
+        }
+
+        foreach ($totalsByProduct as $productId => $qty) {
             $product = Product::find($productId);
             if (!$product) {
                 $errors[] = "Product ID #{$productId} not found.";
@@ -51,7 +56,7 @@ class StockService
             }
 
             if (!$product->is_manufacturer) {
-                $currentStock = (float) ($product->stock ?? 0);
+                $currentStock = (int) ($product->stock ?? 0);
                 if ($currentStock < $qty) {
                     $errors[] = "Insufficient stock for '{$product->name}'. Available: {$currentStock}, Requested: {$qty}.";
                 }

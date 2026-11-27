@@ -62,21 +62,21 @@ class Manufacture extends Model
 
     public function creator()
     {
-        return $this->belongsTo(User::class, 'created_by');
+        return $this->belongsTo(\App\Models\Admin\Admin::class, 'created_by');
     }
 
     public function updater()
     {
-        return $this->belongsTo(User::class, 'updated_by');
+        return $this->belongsTo(\App\Models\Admin\Admin::class, 'updated_by');
     }
 
     public function completedBy()
     {
-        return $this->belongsTo(User::class, 'completed_by');
+        return $this->belongsTo(\App\Models\Admin\Admin::class, 'completed_by');
     }
 
     public function collectedBy()
     {
-        return $this->belongsTo(User::class, 'collected_by');
+        return $this->belongsTo(\App\Models\Admin\Admin::class, 'collected_by');
     }
 }

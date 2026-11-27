@@ -43,7 +43,6 @@
                                 <select name="status" class="form-control" required>
                                     <option value="pending" {{ $purchase->status === 'pending' ? 'selected' : '' }}>Pending</option>
                                     <option value="confirm" {{ in_array($purchase->status, ['confirm', 'confirmed']) ? 'selected' : '' }}>Confirm</option>
-                                    <option value="received" {{ $purchase->status === 'received' ? 'selected' : '' }}>Received</option>
                                 </select>
                             </div>
                         </div>
@@ -74,7 +73,7 @@
                                         </select>
                                     </td>
                                     <td>
-                                        <input type="number" name="products[{{ $index }}][quantity]" class="form-control quantity" step="0.01" min="1" required value="{{ $item->quantity }}">
+                                        <input type="number" name="products[{{ $index }}][quantity]" class="form-control quantity" step="1" min="1" required value="{{ (int) $item->quantity }}">
                                     </td>
                                     <td>
                                         <input type="number" name="products[{{ $index }}][price]" class="form-control price" step="0.01" min="0" required value="{{ $item->purchase_price }}">
@@ -153,14 +152,16 @@
         }
 
         $(document).on('click', '.addRow', function() {
-            var productsHtml = $('#productBody select:first').html();
+            var $firstSelect = $('#productBody select:first').clone();
+            $firstSelect.find('option').prop('selected', false).removeAttr('selected');
+            var productsHtml = $firstSelect.html();
             var newRow = `<tr>
                 <td>
                     <select name="products[${rowCount}][product_id]" class="form-control select2 product-select" required>
                         ${productsHtml}
                     </select>
                 </td>
-                <td><input type="number" name="products[${rowCount}][quantity]" class="form-control quantity" step="0.01" min="1" required></td>
+                <td><input type="number" name="products[${rowCount}][quantity]" class="form-control quantity" step="1" min="1" required></td>
                 <td><input type="number" name="products[${rowCount}][price]" class="form-control price" step="0.01" min="0" required></td>
                 <td><input type="text" class="form-control total" readonly value="0.00"></td>
                 <td><button type="button" class="btn btn-danger btn-sm removeRow"><i data-feather="minus"></i></button></td>

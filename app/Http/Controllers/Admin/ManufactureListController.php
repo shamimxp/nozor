@@ -77,13 +77,13 @@ class ManufactureListController extends Controller
             })
             ->addColumn('dealer_name', function ($row) {
                 $m = $row->manufacture;
-                $name = $m->dealer_name ?? ($m->dealer->name ?? 'N/A');
-                $phone = $m->dealer_phone ?? ($m->dealer->phone ?? '');
+                $name = $m?->dealer_name ?? ($m?->dealer?->name ?? 'N/A');
+                $phone = $m?->dealer_phone ?? ($m?->dealer?->phone ?? '');
                 return '<div><strong>' . e($name) . '</strong></div>' . ($phone ? '<small class="text-bold text-muted">' . e($phone) . '</small>' : '');
             })
             ->addColumn('manufacture_qty', function ($row) {
-                $orderQty = (int) ($row->qty ?? ($row->manufacture->manufacture_qty ?? 0));
-                $receivedQty = (int) ($row->received_qty ?? ($row->manufacture->received_qty ?? 0));
+                $orderQty = (int) ($row->qty ?? ($row->manufacture?->manufacture_qty ?? 0));
+                $receivedQty = (int) ($row->received_qty ?? ($row->manufacture?->received_qty ?? 0));
                 $pendingQty = max(0, $orderQty - $receivedQty);
 
                 $html = '<div class="text-center" style="min-width: 95px;">';
@@ -119,13 +119,13 @@ class ManufactureListController extends Controller
                 if (!$m) return 'N/A';
                 $checked = ($m->status == 1 || $m->is_confirm == 1 || $m->status == 2) ? 'checked' : '';
                 $disabled = $m->status == 2 ? 'disabled' : '';
-                return '<div class="custom-control custom-switch custom-switch-success">
+                return perm_html('manufacture.edit', '<div class="custom-control custom-switch custom-switch-success">
                             <input type="checkbox" class="custom-control-input change-status" id="status_'.$row->id.'" data-id="'.$m->id.'" data-field="is_confirm" '.$checked.' '.$disabled.'>
                             <label class="custom-control-label" for="status_'.$row->id.'">
                                 <span class="switch-icon-left"><i data-feather="check"></i></span>
                                 <span class="switch-icon-right"><i data-feather="x"></i></span>
                             </label>
-                        </div>';
+                        </div>');
             })
             ->addColumn('is_complete', function ($row) {
                 $m = $row->manufacture;
@@ -135,13 +135,13 @@ class ManufactureListController extends Controller
                 if ($m->collected_by) {
                     $disabled = 'disabled';
                 }
-                return '<div class="custom-control custom-switch custom-switch-primary">
+                return perm_html('manufacture.edit', '<div class="custom-control custom-switch custom-switch-primary">
                             <input type="checkbox" class="custom-control-input change-status" id="complete_'.$row->id.'" data-id="'.$m->id.'" data-field="is_complete" '.$checked.' '.$disabled.'>
                             <label class="custom-control-label" for="complete_'.$row->id.'">
                                 <span class="switch-icon-left"><i data-feather="check"></i></span>
                                 <span class="switch-icon-right"><i data-feather="x"></i></span>
                             </label>
-                        </div>';
+                        </div>');
             })
             ->addColumn('created_at', function ($row) {
                 return $row->created_at ? $row->created_at->format('d M Y h:i A') : 'N/A';
@@ -150,12 +150,12 @@ class ManufactureListController extends Controller
                 return $row->updated_at ? $row->updated_at->format('d M Y h:i A') : 'N/A';
             })
             ->addColumn('creaded_by', function ($row) {
-                return $row->manufacture->creator->name ?? 'N/A';
+                return $row->manufacture?->creator?->name ?? 'N/A';
             })
             ->addColumn('collected_by', function ($row) {
                 $m = $row->manufacture;
-                $orderQty = (int) ($row->qty ?? ($m->manufacture_qty ?? 0));
-                $receivedQty = (int) ($row->received_qty ?? ($m->received_qty ?? 0));
+                $orderQty = (int) ($row->qty ?? ($m?->manufacture_qty ?? 0));
+                $receivedQty = (int) ($row->received_qty ?? ($m?->received_qty ?? 0));
 
                 if ($receivedQty <= 0) {
                     return '<span class="badge badge-light-warning" title="No quantity received yet"><i data-feather="clock" style="width:11px;height:11px;" class="mr-25"></i> Receive Pending</span>';
@@ -171,9 +171,11 @@ class ManufactureListController extends Controller
                 return $m ? view('admin.manufacture.action_button', ['manufacture' => $m])->render() : '';
             })
             ->filterColumn('invoice_no', function ($query, $keyword) {
-                $query->whereHas('manufacture', function ($q) use ($keyword) {
-                    $q->where('invoice_no', 'like', "%{$keyword}%");
-                })->orWhere('reff_invoice', 'like', "%{$keyword}%");
+                $query->where(function ($sub) use ($keyword) {
+                    $sub->whereHas('manufacture', function ($q) use ($keyword) {
+                        $q->where('invoice_no', 'like', "%{$keyword}%");
+                    })->orWhere('reff_invoice', 'like', "%{$keyword}%");
+                });
             })
             ->filterColumn('product_name', function ($query, $keyword) {
                 $query->whereHas('product', function ($q) use ($keyword) {

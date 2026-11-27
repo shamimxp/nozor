@@ -679,9 +679,14 @@ $(document).ready(function() {
             let checkedAttr = isReturnable ? 'checked' : '';
             let unselectedClass = isReturnable ? '' : 'row-unselected';
 
+            const escHtml = (v) => $('<div>').text(v ?? '').html();
+            const safeName = escHtml(p.product_name);
+            const safeCode = escHtml(p.product_code);
+            const safeOrderNo = escHtml(p.order_number);
+
             // Clean code label without displaying 'null'
             let codeHtml = (p.product_code && p.product_code !== 'null' && p.product_code !== '-') 
-                ? `<small class="text-muted font-small-1 d-block mt-25">Code: ${p.product_code}</small>` 
+                ? `<small class="text-muted font-small-1 d-block mt-25">Code: ${safeCode}</small>` 
                 : '';
 
             let rowHtml = `
@@ -691,7 +696,7 @@ $(document).ready(function() {
                         <input type="checkbox" class="form-check-input item-select-check m-0" name="items[${i}][selected]" value="1" style="width: 17px; height: 17px; cursor: pointer;" ${checkedAttr} ${disabledAttr}>
                     </div>
                     <input type="hidden" name="items[${i}][order_id]" value="${p.order_id}" ${disabledAttr}>
-                    <input type="hidden" name="items[${i}][order_number]" value="${p.order_number}" ${disabledAttr}>
+                    <input type="hidden" name="items[${i}][order_number]" value="${safeOrderNo}" ${disabledAttr}>
                     <input type="hidden" name="items[${i}][order_item_id]" value="${p.order_item_id}" ${disabledAttr}>
                     <input type="hidden" name="items[${i}][product_id]" value="${p.product_id}" ${disabledAttr}>
                     <input type="hidden" name="items[${i}][ordered_qty]" value="${p.ordered_qty}" ${disabledAttr}>
@@ -699,15 +704,15 @@ $(document).ready(function() {
                 </td>
                 <td class="align-middle">
                     <div class="d-flex align-items-center">
-                        <img src="${p.product_image}" alt="${p.product_name}" class="rounded shadow-sm me-1" style="width: 44px; height: 44px; object-fit: cover; border: 1px solid #e2e8f0; margin-right: 12px; flex-shrink: 0; background-color: #ffffff;" onerror="this.src='{{ asset('images/no-image.png') }}';">
+                        <img src="${p.product_image}" alt="${safeName}" class="rounded shadow-sm me-1" style="width: 44px; height: 44px; object-fit: cover; border: 1px solid #e2e8f0; margin-right: 12px; flex-shrink: 0; background-color: #ffffff;" onerror="this.src='{{ asset('images/no-image.png') }}';">
                         <div>
-                            <span class="font-weight-bolder text-dark d-block font-small-3" style="font-size: 13.5px; line-height: 1.3;">${p.product_name}</span>
+                            <span class="font-weight-bolder text-dark d-block font-small-3" style="font-size: 13.5px; line-height: 1.3;">${safeName}</span>
                             ${codeHtml}
                         </div>
                     </div>
                 </td>
                 <td class="text-center align-middle">
-                    <span class="badge badge-light-primary font-small-1 font-weight-bold">${p.order_number}</span>
+                    <span class="badge badge-light-primary font-small-1 font-weight-bold">${safeOrderNo}</span>
                 </td>
                 <td class="text-center align-middle font-weight-bold text-dark font-small-3">${p.ordered_qty}</td>
                 <td class="text-center align-middle text-muted font-small-3">${p.previously_returned_qty}</td>

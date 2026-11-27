@@ -133,7 +133,8 @@ class WorkerBalanceController extends Controller
 
             $totalBalance = (float) $invoices->sum('due_amount');
 
-            if ($request->amount > ($totalBalance + 0.01)) {
+            if (round((float) $request->amount, 2) > round($totalBalance, 2)) {
+                DB::rollBack();
                 return response()->json([
                     'success' => false,
                     'message' => 'Payment amount (৳' . number_format($request->amount, 2) . ') cannot exceed worker total balance (৳' . number_format($totalBalance, 2) . ').'
@@ -324,12 +325,12 @@ class WorkerBalanceController extends Controller
         try {
             DB::beginTransaction();
 
-            $payout = WorkerPayout::with('items.invoice')->findOrFail($id);
+            $payout = WorkerPayout::with('items')->lockForUpdate()->findOrFail($id);
             $revertedAmount = (float) $payout->amount;
 
             // Revert each invoice that received a portion of this payout
             foreach ($payout->items as $item) {
-                $invoice = $item->invoice;
+                $invoice = WorkerPayment::lockForUpdate()->find($item->worker_payment_id);
                 if ($invoice) {
                     $invoice->paid_amount = max(0, (float)$invoice->paid_amount - (float)$item->amount);
                     $invoice->due_amount  = min((float)$invoice->total_amount, (float)$invoice->due_amount + (float)$item->amount);
@@ -364,6 +365,45 @@ class WorkerBalanceController extends Controller
                 'success' => false,
                 'message' => 'Error deleting payment record: ' . $e->getMessage()
             ], 500);
+        }
+    }
+
+    /**
+     * Override restoreTrash so restoring a reverted WorkerPayout re-applies its invoice deductions atomically.
+     */
+    public function restoreTrash($id, \App\Services\Deletion\RestoreService $restoreService)
+    {
+        try {
+            $result = DB::transaction(function () use ($id, $restoreService) {
+                $payout = WorkerPayout::onlyTrashed()->lockForUpdate()->findOrFail($id);
+                $items = WorkerPayoutItem::withTrashed()->where('worker_payout_id', $payout->id)->get();
+
+                foreach ($items as $item) {
+                    $invoice = WorkerPayment::lockForUpdate()->find($item->worker_payment_id);
+                    if (!$invoice || round((float) $invoice->due_amount, 2) < round((float) $item->amount, 2)) {
+                        throw new \RuntimeException('Cannot restore payout because one or more linked worker invoices no longer have sufficient due balance.');
+                    }
+                    $invoice->paid_amount = (float) $invoice->paid_amount + (float) $item->amount;
+                    $invoice->due_amount  = max(0, (float) $invoice->due_amount - (float) $item->amount);
+                    if ($invoice->due_amount <= 0.001) {
+                        $invoice->due_amount = 0;
+                        $invoice->status = 'paid';
+                    } else {
+                        $invoice->status = 'partially_paid';
+                    }
+                    $invoice->save();
+                }
+
+                $res = $restoreService->restore($this->trashModuleKey(), $payout->id);
+                if (!($res['success'] ?? false)) {
+                    throw new \RuntimeException($res['message'] ?? 'Restore failed.');
+                }
+                return $res;
+            });
+
+            return response()->json($result);
+        } catch (\Throwable $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
         }
     }
 }

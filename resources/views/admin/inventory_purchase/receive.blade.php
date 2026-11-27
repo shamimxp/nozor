@@ -11,8 +11,8 @@
                 <form id="receiveForm">
                     @csrf
                     <div class="row mb-2">
-                        <div class="col-md-4"><strong>Vendor:</strong> {{ $purchase->vendor->name }}</div>
-                        <div class="col-md-4"><strong>Date:</strong> {{ $purchase->purchase_date->format('d M, Y') }}</div>
+                        <div class="col-md-4"><strong>Vendor:</strong> {{ $purchase->vendor?->name ?? '-' }}</div>
+                        <div class="col-md-4"><strong>Date:</strong> {{ $purchase->purchase_date ? $purchase->purchase_date->format('d M, Y') : '-' }}</div>
                     </div>
 
                     <div class="table-responsive">
@@ -27,12 +27,12 @@
                             <tbody>
                                 @foreach($purchase->items as $item)
                                 <tr>
-                                    <td>{{ $item->product->name }}</td>
-                                    <td>{{ $item->quantity }}</td>
+                                    <td>{{ $item->product?->name ?? '-' }}</td>
+                                    <td>{{ (int) $item->quantity }}</td>
                                     <td>
                                         <input type="number" name="items[{{ $item->id }}][receive_qty]" 
-                                               class="form-control" step="0.01" max="{{ $item->quantity }}" 
-                                               value="{{ $item->quantity }}" required>
+                                               class="form-control" step="1" min="0" max="{{ (int) $item->quantity }}" 
+                                               value="{{ (int) $item->quantity }}" required>
                                     </td>
                                 </tr>
                                 @endforeach
@@ -96,7 +96,7 @@
                     },
                     error: function(xhr) {
                         $('#receiveBtn').text('Confirm Reception').attr('disabled', false);
-                        toastr.error(xhr.responseJSON.error || 'Something went wrong!');
+                        toastr.error((xhr.responseJSON && (xhr.responseJSON.error || xhr.responseJSON.message)) || 'Something went wrong!');
                     }
                 });
             });

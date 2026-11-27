@@ -294,11 +294,11 @@
                         url: "{{ url('admin/worker-invoices') }}/" + id,
                         type: 'DELETE',
                         success: function(response) {
-                            toastr.success(response.success);
+                            toastr.success(response.message || 'Deleted successfully.');
                             table.draw();
                         },
                         error: function(xhr) {
-                            toastr.error(xhr.responseJSON.error || 'Something went wrong.');
+                            toastr.error(xhr.responseJSON?.message || xhr.responseJSON?.error || 'Something went wrong.');
                         }
                     });
                 }

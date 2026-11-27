@@ -124,6 +124,12 @@ class ManufactureOrderController extends Controller
             'worker',
         ])->where('worker_id', $worker->id)->findOrFail($id);
 
-        return view('admin.manufacture.print', compact('manufacture'));
+        if ($manufacture->status < 1) {
+            return "<script>alert('This order must be confirmed before printing.'); window.close();</script>";
+        }
+
+        $setting = \App\Models\WebSetting::first();
+
+        return view('admin.manufacture.print', compact('manufacture', 'setting'));
     }
 }

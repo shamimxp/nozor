@@ -219,12 +219,12 @@
             columns: [
                 {data: 'DT_RowIndex', name: 'DT_RowIndex', orderable: false, searchable: false},
                 {data: 'purchase_number', name: 'purchase_number'},
-                {data: 'vendor_name', name: 'vendor_name'},
+                {data: 'vendor_name', name: 'vendor.name', orderable: false},
                 {data: 'purchase_date', name: 'purchase_date'},
                 {data: 'total_amount', name: 'total_amount'},
                 {data: 'paid_amount', name: 'paid_amount'},
                 {data: 'due_amount', name: 'due_amount'},
-                {data: 'status_badge', name: 'status_badge'},
+                {data: 'status_badge', name: 'status'},
                 {data: 'action', name: 'action', orderable: false, searchable: false},
             ],
             drawCallback: function() {

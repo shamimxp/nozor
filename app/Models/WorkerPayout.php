@@ -39,7 +39,7 @@ class WorkerPayout extends Model
 
     public function creator()
     {
-        return $this->belongsTo(User::class, 'created_by');
+        return $this->belongsTo(\App\Models\Admin\Admin::class, 'created_by');
     }
 
     public function items()
@@ -53,8 +53,10 @@ class WorkerPayout extends Model
     public static function generatePaymentNumber()
     {
         $prefix = 'WP-' . date('Ymd') . '-';
-        $last = self::where('payment_number', 'LIKE', $prefix . '%')
+        $last = self::withTrashed()
+            ->where('payment_number', 'LIKE', $prefix . '%')
             ->orderBy('id', 'desc')
+            ->lockForUpdate()
             ->first();
 
         if ($last) {

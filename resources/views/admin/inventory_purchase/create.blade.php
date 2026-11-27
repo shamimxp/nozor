@@ -60,7 +60,7 @@
                                         </select>
                                     </td>
                                     <td>
-                                        <input type="number" name="products[0][quantity]" class="form-control quantity" step="0.01" min="1" required>
+                                        <input type="number" name="products[0][quantity]" class="form-control quantity" step="1" min="1" required>
                                     </td>
                                     <td>
                                         <input type="number" name="products[0][price]" class="form-control price" step="0.01" min="0" required>
@@ -134,7 +134,7 @@
                         ${productsHtml}
                     </select>
                 </td>
-                <td><input type="number" name="products[${rowCount}][quantity]" class="form-control quantity" step="0.01" min="1" required></td>
+                <td><input type="number" name="products[${rowCount}][quantity]" class="form-control quantity" step="1" min="1" required></td>
                 <td><input type="number" name="products[${rowCount}][price]" class="form-control price" step="0.01" min="0" required></td>
                 <td><input type="text" class="form-control total" readonly value="0.00"></td>
                 <td><button type="button" class="btn btn-danger btn-sm removeRow"><i data-feather="minus"></i></button></td>

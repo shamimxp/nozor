@@ -26,8 +26,10 @@ class ReturnController extends Controller
     public function __construct(ReturnService $returnService)
     {
         $this->authorizeAdminModule('return_order', [
-            'return_order.list' => ['exportListPdf'],
-            'return_order.show' => ['exportPdf'],
+            'return_order.list'   => ['exportListPdf'],
+            'return_order.show'   => ['exportPdf'],
+            'return_order.create' => ['getInvoices', 'getInvoiceProducts'],
+            'return_order.edit'   => ['approve', 'reject'],
         ]);
         $this->returnService = $returnService;
     }
@@ -126,7 +128,7 @@ class ReturnController extends Controller
                     $btn .= '<a href="' . $pdfUrl . '" class="btn btn-sm btn-outline-danger d-inline-flex align-items-center" style="height: 30px; padding: 4px 10px; font-weight: 600; font-size: 12px; border-radius: 6px;" title="Download PDF">
                                 <i data-feather="download" style="width: 12px; height: 12px; margin-right: 4px;"></i> PDF
                              </a>';
-                    if ($row->status === 'pending') {
+                    if ($row->status === 'pending' && auth('admin')->user()?->can('return_order.edit')) {
                         $btn .= '<button type="button" class="btn btn-sm btn-success btn-quick-approve d-inline-flex align-items-center" data-id="' . $row->id . '" data-no="' . e($row->return_no) . '" data-amount="' . number_format($row->refund_amount, 2) . '" data-type="' . $row->refund_type . '" style="height: 30px; padding: 4px 8px; font-weight: 600; font-size: 12px; border-radius: 6px; background-color: #28c76f; border-color: #28c76f;" title="Approve Return">
                                     <i data-feather="check" style="width: 12px; height: 12px;"></i>
                                  </button>';
@@ -189,15 +191,19 @@ class ReturnController extends Controller
         $request->merge(['items' => $selectedItems]);
 
         $request->validate([
-            'channel'          => 'required|in:dealer,pos,web',
-            'party_id'         => 'required|integer',
-            'return_date'      => 'required|date',
-            'refund_type'      => 'required|in:cash,wallet',
-            'deduction_amount' => 'nullable|numeric|min:0',
-            'return_note'      => 'nullable|string|max:1000',
-            'items'            => 'required|array|min:1',
-            'items.*.product_id' => 'required|integer',
-            'items.*.return_qty' => 'required|numeric|min:0.01',
+            'channel'             => 'required|in:dealer,pos,web',
+            'party_id'            => 'required|integer',
+            'return_date'         => 'required|date',
+            'refund_type'         => 'required|in:cash,wallet',
+            'deduction_amount'    => 'nullable|numeric|min:0',
+            'return_note'         => 'nullable|string|max:1000',
+            'items'               => 'required|array|min:1',
+            'items.*.order_id'    => 'required|integer',
+            'items.*.order_item_id' => 'nullable|integer',
+            'items.*.product_id'  => 'required|integer',
+            'items.*.return_qty'  => 'required|integer|min:1',
+            'items.*.unit_price'  => 'nullable|numeric|min:0',
+            'items.*.condition'   => 'nullable|in:good,damaged,expired',
         ]);
 
         try {
@@ -232,6 +238,10 @@ class ReturnController extends Controller
      */
     public function approve(Request $request, $id)
     {
+        $request->validate([
+            'admin_review_note' => 'nullable|string|max:1000',
+        ]);
+
         $return = ReturnOrder::findOrFail($id);
 
         try {

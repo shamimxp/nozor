@@ -43,7 +43,7 @@ class WorkerPayment extends Model
 
     public function creator()
     {
-        return $this->belongsTo(User::class, 'created_by'); // Admin user typically
+        return $this->belongsTo(\App\Models\Admin\Admin::class, 'created_by');
     }
 
     public function payoutItems()

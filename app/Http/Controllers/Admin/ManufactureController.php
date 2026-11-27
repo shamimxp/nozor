@@ -31,7 +31,11 @@ class ManufactureController extends Controller
 
     public function __construct()
     {
-        $this->authorizeAdminModule('manufacture');
+        $this->authorizeAdminModule('manufacture', [
+            'manufacture.list' => ['export'],
+            'manufacture.show' => ['print'],
+            'manufacture.edit' => ['changeStatus', 'receiveUI', 'receiveProcess'],
+        ]);
     }
 
     /**
@@ -40,7 +44,7 @@ class ManufactureController extends Controller
     public function index(Request $request)
     {
         if ($request->ajax()) {
-            $query = ManufactureOrderItem::with([
+            $query = ManufactureOrderItem::whereHas('manufacture')->with([
                 'manufacture.dealer',
                 'manufacture.worker',
                 'manufacture.creator',
@@ -138,13 +142,13 @@ class ManufactureController extends Controller
                 })
                 ->addColumn('dealer_name', function ($row) {
                     $m = $row->manufacture;
-                    $name = $m->dealer_name ?? ($m->dealer->name ?? 'N/A');
-                    $phone = $m->dealer_phone ?? ($m->dealer->phone ?? '');
+                    $name = $m?->dealer_name ?? ($m?->dealer?->name ?? 'N/A');
+                    $phone = $m?->dealer_phone ?? ($m?->dealer?->phone ?? '');
                     return '<div><strong>' . e($name) . '</strong></div>' . ($phone ? '<small class="text-bold text-muted">' . e($phone) . '</small>' : '');
                 })
                 ->addColumn('manufacture_qty', function ($row) {
-                    $orderQty = (int) ($row->qty ?? ($row->manufacture->manufacture_qty ?? 0));
-                    $receivedQty = (int) ($row->received_qty ?? ($row->manufacture->received_qty ?? 0));
+                    $orderQty = (int) ($row->qty ?? ($row->manufacture?->manufacture_qty ?? 0));
+                    $receivedQty = (int) ($row->received_qty ?? ($row->manufacture?->received_qty ?? 0));
                     $pendingQty = max(0, $orderQty - $receivedQty);
 
                     $html = '<div class="text-center" style="min-width: 95px;">';
@@ -196,13 +200,13 @@ class ManufactureController extends Controller
                     if ($m->collected_by) {
                         $disabled = 'disabled';
                     }
-                    return '<div class="custom-control custom-switch custom-switch-primary">
+                    return perm_html('manufacture.edit', '<div class="custom-control custom-switch custom-switch-primary">
                                 <input type="checkbox" class="custom-control-input change-status" id="complete_'.$row->id.'" data-id="'.$m->id.'" data-field="is_complete" '.$checked.' '.$disabled.'>
                                 <label class="custom-control-label" for="complete_'.$row->id.'">
                                     <span class="switch-icon-left"><i data-feather="check"></i></span>
                                     <span class="switch-icon-right"><i data-feather="x"></i></span>
                                 </label>
-                            </div>';
+                            </div>');
                 })
                 ->addColumn('created_at', function ($row) {
                     return $row->created_at ? $row->created_at->format('d M Y h:i A') : 'N/A';
@@ -211,12 +215,12 @@ class ManufactureController extends Controller
                     return $row->updated_at ? $row->updated_at->format('d M Y h:i A') : 'N/A';
                 })
                 ->addColumn('creaded_by', function ($row) {
-                    return $row->manufacture->creator->name ?? 'N/A';
+                    return $row->manufacture?->creator?->name ?? 'N/A';
                 })
                 ->addColumn('collected_by', function ($row) {
                     $m = $row->manufacture;
-                    $orderQty = (int) ($row->qty ?? ($m->manufacture_qty ?? 0));
-                    $receivedQty = (int) ($row->received_qty ?? ($m->received_qty ?? 0));
+                    $orderQty = (int) ($row->qty ?? ($m?->manufacture_qty ?? 0));
+                    $receivedQty = (int) ($row->received_qty ?? ($m?->received_qty ?? 0));
 
                     if ($receivedQty <= 0) {
                         return '<span class="badge badge-light-warning" title="No quantity received yet"><i data-feather="clock" style="width:11px;height:11px;" class="mr-25"></i> Receive Pending</span>';
@@ -232,9 +236,11 @@ class ManufactureController extends Controller
                     return $m ? view('admin.manufacture.action_button', ['manufacture' => $m])->render() : '';
                 })
                 ->filterColumn('invoice_no', function ($query, $keyword) {
-                    $query->whereHas('manufacture', function ($q) use ($keyword) {
-                        $q->where('invoice_no', 'like', "%{$keyword}%");
-                    })->orWhere('reff_invoice', 'like', "%{$keyword}%");
+                    $query->where(function ($sub) use ($keyword) {
+                        $sub->whereHas('manufacture', function ($q) use ($keyword) {
+                            $q->where('invoice_no', 'like', "%{$keyword}%");
+                        })->orWhere('reff_invoice', 'like', "%{$keyword}%");
+                    });
                 })
                 ->filterColumn('product_name', function ($query, $keyword) {
                     $query->whereHas('product', function ($q) use ($keyword) {
@@ -602,6 +608,14 @@ class ManufactureController extends Controller
 
     public function destroy(string $id, SoftDeleteService $softDeleteService)
     {
+        $manufacture = Manufacture::findOrFail($id);
+        if ($manufacture->is_confirm || ($manufacture->received_qty ?? 0) > 0 || $manufacture->status >= 1) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Confirmed or received manufacture orders cannot be deleted.',
+            ], 403);
+        }
+
         return $this->softDeleteRecord($id, $softDeleteService);
     }
 
@@ -614,13 +628,18 @@ class ManufactureController extends Controller
     {
         $request->validate([
             'id' => 'required|exists:manufactures,id',
-            'field' => 'required|in:is_confirm,is_complete,collected_by',
+            'field' => 'required|in:is_confirm,is_complete',
             'value' => 'nullable'
         ]);
 
         $manufacture = Manufacture::findOrFail($request->id);
 
         if ($request->field === 'is_confirm') {
+            if ($request->value == 0 && ($manufacture->status == 2 || ($manufacture->received_qty ?? 0) > 0)) {
+                return response()->json([
+                    'error' => 'Cannot unconfirm an order that has already been received or completed.',
+                ], 422);
+            }
             $manufacture->is_confirm = $request->value;
             if ($request->value == 1 && $manufacture->status == 0) {
                 $manufacture->status = 1;
@@ -645,8 +664,6 @@ class ManufactureController extends Controller
                 $manufacture->status = $manufacture->is_confirm ? 1 : 0;
                 $manufacture->completed_by = null;
             }
-        } elseif ($request->field === 'collected_by') {
-            $manufacture->collected_by = $request->value;
         }
 
         $manufacture->save();
@@ -693,11 +710,13 @@ class ManufactureController extends Controller
             foreach ($request->manufacture_ids as $mId) {
                 $m = Manufacture::find($mId);
                 if ($m) {
-                    $pending = max(1, $m->manufacture_qty - ($m->received_qty ?? 0));
-                    $ordersInput[] = [
-                        'id' => $mId,
-                        'receive_qty' => $pending
-                    ];
+                    $pending = (int) ($m->manufacture_qty - ($m->received_qty ?? 0));
+                    if ($pending > 0) {
+                        $ordersInput[] = [
+                            'id' => $mId,
+                            'receive_qty' => $pending
+                        ];
+                    }
                 }
             }
         }
@@ -725,21 +744,59 @@ class ManufactureController extends Controller
                     continue;
                 }
 
-                $pendingQty = max(0, $order->manufacture_qty - ($order->received_qty ?? 0));
+                if (!$order->is_confirm && $order->status < 1) {
+                    DB::rollBack();
+                    return response()->json([
+                        'error' => "Order {$order->invoice_no} must be confirmed before receiving."
+                    ], 422);
+                }
+
+                $pendingQty = max(0, (int) $order->manufacture_qty - (int) ($order->received_qty ?? 0));
                 if ($receiveQty > $pendingQty) {
+                    DB::rollBack();
                     return response()->json([
                         'error' => "Receive quantity ({$receiveQty}) exceeds pending quantity ({$pendingQty}) for order {$order->invoice_no}."
                     ], 422);
                 }
 
                 // Increment received quantities
-                $newReceivedQty = ($order->received_qty ?? 0) + $receiveQty;
+                $newReceivedQty = (int) ($order->received_qty ?? 0) + $receiveQty;
                 $order->received_qty = $newReceivedQty;
+                $order->is_confirm = 1;
 
-                // Also update the item(s)
+                // Allocate received qty sequentially across items up to each item's remaining qty
+                $stockService = app(\App\Services\StockService::class);
+                $remainingToAllocate = $receiveQty;
+                $paymentAmount = 0.0;
+                $receivedProductsCount = 0;
+
                 foreach ($order->items as $orderItem) {
-                    $orderItem->received_qty = ($orderItem->received_qty ?? 0) + $receiveQty;
+                    if ($remainingToAllocate <= 0) {
+                        break;
+                    }
+                    $itemRemaining = max(0, (int) $orderItem->qty - (int) ($orderItem->received_qty ?? 0));
+                    $alloc = $itemRemaining > 0 ? min($remainingToAllocate, $itemRemaining) : $remainingToAllocate;
+                    if ($alloc <= 0) {
+                        continue;
+                    }
+
+                    $orderItem->received_qty = (int) ($orderItem->received_qty ?? 0) + $alloc;
                     $orderItem->save();
+                    $remainingToAllocate -= $alloc;
+
+                    $paymentAmount += $alloc * (float) $orderItem->unit_price;
+
+                    if ($orderItem->product_id) {
+                        $stockService->recordIn(
+                            $orderItem->product_id,
+                            $alloc,
+                            'manufacture_receive',
+                            $order->id,
+                            $order->invoice_no,
+                            "Manufactured goods received from production ({$orderItem->part_type}) - Ref Invoice: {$order->invoice_no}"
+                        );
+                        $receivedProductsCount++;
+                    }
                 }
 
                 // Check if all pending products received
@@ -754,28 +811,9 @@ class ManufactureController extends Controller
                 }
                 $order->save();
 
-                // Determine unit price for worker payment
-                $firstItem = $order->items->first();
-                $unitPrice = $firstItem ? (float) $firstItem->unit_price : (float) ($order->body_part_price > 0 ? $order->body_part_price : $order->finishing_part_price);
-                $paymentAmount = $receiveQty * $unitPrice;
-
-                // Increment Product Stock and log in ledger for manufactured goods
-                $stockService = app(\App\Services\StockService::class);
-                $receivedProductsCount = 0;
-                foreach ($order->items as $orderItem) {
-                    if ($orderItem->product_id) {
-                        $stockService->recordIn(
-                            $orderItem->product_id,
-                            $receiveQty,
-                            'manufacture_receive',
-                            $order->id,
-                            $order->invoice_no,
-                            "Manufactured goods received from production ({$orderItem->part_type}) - Ref Invoice: {$order->invoice_no}"
-                        );
-                        $receivedProductsCount++;
-                    }
-                }
                 if ($receivedProductsCount === 0 && $order->product_id) {
+                    $fallbackUnitPrice = (float) ($order->body_part_price > 0 ? $order->body_part_price : $order->finishing_part_price);
+                    $paymentAmount = $receiveQty * $fallbackUnitPrice;
                     $stockService->recordIn(
                         $order->product_id,
                         $receiveQty,
@@ -785,6 +823,9 @@ class ManufactureController extends Controller
                         "Manufactured goods received from production - Ref Invoice: {$order->invoice_no}"
                     );
                 }
+
+                $firstItem = $order->items->first();
+                $unitPrice = $receiveQty > 0 ? round($paymentAmount / $receiveQty, 2) : (float) ($firstItem?->unit_price ?? 0);
 
                 // Task 4: Create Worker Payment record based on the received quantity!
                 if ($order->worker_id && $paymentAmount > 0) {

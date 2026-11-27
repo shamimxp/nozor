@@ -59,12 +59,14 @@
 
             <div class="mt-1 mt-md-0 d-flex align-items-center" style="gap: 8px;">
                 @if($return->status === 'pending')
-                    <button type="button" class="btn btn-sm btn-success d-inline-flex align-items-center" data-bs-toggle="modal" data-bs-target="#approveReturnModal" data-toggle="modal" data-target="#approveReturnModal" style="height: 36px; border-radius: 6px; font-weight: 600; padding: 0 14px;">
-                        <i data-feather="check-circle" style="width: 14px; height: 14px; margin-right: 4px;"></i> Approve Return
-                    </button>
-                    <button type="button" class="btn btn-sm btn-outline-danger d-inline-flex align-items-center" data-bs-toggle="modal" data-bs-target="#rejectReturnModal" data-toggle="modal" data-target="#rejectReturnModal" style="height: 36px; border-radius: 6px; font-weight: 600; padding: 0 14px;">
-                        <i data-feather="x-circle" style="width: 14px; height: 14px; margin-right: 4px;"></i> Reject
-                    </button>
+                    @can('return_order.edit')
+                        <button type="button" class="btn btn-sm btn-success d-inline-flex align-items-center" data-bs-toggle="modal" data-bs-target="#approveReturnModal" data-toggle="modal" data-target="#approveReturnModal" style="height: 36px; border-radius: 6px; font-weight: 600; padding: 0 14px;">
+                            <i data-feather="check-circle" style="width: 14px; height: 14px; margin-right: 4px;"></i> Approve Return
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-danger d-inline-flex align-items-center" data-bs-toggle="modal" data-bs-target="#rejectReturnModal" data-toggle="modal" data-target="#rejectReturnModal" style="height: 36px; border-radius: 6px; font-weight: 600; padding: 0 14px;">
+                            <i data-feather="x-circle" style="width: 14px; height: 14px; margin-right: 4px;"></i> Reject
+                        </button>
+                    @endcan
                 @endif
 
                 <a href="{{ route('admin.returns.export-pdf', $return->id) }}" class="btn btn-sm d-inline-flex align-items-center" style="height: 36px; border-radius: 6px; font-weight: 600; padding: 0 14px; background-color: #b91c1c; color: #ffffff;">
@@ -157,6 +159,10 @@
                             <span>
                                 @if($return->stock_restocked)
                                     <span class="badge badge-light-success font-small-1"><i data-feather="check" style="width: 10px; height: 10px;"></i> Yes (Restocked)</span>
+                                @elseif($return->status === 'approved')
+                                    <span class="badge badge-light-secondary font-small-1">No (Not Restocked)</span>
+                                @elseif($return->status === 'rejected')
+                                    <span class="badge badge-light-danger font-small-1">Rejected</span>
                                 @else
                                     <span class="badge badge-light-secondary font-small-1">Pending Approval</span>
                                 @endif

@@ -125,8 +125,9 @@ class DealerWalletService
     public function acceptDealerCollection(Collection $collection, ?int $adminId = null): array
     {
         return DB::transaction(function () use ($collection, $adminId) {
-            if ($collection->status === 'accepted') {
-                throw new InvalidArgumentException("Collection #{$collection->collection_no} is already accepted.");
+            $collection = Collection::lockForUpdate()->findOrFail($collection->id);
+            if ($collection->status !== 'pending') {
+                throw new InvalidArgumentException("Collection #{$collection->collection_no} is already {$collection->status} and cannot be accepted.");
             }
 
             $dealer = Dealer::lockForUpdate()->findOrFail($collection->party_id);

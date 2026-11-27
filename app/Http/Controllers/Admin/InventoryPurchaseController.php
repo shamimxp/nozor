@@ -22,7 +22,11 @@ class InventoryPurchaseController extends Controller
 
     public function __construct()
     {
-        $this->authorizeAdminModule('inventory_purchase');
+        $this->authorizeAdminModule('inventory_purchase', [
+            'inventory_purchase.list' => ['vendorHistory', 'vendorHistoryPdf'],
+            'inventory_purchase.show' => ['paymentHistory'],
+            'inventory_purchase.edit' => ['receive', 'receiveStore', 'addPayment'],
+        ]);
     }
 
     private function calculatePurchaseTotals(array $products): array
@@ -104,8 +108,8 @@ class InventoryPurchaseController extends Controller
                 ->addIndexColumn()
                 ->addColumn('purchase_date', fn($r) => $r->purchase_date ? $r->purchase_date->format('d M, Y') : '-')
                 ->addColumn('vendor_name', function ($r) {
-                    $phone = $r->vendor->phone ?? '-';
-                    return ($r->vendor->name ?? '-') . '<br><small>' . $phone . '</small>';
+                    $phone = $r->vendor?->phone ?? '-';
+                    return e($r->vendor?->name ?? '-') . '<br><small>' . e($phone) . '</small>';
                 })
                 ->addColumn('paid_amount', fn($r) => number_format($r->paid_amount ?? 0, 2))
                 ->addColumn('due_amount', fn($r) => number_format($r->due_amount ?? 0, 2))
@@ -159,11 +163,11 @@ class InventoryPurchaseController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'vendor_id' => 'required',
+            'vendor_id' => 'required|exists:vendors,id,deleted_at,NULL',
             'purchase_date' => 'required|date',
-            'products' => 'required|array',
-            'products.*.product_id' => 'required',
-            'products.*.quantity' => 'required|numeric|min:1',
+            'products' => 'required|array|min:1',
+            'products.*.product_id' => 'required|exists:products,id,deleted_at,NULL',
+            'products.*.quantity' => 'required|integer|min:1',
             'products.*.price' => 'required|numeric|min:0',
             'paid_amount' => 'nullable|numeric|min:0',
         ]);
@@ -217,6 +221,9 @@ class InventoryPurchaseController extends Controller
     public function edit($id)
     {
         $purchase = InventoryPurchase::with('items.product')->findOrFail($id);
+        if ($purchase->status === 'received') {
+            return redirect()->route('admin.inventory-purchase.index')->with('error', 'Received purchase cannot be edited.');
+        }
         $vendors = Vendor::orderBy('name')->get();
         $products = Product::where('status', 1)->where('is_manufacturer', 0)->orderBy('name')->get();
         return view('admin.inventory_purchase.edit', compact('purchase', 'vendors', 'products'));
@@ -224,26 +231,27 @@ class InventoryPurchaseController extends Controller
 
     public function update(Request $request, $id)
     {
-        $purchase = InventoryPurchase::findOrFail($id);
-        if($purchase->status === 'received'){
-            return response()->json(['error' => 'Received purchase cannot be edited.'], 422);
-        }
-
         $request->validate([
-            'vendor_id' => 'required',
+            'vendor_id' => 'required|exists:vendors,id,deleted_at,NULL',
             'purchase_date' => 'required|date',
-            'status' => 'required|in:pending,confirm,received',
-            'products' => 'required|array',
-            'products.*.product_id' => 'required',
-            'products.*.quantity' => 'required|numeric|min:1',
+            'status' => 'required|in:pending,confirm',
+            'products' => 'required|array|min:1',
+            'products.*.product_id' => 'required|exists:products,id,deleted_at,NULL',
+            'products.*.quantity' => 'required|integer|min:1',
             'products.*.price' => 'required|numeric|min:0',
         ]);
 
-        $payment = $this->buildPaymentSummary($request->products ?? [], (float) $purchase->paid_amount);
-
         try {
-            $this->ensureStatusColumnSupportsWorkflow();
             DB::beginTransaction();
+
+            $purchase = InventoryPurchase::lockForUpdate()->findOrFail($id);
+            if ($purchase->status === 'received') {
+                DB::rollBack();
+                return response()->json(['error' => 'Received purchase cannot be edited.'], 422);
+            }
+
+            $payment = $this->buildPaymentSummary($request->products ?? [], (float) $purchase->paid_amount);
+            $oldVendorId = (int) $purchase->vendor_id;
 
             $purchase->update([
                 'vendor_id' => $request->vendor_id,
@@ -255,18 +263,25 @@ class InventoryPurchaseController extends Controller
                 'status' => $request->status,
             ]);
 
+            if ($oldVendorId !== (int) $request->vendor_id) {
+                $purchase->payments()->update(['vendor_id' => $request->vendor_id]);
+            }
+
             $purchase->items()->delete();
             foreach ($request->products as $item) {
                 InventoryPurchaseItem::create([
                     'inventory_purchase_id' => $purchase->id,
                     'product_id' => $item['product_id'],
-                    'quantity' => $item['quantity'],
+                    'quantity' => (int) $item['quantity'],
                     'purchase_price' => $item['price'],
                 ]);
             }
 
             DB::commit();
             return response()->json(['success' => 'Purchase order updated successfully.']);
+        } catch (ValidationException $e) {
+            DB::rollBack();
+            throw $e;
         } catch (\Exception $e) {
             DB::rollback();
             return response()->json(['error' => $e->getMessage()], 500);
@@ -284,21 +299,39 @@ class InventoryPurchaseController extends Controller
 
     public function receiveStore(Request $request, $id)
     {
-        $purchase = InventoryPurchase::with('items')->findOrFail($id);
+        $request->validate([
+            'items' => 'required|array|min:1',
+            'items.*.receive_qty' => 'required|integer|min:0',
+        ]);
+
         $stockService = app(\App\Services\StockService::class);
 
         try {
-            $this->ensureStatusColumnSupportsWorkflow();
             DB::beginTransaction();
 
+            $purchase = InventoryPurchase::lockForUpdate()->with('items')->findOrFail($id);
+            if ($purchase->status === 'received') {
+                DB::rollBack();
+                return response()->json(['error' => 'Purchase order has already been received.'], 422);
+            }
+
+            $receivedAny = false;
             foreach ($request->items as $itemId => $data) {
-                $item = InventoryPurchaseItem::findOrFail($itemId);
-                $receiveQty = (float) ($data['receive_qty'] ?? 0);
+                $item = $purchase->items()->findOrFail($itemId);
+                $receiveQty = (int) ($data['receive_qty'] ?? 0);
+
+                if ($receiveQty > (int) $item->quantity) {
+                    DB::rollBack();
+                    return response()->json([
+                        'error' => "Receive quantity ({$receiveQty}) cannot exceed ordered quantity (" . (int) $item->quantity . ").",
+                    ], 422);
+                }
 
                 if ($receiveQty <= 0) {
                     continue;
                 }
 
+                $receivedAny = true;
                 $item->update(['received_quantity' => $receiveQty]);
 
                 // Increase Stock and log to ledger
@@ -313,6 +346,11 @@ class InventoryPurchaseController extends Controller
 
                 // Update cost price
                 Product::where('id', $item->product_id)->update(['cost_price' => $item->purchase_price]);
+            }
+
+            if (!$receivedAny) {
+                DB::rollBack();
+                return response()->json(['error' => 'Please enter a receive quantity greater than 0 for at least one item.'], 422);
             }
 
             $purchase->update(['status' => 'received']);

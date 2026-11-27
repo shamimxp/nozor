@@ -100,10 +100,14 @@
                 <div class="mt-2">
                     <a href="{{ route('admin.inventory-purchase.index') }}" class="btn btn-secondary">Back</a>
                     @if($purchase->status !== 'received')
-                        <a href="{{ route('admin.inventory-purchase.edit', $purchase->id) }}" class="btn btn-primary">Edit</a>
+                        @can('inventory_purchase.edit')
+                            <a href="{{ route('admin.inventory-purchase.edit', $purchase->id) }}" class="btn btn-primary">Edit</a>
+                        @endcan
                     @endif
-                    @if(in_array($purchase->status, ['pending', 'confirm']))
-                        <a href="{{ route('admin.inventory-purchase.receive', $purchase->id) }}" class="btn btn-success">Receive</a>
+                    @if($purchase->status === 'confirm')
+                        @can('inventory_purchase.edit')
+                            <a href="{{ route('admin.inventory-purchase.receive', $purchase->id) }}" class="btn btn-success">Receive</a>
+                        @endcan
                     @endif
                 </div>
             </div>

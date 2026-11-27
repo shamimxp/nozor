@@ -80,7 +80,7 @@ class ReturnOrder extends Model
     public static function generateReturnNo(): string
     {
         $prefix = 'RET-' . date('Ymd') . '-';
-        $latest = static::where('return_no', 'like', $prefix . '%')->orderBy('id', 'desc')->first();
+        $latest = static::withTrashed()->lockForUpdate()->where('return_no', 'like', $prefix . '%')->orderBy('id', 'desc')->first();
 
         if ($latest) {
             $lastNum = (int) substr($latest->return_no, -4);

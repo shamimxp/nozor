@@ -317,7 +317,7 @@
             processing: true,
             serverSide: true,
             ajax: {
-                url: "{{ isset($fixed_status) ? request()->url() : route('admin.manufacture.index') }}",
+                url: "{{ (isset($fixed_status) || isset($fixed_part_type)) ? request()->url() : route('admin.manufacture.index') }}",
                 data: function (d) {
                     d.from_date = from_date;
                     d.to_date = to_date;
@@ -331,11 +331,11 @@
                 {data: 'DT_RowIndex', name: 'DT_RowIndex', orderable: false, searchable: false},
                 {data: 'product_image', name: 'product_image', orderable: false, searchable: false},
                 {data: 'manufacture_image', name: 'manufacture_image', orderable: false, searchable: false, className: 'mfg-image-cell p-0 text-center'},
-                {data: 'invoice_no', name: 'invoice_no'},
-                {data: 'product_name', name: 'product_name'},
-                {data: 'worker_name', name: 'worker_name'},
-                {data: 'dealer_name', name: 'dealer_name'},
-                {data: 'manufacture_qty', name: 'manufacture_qty'},
+                {data: 'invoice_no', name: 'invoice_no', orderable: false},
+                {data: 'product_name', name: 'product_name', orderable: false},
+                {data: 'worker_name', name: 'worker_name', orderable: false},
+                {data: 'dealer_name', name: 'dealer_name', orderable: false},
+                {data: 'manufacture_qty', name: 'qty', searchable: false},
                 {data: 'part_type', name: 'part_type'},
                 {data: 'price', name: 'price', orderable: false, searchable: false},
                 {data: 'totals', name: 'totals', orderable: false, searchable: false},
