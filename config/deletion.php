@@ -287,7 +287,10 @@ return [
             'model' => \App\Models\PosOrder::class,
             'label' => 'POS Order',
             'display' => 'order_number',
-            'blockers' => [],
+            'blockers' => [
+                ['relation' => 'collections', 'label' => 'Due Collections'],
+                ['relation' => 'returnItems', 'label' => 'Return Orders'],
+            ],
             'owned' => [
                 ['relation' => 'items'],
             ],

@@ -31,29 +31,29 @@ class DashboardAnalyticsService
         $startOfMonth = Carbon::now()->startOfMonth()->toDateString();
 
         // 1. Gross Revenue by Channel (Lifetime)
-        $dealerRev = (float) DealerOrder::sum('grand_total');
-        $posRev    = (float) PosOrder::sum('payable_amount');
+        $dealerRev = (float) DealerOrder::where('status', '!=', 'cancelled')->sum('grand_total');
+        $posRev    = (float) PosOrder::where('order_status', '!=', 'cancelled')->sum('payable_amount');
         $customRev = (float) CustomOrder::sum('grand_total');
-        $webRev    = (float) WebOrder::sum('total');
+        $webRev    = (float) WebOrder::where('status', '!=', 'canceled')->sum('total');
         $totalGrossRevenue = $dealerRev + $posRev + $customRev + $webRev;
 
         // Today's Revenue
-        $todayDealer = (float) DealerOrder::whereDate('created_at', $today)->sum('grand_total');
-        $todayPos    = (float) PosOrder::whereDate('created_at', $today)->sum('payable_amount');
+        $todayDealer = (float) DealerOrder::where('status', '!=', 'cancelled')->whereDate('created_at', $today)->sum('grand_total');
+        $todayPos    = (float) PosOrder::where('order_status', '!=', 'cancelled')->whereDate('created_at', $today)->sum('payable_amount');
         $todayCustom = (float) CustomOrder::whereDate('created_at', $today)->sum('grand_total');
-        $todayWeb    = (float) WebOrder::whereDate('created_at', $today)->sum('total');
+        $todayWeb    = (float) WebOrder::where('status', '!=', 'canceled')->whereDate('created_at', $today)->sum('total');
         $todayRevenue = $todayDealer + $todayPos + $todayCustom + $todayWeb;
 
         // This Month's Revenue
-        $monthDealer = (float) DealerOrder::whereDate('created_at', '>=', $startOfMonth)->sum('grand_total');
-        $monthPos    = (float) PosOrder::whereDate('created_at', '>=', $startOfMonth)->sum('payable_amount');
+        $monthDealer = (float) DealerOrder::where('status', '!=', 'cancelled')->whereDate('created_at', '>=', $startOfMonth)->sum('grand_total');
+        $monthPos    = (float) PosOrder::where('order_status', '!=', 'cancelled')->whereDate('created_at', '>=', $startOfMonth)->sum('payable_amount');
         $monthCustom = (float) CustomOrder::whereDate('created_at', '>=', $startOfMonth)->sum('grand_total');
-        $monthWeb    = (float) WebOrder::whereDate('created_at', '>=', $startOfMonth)->sum('total');
+        $monthWeb    = (float) WebOrder::where('status', '!=', 'canceled')->whereDate('created_at', '>=', $startOfMonth)->sum('total');
         $thisMonthRevenue = $monthDealer + $monthPos + $monthCustom + $monthWeb;
 
         // 2. Realized Cash Collected
-        $dealerPaid = (float) DealerOrder::sum('paid');
-        $posPaid    = (float) PosOrder::sum('paid_amount');
+        $dealerPaid = (float) DealerOrder::where('status', '!=', 'cancelled')->sum('paid');
+        $posPaid    = (float) PosOrder::where('order_status', '!=', 'cancelled')->sum('paid_amount');
         $customPaid = (float) CustomOrder::sum('paid');
         $webPaid    = (float) WebOrder::where('status', 'delivered')->sum('total');
         $totalCashCollected = $dealerPaid + $posPaid + $customPaid + $webPaid;
@@ -62,21 +62,21 @@ class DashboardAnalyticsService
 
         // 3. Receivables / Outstanding Dues
         $dealerDue = (float) DealerOrder::where('status', '!=', 'cancelled')->sum('due');
-        $posDue    = (float) PosOrder::sum('due_amount');
+        $posDue    = (float) PosOrder::where('order_status', '!=', 'cancelled')->sum('due_amount');
         $customDue = (float) CustomOrder::sum('due');
         $webDue    = (float) WebOrder::whereNotIn('status', ['delivered', 'canceled'])->sum('total');
         $totalReceivableDue = $dealerDue + $posDue + $customDue + $webDue;
 
         // 4. Order Counts
-        $dealerOrdersCount = DealerOrder::count();
-        $posOrdersCount    = PosOrder::count();
-        $webOrdersCount    = WebOrder::count();
+        $dealerOrdersCount = DealerOrder::where('status', '!=', 'cancelled')->count();
+        $posOrdersCount    = PosOrder::where('order_status', '!=', 'cancelled')->count();
+        $webOrdersCount    = WebOrder::where('status', '!=', 'canceled')->count();
         $customOrdersCount = CustomOrder::count();
         $totalOrdersCount  = $dealerOrdersCount + $posOrdersCount + $webOrdersCount + $customOrdersCount;
 
-        $todayOrdersCount = DealerOrder::whereDate('created_at', $today)->count()
-            + PosOrder::whereDate('created_at', $today)->count()
-            + WebOrder::whereDate('created_at', $today)->count()
+        $todayOrdersCount = DealerOrder::where('status', '!=', 'cancelled')->whereDate('created_at', $today)->count()
+            + PosOrder::where('order_status', '!=', 'cancelled')->whereDate('created_at', $today)->count()
+            + WebOrder::where('status', '!=', 'canceled')->whereDate('created_at', $today)->count()
             + CustomOrder::whereDate('created_at', $today)->count();
 
         return [
@@ -124,6 +124,7 @@ class DashboardAnalyticsService
             ->toArray();
 
         $posByMonth = PosOrder::selectRaw('MONTH(created_at) as m, SUM(payable_amount) as val')
+            ->where('order_status', '!=', 'cancelled')
             ->whereYear('created_at', $year)
             ->groupBy('m')
             ->pluck('val', 'm')

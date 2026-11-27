@@ -10,6 +10,9 @@ use App\Models\PosOrder;
 use App\Models\PosOrderItem;
 use App\Models\Customer;
 use App\Models\Product;
+use App\Models\Collection;
+use App\Models\ReturnOrderItem;
+use App\Services\Deletion\RestoreService;
 use App\Services\Deletion\SoftDeleteService;
 use App\Services\OrderActivityService;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -37,34 +40,38 @@ class PosOrderController extends Controller
     public function index(Request $request)
     {
         if ($request->ajax()) {
-            $query = PosOrder::with('customer')->latest();
+            $query = PosOrder::with('customer')->select('pos_orders.*')->latest('pos_orders.id');
 
             if ($request->order_number) {
-                $query->where('order_number', 'LIKE', '%' . $request->order_number . '%');
+                $query->where('pos_orders.order_number', 'LIKE', '%' . $request->order_number . '%');
             }
             if ($request->start_date && $request->end_date) {
-                $query->whereBetween(DB::raw('DATE(order_date)'), [$request->start_date, $request->end_date]);
+                $query->whereBetween(DB::raw('DATE(pos_orders.order_date)'), [$request->start_date, $request->end_date]);
             }
             if ($request->status) {
-                $query->where('order_status', $request->status);
+                $query->where('pos_orders.order_status', $request->status);
             }
 
-            $orders = $query->get();
-            return DataTables::of($orders)
+            return DataTables::of($query)
                 ->addIndexColumn()
                 ->addColumn('order_info', function($r) {
-                    return '<strong>Order No:</strong> ' . $r->order_number . '<br>' .
+                    return '<strong>Order No:</strong> ' . e($r->order_number) . '<br>' .
                            '<strong>Date:</strong> ' . date('d M, Y', strtotime($r->order_date));
                 })
                 ->addColumn('customer_info', function($r) {
                     if ($r->customer) {
-                        return '<strong> Name: ' . $r->customer->name . '</strong><br>' .
-                               '<small> Phone: ' . $r->customer->phone . '</small>';
+                        return '<strong> Name: ' . e($r->customer->name) . '</strong><br>' .
+                               '<small> Phone: ' . e($r->customer->phone) . '</small>';
                     }
                     return '<span class="badge badge-light-secondary">Walk-in Customer</span>';
                 })
                 ->addColumn('payment_summary', function($r) {
-                   return 'Total: ৳' . number_format($r->total_amount, 2) . '<br>' .
+                    $totalDisc = (float) ($r->discount_amount ?? 0) + (float) ($r->promotional_discount ?? 0);
+                    $discLine = $totalDisc > 0
+                        ? '<small class="text-muted d-block">Gross: ৳' . number_format($r->total_amount, 2) . ' | Disc: -৳' . number_format($totalDisc, 2) . '</small>'
+                        : '';
+                    return '<strong>Payable: ৳' . number_format($r->payable_amount, 2) . '</strong><br>' .
+                            $discLine .
                             '<span class="text-success">Paid: ৳' . number_format($r->paid_amount, 2) . '</span><br>' .
                             '<small class="' . ($r->due_amount > 0 ? 'text-danger' : 'text-success') . '">
                                     Due: ৳' . number_format($r->due_amount, 2) . '
@@ -77,15 +84,15 @@ class PosOrderController extends Controller
                         'cancelled' => 'danger'
                     ][$r->order_status] ?? 'info';
 
-                    return '<span class="badge badge-light-' . $status_class . ' text-uppercase">' . $r->order_status . '</span>';
+                    return '<span class="badge badge-light-' . $status_class . ' text-uppercase">' . e($r->order_status) . '</span>';
                 })
                 ->addColumn('action', function($r) {
                     $btn = '<div class="d-flex align-items-center">';
                     $btn .= perm_html('pos_order.show', '<a href="' . route('admin.pos-order.show', $r->id) . '" class="btn btn-sm btn-info mr-50" title="View"><i data-feather="eye"></i></a>');
-                    $btn .= perm_html('pos_order.show', '<button type="button" class="btn btn-sm btn-outline-primary mr-50 view-order-history" data-order-id="' . $r->id . '" data-order-type="pos_order" data-order-number="' . $r->order_number . '" title="View History"><i data-feather="clock"></i></button>');
+                    $btn .= perm_html('pos_order.show', '<button type="button" class="btn btn-sm btn-outline-primary mr-50 view-order-history" data-order-id="' . $r->id . '" data-order-type="pos_order" data-order-number="' . e($r->order_number) . '" title="View History"><i data-feather="clock"></i></button>');
                     $btn .= perm_html('pos_order.show', '<a href="' . route('admin.pos-order.export-pdf', $r->id) . '" class="btn btn-sm btn-secondary mr-50" title="Download PDF"><i data-feather="download"></i></a>');
-                    if ($r->order_status === 'pending') {
-                        $btn .= '<a href="javascript:void(0)" data-id="' . $r->id . '" class="btn btn-sm btn-warning mr-50 cancelOrder" title="Cancel Order"><i data-feather="x-circle"></i></a>';
+                    if ($r->order_status !== 'cancelled') {
+                        $btn .= perm_html('pos_order.delete', '<a href="javascript:void(0)" data-id="' . $r->id . '" class="btn btn-sm btn-warning mr-50 cancelOrder" title="Cancel Order"><i data-feather="x-circle"></i></a>');
                     }
                     $btn .= perm_html('pos_order.delete', '<a href="javascript:void(0)" data-id="' . $r->id . '" class="btn btn-sm btn-danger deleteOrder" title="Delete"><i data-feather="trash"></i></a>');
                     $btn .= '</div>';
@@ -100,8 +107,13 @@ class PosOrderController extends Controller
     public function dueList(Request $request)
     {
         if ($request->ajax()) {
-            $orders = PosOrder::with('customer')->where('due_amount', '>', 0)->where('order_status', '!=', 'cancelled')->latest()->get();
-            return DataTables::of($orders)
+            $query = PosOrder::with('customer')
+                ->select('pos_orders.*')
+                ->where('pos_orders.due_amount', '>', 0)
+                ->where('pos_orders.order_status', '!=', 'cancelled')
+                ->latest('pos_orders.id');
+
+            return DataTables::of($query)
                 ->addIndexColumn()
                 ->addColumn('order_info', function($r) {
                     return '<strong>' . $r->order_number . '</strong><br>' .
@@ -172,10 +184,56 @@ class PosOrderController extends Controller
             })->all());
 
             $promotionalDiscount = (float) $promoCalc['total'];
-            $productAndExtraDiscount = (float) ($request->discount_amount ?? 0);
-            $subtotal = (float) $request->total_amount;
+
+            $computedSubtotal = 0.0;
+            $computedProductDiscount = 0.0;
+            $preparedItems = [];
+
+            foreach ($request->items as $item) {
+                $qty = max(1, (float) ($item['quantity'] ?? 1));
+                $price = max(0, (float) ($item['price'] ?? 0));
+                $lineGross = round($price * $qty, 2);
+
+                $dtype = strtolower((string) ($item['discountType'] ?? 'fixed'));
+                $damount = max(0, (float) ($item['discountAmount'] ?? 0));
+
+                if ($dtype === 'percentage' || $dtype === 'percent') {
+                    $pct = min(100, $damount);
+                    $lineDiscount = round($lineGross * ($pct / 100), 2);
+                } else {
+                    $lineDiscount = round($damount, 2);
+                }
+
+                $lineDiscount = min($lineGross, max(0, $lineDiscount));
+                $lineNetSubtotal = round($lineGross - $lineDiscount, 2);
+
+                $computedSubtotal += $lineGross;
+                $computedProductDiscount += $lineDiscount;
+
+                $preparedItems[] = [
+                    'product_id' => $item['id'],
+                    'product_name' => $item['name'],
+                    'unit_price' => $price,
+                    'quantity' => $qty,
+                    'subtotal' => $lineNetSubtotal,
+                    'discount' => $lineDiscount,
+                ];
+            }
+
+            $subtotal = round($computedSubtotal, 2);
+            $computedProductDiscount = round($computedProductDiscount, 2);
+
+            if ($request->has('extra_discount_amount')) {
+                $extraDiscountAmount = max(0, (float) $request->input('extra_discount_amount', 0));
+                $productAndExtraDiscount = min($subtotal, round($computedProductDiscount + $extraDiscountAmount, 2));
+            } else {
+                $productAndExtraDiscount = min($subtotal, max($computedProductDiscount, round((float) ($request->discount_amount ?? 0), 2)));
+            }
+
             $payableAmount = max(0, round($subtotal - $productAndExtraDiscount - $promotionalDiscount, 2));
-            $paidAmount = (float) ($request->paid_amount ?? 0);
+            $tenderedAmount = max(0, (float) ($request->paid_amount ?? 0));
+            // Cap stored paid_amount at payableAmount so cash change returned to customer never inflates revenue/cash collected
+            $paidAmount = min($payableAmount, round($tenderedAmount, 2));
             $dueAmount = max(0, round($payableAmount - $paidAmount, 2));
 
             $order = PosOrder::create([
@@ -196,32 +254,21 @@ class PosOrderController extends Controller
                 'order_date' => now(),
             ]);
 
-            foreach ($request->items as $item) {
-                $catalogDiscount = 0;
-                $qty = (float) ($item['quantity'] ?? 0);
-                $price = (float) ($item['price'] ?? 0);
-                $dtype = $item['discountType'] ?? null;
-                $damount = (float) ($item['discountAmount'] ?? 0);
-                if ($dtype === 'percentage' || $dtype === 'percent') {
-                    $catalogDiscount = round(($price * $qty) * ($damount / 100), 2);
-                } else {
-                    $catalogDiscount = round($damount * $qty, 2);
-                }
-
+            foreach ($preparedItems as $pItem) {
                 PosOrderItem::create([
                     'pos_order_id' => $order->id,
-                    'product_id' => $item['id'],
-                    'product_name' => $item['name'],
-                    'unit_price' => $price,
-                    'quantity' => $qty,
-                    'subtotal' => $price * $qty,
-                    'discount' => $catalogDiscount,
+                    'product_id' => $pItem['product_id'],
+                    'product_name' => $pItem['product_name'],
+                    'unit_price' => $pItem['unit_price'],
+                    'quantity' => $pItem['quantity'],
+                    'subtotal' => $pItem['subtotal'],
+                    'discount' => $pItem['discount'],
                 ]);
 
                 // Update product stock via StockService
                 $stockService->recordOut(
-                    $item['id'],
-                    (float) $item['quantity'],
+                    $pItem['product_id'],
+                    (float) $pItem['quantity'],
                     'pos_order',
                     $order->id,
                     $order->order_number,
@@ -281,11 +328,168 @@ class PosOrderController extends Controller
     }
 
     /**
-     * Remove the specified resource from storage.
+     * Calculate remaining un-restocked item quantities for an order (accounts for approved restocked returns).
+     */
+    protected function unreturnedQuantitiesForOrder(int $orderId, iterable $items): array
+    {
+        $restockedByProduct = ReturnOrderItem::where('order_type', 'pos')
+            ->where('order_id', $orderId)
+            ->where('restock', true)
+            ->where('condition', 'good')
+            ->whereHas('returnOrder', function ($q) {
+                $q->where('status', 'approved');
+            })
+            ->selectRaw('product_id, SUM(return_qty) as total_restocked')
+            ->groupBy('product_id')
+            ->pluck('total_restocked', 'product_id');
+
+        $result = [];
+        foreach ($items as $item) {
+            $pid = (int) $item->product_id;
+            $alreadyRestocked = (float) ($restockedByProduct[$pid] ?? 0);
+            $netQty = max(0, round((float) $item->quantity - $alreadyRestocked, 2));
+            if ($alreadyRestocked > 0) {
+                $restockedByProduct[$pid] = max(0, $alreadyRestocked - (float) $item->quantity);
+            }
+            if ($netQty > 0) {
+                $result[] = [
+                    'product_id' => $pid,
+                    'quantity' => $netQty,
+                ];
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * Remove the specified resource from storage (soft-delete with stock reversal if active).
      */
     public function destroy(string $id, SoftDeleteService $softDeleteService)
     {
-        return $this->softDeleteRecord($id, $softDeleteService);
+        $stockService = app(\App\Services\StockService::class);
+
+        try {
+            return DB::transaction(function () use ($id, $softDeleteService, $stockService) {
+                $order = PosOrder::with('items')->lockForUpdate()->findOrFail($id);
+                $wasActive = ($order->order_status !== 'cancelled');
+                $orderNumber = $order->order_number;
+                $reversibleItems = $wasActive
+                    ? $this->unreturnedQuantitiesForOrder($order->id, $order->items)
+                    : [];
+
+                $result = $softDeleteService->delete($order, $this->trashModuleKey());
+                if (! $result['success']) {
+                    DB::rollBack();
+                    return response()->json($result, 422);
+                }
+
+                if ($wasActive) {
+                    $userId = auth('admin')->id() ?? auth()->id();
+                    foreach ($reversibleItems as $ri) {
+                        $stockService->recordReversal(
+                            $ri['product_id'],
+                            $ri['quantity'],
+                            'pos_order',
+                            (int) $id,
+                            $orderNumber,
+                            "POS order moved to trash - stock restored: {$orderNumber}",
+                            $userId
+                        );
+                    }
+                }
+
+                return response()->json($result, 200);
+            });
+        } catch (\Throwable $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to delete POS order: ' . $e->getMessage(),
+            ], 422);
+        }
+    }
+
+    /**
+     * Restore a soft-deleted POS order and re-deduct stock if it was active.
+     */
+    public function restoreTrash($id, RestoreService $restoreService)
+    {
+        $stockService = app(\App\Services\StockService::class);
+
+        try {
+            return DB::transaction(function () use ($id, $restoreService, $stockService) {
+                $order = PosOrder::onlyTrashed()->lockForUpdate()->findOrFail($id);
+                $trashedItems = PosOrderItem::withTrashed()->where('pos_order_id', $order->id)->get();
+                $wasActive = ($order->order_status !== 'cancelled');
+                $deductItems = $wasActive
+                    ? $this->unreturnedQuantitiesForOrder($order->id, $trashedItems)
+                    : [];
+
+                if ($wasActive && !empty($deductItems)) {
+                    $errors = $stockService->validateAvailability($deductItems);
+                    if (!empty($errors)) {
+                        DB::rollBack();
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'Cannot restore POS order due to insufficient stock: ' . implode(' ', $errors),
+                        ], 422);
+                    }
+                }
+
+                $result = $restoreService->restore($order, $this->trashModuleKey());
+                if (! $result['success']) {
+                    DB::rollBack();
+                    return response()->json($result, 422);
+                }
+
+                if ($wasActive) {
+                    $userId = auth('admin')->id() ?? auth()->id();
+                    foreach ($deductItems as $di) {
+                        $stockService->recordOut(
+                            $di['product_id'],
+                            $di['quantity'],
+                            'pos_order',
+                            $order->id,
+                            $order->order_number,
+                            "POS order restored from trash: {$order->order_number}",
+                            $userId,
+                            true
+                        );
+                    }
+                }
+
+                return response()->json($result, 200);
+            });
+        } catch (\Throwable $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to restore POS order: ' . $e->getMessage(),
+            ], 422);
+        }
+    }
+
+    public function bulkRestoreTrash(Request $request, RestoreService $restoreService)
+    {
+        $ids = $request->validate([
+            'ids' => 'required|array|min:1',
+            'ids.*' => 'integer',
+        ])['ids'];
+
+        $restoredCount = 0;
+        foreach ($ids as $id) {
+            $resp = $this->restoreTrash($id, $restoreService);
+            $payload = $resp->getData(true);
+            if (empty($payload['success'])) {
+                return response()->json($payload, 422);
+            }
+            $restoredCount += (int) ($payload['restored'] ?? 1);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => "{$restoredCount} record(s) restored successfully.",
+            'restored' => $restoredCount,
+        ]);
     }
 
     /**
@@ -299,15 +503,17 @@ class PosOrderController extends Controller
         $query = PosOrder::whereMonth('order_date', $currentMonth)
                          ->whereYear('order_date', $currentYear);
 
-        $total_sales = (clone $query)->sum('total_amount');
-        $total_paid = (clone $query)->sum('paid_amount');
-        $total_due = (clone $query)->sum('due_amount');
-        $total_orders = (clone $query)->count();
+        $activeQuery = (clone $query)->where('order_status', '!=', 'cancelled');
+
+        $total_sales = (clone $activeQuery)->sum('payable_amount');
+        $total_paid = (clone $activeQuery)->sum('paid_amount');
+        $total_due = (clone $activeQuery)->sum('due_amount');
+        $total_orders = (clone $activeQuery)->count();
         
         $recent_orders = PosOrder::with('customer')
                          ->whereMonth('order_date', $currentMonth)
                          ->whereYear('order_date', $currentYear)
-                         ->latest()
+                         ->latest('id')
                          ->limit(10)
                          ->get();
 
@@ -321,39 +527,79 @@ class PosOrderController extends Controller
     {
         try {
             DB::beginTransaction();
-            $order = PosOrder::with('items')->findOrFail($id);
+            $order = PosOrder::with('items')->lockForUpdate()->findOrFail($id);
 
-            if ($order->order_status == 'cancelled') {
+            if ($order->order_status === 'cancelled') {
+                DB::rollBack();
                 return response()->json(['success' => false, 'message' => 'Order is already cancelled.']);
             }
 
-            // Restore product stock via StockService
+            $hasAcceptedCollections = Collection::where('source_type', PosOrder::class)
+                ->where('source_id', $order->id)
+                ->where('status', 'accepted')
+                ->exists();
+            if ($hasAcceptedCollections) {
+                DB::rollBack();
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Cannot cancel this order because due collections have already been accepted against it. Use the Return module instead.'
+                ], 422);
+            }
+
+            $hasPendingReturns = ReturnOrderItem::where('order_type', 'pos')
+                ->where('order_id', $order->id)
+                ->whereHas('returnOrder', fn ($q) => $q->where('status', 'pending'))
+                ->exists();
+            if ($hasPendingReturns) {
+                DB::rollBack();
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Cannot cancel this order while it has a pending return request.'
+                ], 422);
+            }
+
+            // Auto-reject any pending due collections so they cannot be accepted later
+            $adminId = auth('admin')->id() ?? auth()->id();
+            Collection::where('source_type', PosOrder::class)
+                ->where('source_id', $order->id)
+                ->where('status', 'pending')
+                ->update([
+                    'status' => 'rejected',
+                    'rejected_at' => now(),
+                    'rejected_by' => $adminId,
+                    'reject_reason' => 'Auto-rejected because POS order #' . $order->order_number . ' was cancelled.',
+                ]);
+
+            // Restore only remaining un-returned product stock via StockService
             $stockService = app(\App\Services\StockService::class);
-            foreach ($order->items as $item) {
+            $reversibleItems = $this->unreturnedQuantitiesForOrder($order->id, $order->items);
+            foreach ($reversibleItems as $ri) {
                 $stockService->recordReversal(
-                    $item->product_id,
-                    (float) $item->quantity,
+                    $ri['product_id'],
+                    $ri['quantity'],
                     'pos_order',
                     $order->id,
                     $order->order_number,
                     "POS order cancelled - stock restored: {$order->order_number}",
-                    auth('admin')->id() ?? auth()->id()
+                    $adminId
                 );
             }
 
-            $oldStatus = $order->order_status;
-            $order->update(['order_status' => 'cancelled']);
+            $order->update([
+                'order_status' => 'cancelled',
+                'due_amount' => 0,
+            ]);
 
             OrderActivityService::logCancellation(
                 order: $order,
-                reason: 'Order cancelled by staff - inventory restored.'
+                reason: 'Order cancelled by staff - remaining inventory restored and due cleared.'
             );
 
             DB::commit();
-            return response()->json(['success' => true, 'message' => 'Order cancelled successfully and stock restored.']);
+            return response()->json(['success' => true, 'message' => 'Order cancelled successfully and remaining stock restored.']);
         } catch (\Exception $e) {
             DB::rollBack();
-            return response()->json(['success' => false, 'message' => 'Something went wrong.']);
+            return response()->json(['success' => false, 'message' => 'Failed to cancel order: ' . $e->getMessage()]);
         }
     }
 
@@ -428,7 +674,7 @@ class PosOrderController extends Controller
                     $o->customer->name ?? 'Walk-in',
                     $o->customer->phone ?? 'N/A',
                     $o->total_amount,
-                    $o->discount_amount,
+                    round((float) $o->discount_amount + (float) ($o->promotional_discount ?? 0), 2),
                     $o->payable_amount,
                     $o->paid_amount,
                     $o->due_amount,

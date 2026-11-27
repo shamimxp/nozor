@@ -100,15 +100,17 @@
                     {{ $order->customer->name ?? 'Walk-in' }}<br>
                     <small>{{ $order->customer->phone ?? '' }}</small>
                 </td>
-                <td class="text-right">TK {{ number_format($order->total_amount, 2) }}</td>
+                <td class="text-right">TK {{ number_format($order->payable_amount, 2) }}</td>
                 <td class="text-right">TK {{ number_format($order->paid_amount, 2) }}</td>
                 <td class="text-right">TK {{ number_format($order->due_amount, 2) }}</td>
                 <td>{{ ucfirst($order->order_status) }}</td>
             </tr>
             @php
-                $totalAmount += $order->total_amount;
-                $totalPaid += $order->paid_amount;
-                $totalDue += $order->due_amount;
+                if ($order->order_status !== 'cancelled') {
+                    $totalAmount += $order->payable_amount;
+                    $totalPaid += $order->paid_amount;
+                    $totalDue += $order->due_amount;
+                }
             @endphp
             @endforeach
         </tbody>

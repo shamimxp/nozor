@@ -227,6 +227,31 @@ class AdminController extends Controller
         $customers = \App\Models\Customer::orderBy('name', 'asc')->get(['id', 'name', 'phone']);
         $promotionalOffers = app(\App\Services\PromotionalDiscountService::class)->activeOffersForFrontend();
         $posCart = session('pos_cart', []);
+
+        if (is_array($posCart) && !empty($posCart)) {
+            $productIds = collect($posCart)->pluck('id')->filter()->map(fn ($id) => (int) $id)->all();
+            $freshProducts = \App\Models\Product::whereIn('id', $productIds)
+                ->get(['id', 'stock', 'is_manufacturer'])
+                ->keyBy('id');
+
+            foreach ($posCart as $key => &$cartItem) {
+                $pid = (int) ($cartItem['id'] ?? $key);
+                if ($freshProducts->has($pid)) {
+                    $prod = $freshProducts->get($pid);
+                    $isMfg = (bool) $prod->is_manufacturer;
+                    $cartItem['isManufacturer'] = $isMfg;
+                    $cartItem['stock'] = $isMfg ? 999999 : max(0, (int) $prod->stock);
+                } else {
+                    $cartItem['isManufacturer'] = !empty($cartItem['isManufacturer']);
+                }
+
+                $rawType = strtolower((string) ($cartItem['discountType'] ?? 'fixed'));
+                $cartItem['discountType'] = in_array($rawType, ['percentage', 'percent'], true) ? 'percentage' : 'fixed';
+                $cartItem['discountAmount'] = max(0, (float) ($cartItem['discountAmount'] ?? 0));
+            }
+            unset($cartItem);
+        }
+
         return view('admin.pos.index', compact('categories', 'customers', 'promotionalOffers', 'posCart'));
     }
 
@@ -257,14 +282,19 @@ class AdminController extends Controller
                     continue;
                 }
 
+                $rawType = is_scalar($item['discountType'] ?? null) ? strtolower((string) $item['discountType']) : 'fixed';
+                $normalizedType = in_array($rawType, ['percentage', 'percent'], true) ? 'percentage' : 'fixed';
+                $isMfg = filter_var($item['isManufacturer'] ?? false, FILTER_VALIDATE_BOOLEAN);
+
                 $clean[$productId] = [
                     'id' => $productId,
                     'name' => mb_substr((string) ($item['name'] ?? ''), 0, 255),
                     'image' => mb_substr((string) ($item['image'] ?? ''), 0, 500),
                     'price' => $price,
                     'quantity' => $quantity,
-                    'stock' => max(0, (int) ($item['stock'] ?? 0)),
-                    'discountType' => is_scalar($item['discountType'] ?? null) ? mb_substr((string) $item['discountType'], 0, 30) : null,
+                    'stock' => $isMfg ? 999999 : max(0, (int) ($item['stock'] ?? 0)),
+                    'isManufacturer' => $isMfg,
+                    'discountType' => $normalizedType,
                     'discountAmount' => max(0, (float) ($item['discountAmount'] ?? 0)),
                 ];
             }
@@ -278,10 +308,74 @@ class AdminController extends Controller
         return response()->json(['success' => true]);
     }
 
+    /**
+     * Instant stock addition from POS cart popup (non-manufacture products only).
+     */
+    public function updatePosStock(Request $request, \App\Services\StockService $stockService)
+    {
+        $validated = $request->validate([
+            'product_id' => 'required|integer|exists:products,id',
+            'add_quantity' => 'required|integer|min:1|max:1000000',
+            'note' => 'nullable|string|max:500',
+        ]);
+
+        try {
+            return \Illuminate\Support\Facades\DB::transaction(function () use ($validated, $stockService) {
+                $product = \App\Models\Product::lockForUpdate()->findOrFail($validated['product_id']);
+
+                if ($product->is_manufacturer) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Manufacture product stock cannot be increased.',
+                    ], 422);
+                }
+
+                $addQty = (int) $validated['add_quantity'];
+                $reason = !empty($validated['note'])
+                    ? trim($validated['note'])
+                    : 'Instant stock addition from POS';
+
+                $adjustment = \App\Models\StockAdjustment::create([
+                    'product_id' => $product->id,
+                    'quantity' => $addQty,
+                    'type' => 'addition',
+                    'adjustment_date' => now()->toDateString(),
+                    'reason' => $reason,
+                    'created_by' => auth('admin')->id() ?? auth()->id(),
+                ]);
+
+                $stockService->recordIn(
+                    $product->id,
+                    (float) $addQty,
+                    'stock_adjustment',
+                    $adjustment->id,
+                    'ADJ-' . $adjustment->id,
+                    $reason,
+                    auth('admin')->id() ?? auth()->id()
+                );
+
+                $newStock = (int) $product->fresh()->stock;
+
+                return response()->json([
+                    'success' => true,
+                    'message' => "Stock increased by +{$addQty} successfully!",
+                    'product_id' => $product->id,
+                    'added_quantity' => $addQty,
+                    'new_stock' => $newStock,
+                ]);
+            });
+        } catch (\Throwable $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to update stock: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
+
     public function getPosProducts(Request $request, \App\Services\ProductPriceCalculator $calculator)
     {
         $query = \App\Models\Product::with(['recipe.costSetting'])
-            ->select('id', 'name', 'category_id', 'sub_category_id', 'featured_image', 'selling_price', 'stock', 'discount_type', 'discount_amount', 'is_manufacturer', 'status')
+            ->select('id', 'name', 'model_no', 'category_id', 'sub_category_id', 'featured_image', 'selling_price', 'stock', 'discount_type', 'discount_amount', 'is_manufacturer', 'status')
             ->where('status', 1);
 
         // Filter out non-manufacturer products without a valid positive selling price, and manufacturer products without a recipe
@@ -304,8 +398,15 @@ class AdminController extends Controller
             $query->where('sub_category_id', $request->sub_category_id);
         }
 
-        if ($request->search) {
-            $query->where('name', 'LIKE', '%' . $request->search . '%');
+        $searchTerm = trim((string) $request->input('search', ''));
+        if ($searchTerm !== '') {
+            $query->where(function ($sq) use ($searchTerm) {
+                $sq->where('name', 'LIKE', '%' . $searchTerm . '%')
+                   ->orWhere('model_no', 'LIKE', '%' . $searchTerm . '%');
+                if (ctype_digit($searchTerm)) {
+                    $sq->orWhere('id', (int) $searchTerm);
+                }
+            });
         }
 
         // Calculate prices and filter out products with price <= 0
@@ -327,9 +428,46 @@ class AdminController extends Controller
             return $product->display_price > 0;
         })->values();
 
+        // Support barcode / SKU Enter-to-add lookup
+        $exactItem = null;
+        if ($request->boolean('barcode_scan') && $searchTerm !== '') {
+            $lowerTerm = mb_strtolower($searchTerm);
+            $matched = $allProducts->first(function ($p) use ($lowerTerm, $searchTerm) {
+                if ($p->model_no && mb_strtolower(trim((string) $p->model_no)) === $lowerTerm) {
+                    return true;
+                }
+                if (ctype_digit($searchTerm) && (int) $p->id === (int) $searchTerm) {
+                    return true;
+                }
+                return false;
+            });
+
+            if (!$matched && $allProducts->count() === 1) {
+                $matched = $allProducts->first();
+            }
+
+            if ($matched) {
+                $isMfg = (bool) $matched->is_manufacturer;
+                $rawType = strtolower(trim((string) ($matched->discount_type ?? '')));
+                $hasType = in_array($rawType, ['percent', 'percentage', 'amount', 'fixed'], true);
+                $exactItem = [
+                    'id' => $matched->id,
+                    'name' => $matched->name,
+                    'image' => $matched->featured_image ? asset(config('imagepath.product') . '/' . $matched->featured_image) : asset('images/no-image.png'),
+                    'price' => (float) $matched->display_price,
+                    'stock' => $isMfg ? 999999 : max(0, (int) $matched->stock),
+                    'actualStock' => max(0, (int) $matched->stock),
+                    'isManufacturer' => $isMfg,
+                    'isOutOfStock' => (!$isMfg && (int) $matched->stock <= 0),
+                    'discountType' => in_array($rawType, ['percent', 'percentage'], true) ? 'percentage' : 'fixed',
+                    'discountAmount' => $hasType ? max(0, (float) ($matched->discount_amount ?? 0)) : 0,
+                ];
+            }
+        }
+
         $totalCount = $allProducts->count();
         $offset = (int) $request->input('offset', 0);
-        $limit = (int) $request->input('limit', 36);
+        $limit = (int) $request->input('limit', 30);
 
         $products = $allProducts->slice($offset, $limit);
         $remainingCount = max(0, $totalCount - ($offset + $limit));
@@ -345,16 +483,23 @@ class AdminController extends Controller
                 'count' => 0,
                 'total_count' => $totalCount,
                 'remaining_count' => 0,
-                'has_more' => false
+                'has_more' => false,
+                'exact_item' => $exactItem,
             ]);
         }
 
         $html = '';
         foreach ($products as $product) {
             $displayPrice = $product->display_price;
+            $formattedPrice = fmod($displayPrice, 1.0) == 0.0
+                ? number_format($displayPrice, 0, '.', '')
+                : number_format($displayPrice, 2, '.', '');
+
+            $isManufacturer = (bool) $product->is_manufacturer;
+            $actualStock = (int) ($product->stock ?? 0);
 
             // Manufacturer products always bypass stock check (made to order)
-            $isOutOfStock = (!$product->is_manufacturer && $product->stock <= 0);
+            $isOutOfStock = (!$isManufacturer && $actualStock <= 0);
             
             $stockOut = $isOutOfStock ? 'stock__out' : '';
             
@@ -363,23 +508,57 @@ class AdminController extends Controller
                 <div class="corner-ribbon-wrap">
                     <span class="corner-ribbon">Stock Out</span>
                 </div>' : '';
+
+            if ($isManufacturer) {
+                $stockRightHtml = '<span class="product_stock_pill stock_mfg" title="Manufacture Product (Made to Order)">Stock: Mfg</span>';
+            } else {
+                $pillStateClass = $actualStock <= 0 ? 'stock_zero' : ($actualStock <= 10 ? 'stock_low' : 'stock_ok');
+                $stockRightHtml = '<span class="product_stock_pill ' . $pillStateClass . '" data-stock-pill="' . $product->id . '">Stock: ' . $actualStock . '</span>';
+            }
+
+            $rawDiscType = strtolower(trim((string) ($product->discount_type ?? '')));
+            $hasValidDiscType = in_array($rawDiscType, ['percent', 'percentage', 'amount', 'fixed'], true);
+            $normalizedDiscountType = in_array($rawDiscType, ['percent', 'percentage'], true)
+                ? 'percentage'
+                : 'fixed';
+            $normalizedDiscountAmount = $hasValidDiscType ? max(0, (float) ($product->discount_amount ?? 0)) : 0;
+
+            $discountBadgeHtml = '';
+            if ($normalizedDiscountAmount > 0) {
+                $formattedDiscVal = fmod($normalizedDiscountAmount, 1.0) == 0.0
+                    ? number_format($normalizedDiscountAmount, 0, '.', '')
+                    : rtrim(rtrim(number_format($normalizedDiscountAmount, 2, '.', ''), '0'), '.');
+
+                if ($normalizedDiscountType === 'percentage') {
+                    $discountBadgeHtml = '<span class="product_discount_badge badge_percent" title="' . $formattedDiscVal . '% Discount">-' . $formattedDiscVal . '%</span>';
+                } else {
+                    $discountBadgeHtml = '<span class="product_discount_badge badge_fixed" title="Fixed Discount ' . $formattedDiscVal . ' ৳">-' . $formattedDiscVal . ' ৳</span>';
+                }
+            }
             
             $imageUrl = $product->featured_image ? asset(config('imagepath.product') . '/' . $product->featured_image) : asset('images/no-image.png');
 
             $html .= '<div class="product__box ' . $stockOut . '" title="' . e($product->name) . '"
                         data-id="' . $product->id . '"
+                        data-sku="' . e($product->model_no ?? '') . '"
                         data-name="' . e($product->name) . '"
                         data-image="' . $imageUrl . '"
                         data-price="' . $displayPrice . '"
-                        data-stock="' . ($product->is_manufacturer ? 999999 : $product->stock) . '"
-                        data-discount-type="' . $product->discount_type . '"
-                        data-discount-amount="' . $product->discount_amount . '">
+                        data-stock="' . ($isManufacturer ? 999999 : $actualStock) . '"
+                        data-actual-stock="' . $actualStock . '"
+                        data-is-manufacturer="' . ($isManufacturer ? 1 : 0) . '"
+                        data-discount-type="' . $normalizedDiscountType . '"
+                        data-discount-amount="' . $normalizedDiscountAmount . '">
                         ' . $stockBadge . '
+                        ' . $discountBadgeHtml . '
                         <div class="product_thumb">
                             <img src="' . $imageUrl . '" alt="' . e($product->name) . '">
                         </div>
                         <h4 class="product_title">' . e($product->name) . '</h4>
-                        <div class="product_price" style="color: #f5365c; font-weight: 700; font-size: 14px; margin-top: auto;">' . $displayPrice . ' ৳</div>
+                        <div class="product_meta_footer">
+                            <span class="product_price">' . $formattedPrice . ' ৳</span>
+                            ' . $stockRightHtml . '
+                        </div>
                       </div>';
         }
 
@@ -388,7 +567,38 @@ class AdminController extends Controller
             'count' => $products->count(),
             'total_count' => $totalCount,
             'remaining_count' => $remainingCount,
-            'has_more' => $hasMore
+            'has_more' => $hasMore,
+            'exact_item' => $exactItem,
+        ]);
+    }
+
+    public function getPosRecentOrders()
+    {
+        $orders = \App\Models\PosOrder::with('customer')
+            ->latest('id')
+            ->limit(10)
+            ->get()
+            ->map(function ($order) {
+                return [
+                    'id' => $order->id,
+                    'order_number' => $order->order_number,
+                    'customer_name' => $order->customer->name ?? 'Walk-in Customer',
+                    'customer_phone' => $order->customer->phone ?? '',
+                    'payable_amount' => number_format((float) $order->payable_amount, 2),
+                    'paid_amount' => number_format((float) $order->paid_amount, 2),
+                    'due_amount' => number_format((float) $order->due_amount, 2),
+                    'has_due' => (float) $order->due_amount > 0,
+                    'payment_method' => ucfirst((string) $order->payment_method),
+                    'order_status' => $order->order_status,
+                    'order_date' => $order->order_date ? date('d M Y', strtotime($order->order_date)) : '',
+                    'show_url' => route('admin.pos-order.show', $order->id),
+                    'pdf_url' => route('admin.pos-order.export-pdf', $order->id),
+                ];
+            });
+
+        return response()->json([
+            'success' => true,
+            'orders' => $orders,
         ]);
     }
 

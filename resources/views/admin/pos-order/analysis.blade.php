@@ -104,7 +104,7 @@
                                     <span class="text-muted">Walk-in Customer</span>
                                 @endif
                             </td>
-                            <td>৳{{ number_format($order->total_amount, 2) }}</td>
+                            <td>৳{{ number_format($order->payable_amount, 2) }}</td>
                             <td>৳{{ number_format($order->paid_amount, 2) }}</td>
                             <td class="{{ $order->due_amount > 0 ? 'text-danger' : 'text-success' }}">৳{{ number_format($order->due_amount, 2) }}</td>
                             <td>

@@ -18,17 +18,25 @@ class OrderHistoryController extends Controller
 {
     public function __construct()
     {
-        // History is readable if the admin can show any related order module.
+        // History is readable by authenticated dealers (for their own orders) or admins with any order show permission.
         $this->middleware(function ($request, $next) {
-            $allowed = [
-                'web_order.show', 'pos_order.show', 'dealer_order.show',
-                'draft_order.show', 'order_request.show',
-            ];
-            foreach ($allowed as $permission) {
-                if (\Illuminate\Support\Facades\Gate::check($permission)) {
-                    return $next($request);
+            if (Auth::guard('admin')->check()) {
+                $adminUser = Auth::guard('admin')->user();
+                $allowed = [
+                    'web_order.show', 'pos_order.show', 'dealer_order.show',
+                    'draft_order.show', 'order_request.show',
+                ];
+                foreach ($allowed as $permission) {
+                    if ($adminUser && $adminUser->can($permission)) {
+                        return $next($request);
+                    }
                 }
             }
+
+            if (Auth::guard('dealer')->check()) {
+                return $next($request);
+            }
+
             abort(403);
         });
     }
@@ -68,12 +76,14 @@ class OrderHistoryController extends Controller
         $orderType = $config['type'];
         $typeLabel = $config['label'];
 
-        $order = $modelClass::find($id);
+        $order = method_exists($modelClass, 'withTrashed')
+            ? $modelClass::withTrashed()->find($id)
+            : $modelClass::find($id);
 
-        // Authorization check if dealer is requesting
-        if (Auth::guard('dealer')->check()) {
+        // Strict authorization check when dealer is requesting (not an admin request)
+        if (!Auth::guard('admin')->check() && Auth::guard('dealer')->check()) {
             $dealerId = Auth::guard('dealer')->id();
-            if ($order && isset($order->dealer_id) && $order->dealer_id != $dealerId) {
+            if (!in_array($orderType, ['dealer_order', 'order_request'], true) || !$order || (int) ($order->dealer_id ?? 0) !== (int) $dealerId) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Unauthorized access to this order history.'
@@ -84,10 +94,11 @@ class OrderHistoryController extends Controller
         $orderNumber = $order ? OrderActivityService::resolveOrderNumber($order) : ('#' . $id);
         $currentStatus = $order ? ($order->order_status ?? $order->status ?? 'N/A') : 'N/A';
 
-        // Retrieve activities ordered chronologically (newest first for timeline)
+        // Retrieve activities ordered chronologically (newest first, deterministic tie-breaker by id)
         $activities = OrderActivityLog::where('order_type', $orderType)
             ->where('order_id', $id)
-            ->orderBy('created_at', 'desc')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->get();
 
         $html = view('admin.partials.order_history_timeline', [

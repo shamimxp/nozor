@@ -67,9 +67,11 @@
         @endphp
         @forelse($orders as $i => $o)
             @php
-                $totalAmount += $o->total_amount;
-                $totalPaid += $o->paid_amount;
-                $totalDue += $o->due_amount;
+                if ($o->order_status !== 'cancelled') {
+                    $totalAmount += $o->payable_amount;
+                    $totalPaid += $o->paid_amount;
+                    $totalDue += $o->due_amount;
+                }
                 $badgeClass = match($o->order_status) {
                     'pending'  => 'badge-pending',
                     'completed'=> 'badge-completed',
@@ -83,7 +85,7 @@
                 <td>{{ \Carbon\Carbon::parse($o->order_date)->format('d M Y') }}</td>
                 <td>{{ $o->customer->name ?? 'Walk-in' }}</td>
                 <td>{{ $o->customer->phone ?? 'N/A' }}</td>
-                <td class="text-right">৳{{ number_format($o->total_amount, 2) }}</td>
+                <td class="text-right">৳{{ number_format($o->payable_amount, 2) }}</td>
                 <td class="text-right">৳{{ number_format($o->paid_amount, 2) }}</td>
                 <td class="text-right {{ $o->due_amount > 0 ? 'text-danger' : 'text-success' }}">৳{{ number_format($o->due_amount, 2) }}</td>
                 <td><span class="badge {{ $badgeClass }}">{{ strtoupper($o->order_status) }}</span></td>

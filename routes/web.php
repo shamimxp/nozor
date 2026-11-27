@@ -57,10 +57,14 @@ Route::post('product/review/submit',[\App\Http\Controllers\FrontendController::c
 Route::post('wishlist/toggle',[\App\Http\Controllers\FrontendController::class,'toggleWishlist'])->name('wishlist.toggle');
 Route::post('wishlist/remove',[\App\Http\Controllers\FrontendController::class,'removeWishlist'])->name('wishlist.remove');
 
-Route::get('/pos/sale', [\App\Http\Controllers\Admin\AdminController::class, 'pos'])->middleware('auth:admin')->name('admin.pos');
-Route::post('/pos/cart', [\App\Http\Controllers\Admin\AdminController::class, 'savePosCart'])->middleware('auth:admin')->name('admin.pos.cart');
-Route::get('/pos/get-products', [\App\Http\Controllers\Admin\AdminController::class, 'getPosProducts'])->middleware('auth:admin')->name('admin.pos.getProducts');
-Route::get('/pos/get-subcategories/{id}', [\App\Http\Controllers\Admin\AdminController::class, 'getPosSubcategories'])->middleware('auth:admin')->name('admin.pos.getSubcategories');
+Route::middleware(['auth:admin', 'can:pos_order.create'])->group(function () {
+    Route::get('/pos/sale', [\App\Http\Controllers\Admin\AdminController::class, 'pos'])->name('admin.pos');
+    Route::post('/pos/cart', [\App\Http\Controllers\Admin\AdminController::class, 'savePosCart'])->name('admin.pos.cart');
+    Route::post('/pos/update-stock', [\App\Http\Controllers\Admin\AdminController::class, 'updatePosStock'])->name('admin.pos.updateStock');
+    Route::get('/pos/get-products', [\App\Http\Controllers\Admin\AdminController::class, 'getPosProducts'])->name('admin.pos.getProducts');
+    Route::get('/pos/get-subcategories/{id}', [\App\Http\Controllers\Admin\AdminController::class, 'getPosSubcategories'])->name('admin.pos.getSubcategories');
+    Route::get('/pos/recent-orders', [\App\Http\Controllers\Admin\AdminController::class, 'getPosRecentOrders'])->name('admin.pos.recentOrders');
+});
 Route::get('clear-cache', function () {
     Artisan::call('config:clear');
     Artisan::call('cache:clear');

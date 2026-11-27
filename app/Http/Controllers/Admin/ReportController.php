@@ -94,32 +94,67 @@ class ReportController extends Controller
     }
 
     /**
+     * Resolve effective unit cost for a POS order item (uses cost_price, falling back to recipe cost for manufacture products).
+     */
+    protected function calculatePosOrderCost(PosOrder $order, array &$recipeCostCache = []): float
+    {
+        $totalCost = 0.0;
+        $calculator = null;
+
+        foreach ($order->items as $item) {
+            $product = $item->product;
+            $unitCost = (float) ($product->cost_price ?? 0);
+
+            if ($unitCost <= 0 && $product && $product->is_manufacturer) {
+                $pid = (int) $product->id;
+                if (!array_key_exists($pid, $recipeCostCache)) {
+                    try {
+                        $calculator = $calculator ?? app(\App\Services\ProductPriceCalculator::class);
+                        $calc = $calculator->calculate($pid, null);
+                        $recipeCostCache[$pid] = (float) ($calc['total_cost_price'] ?? 0);
+                    } catch (\Throwable $e) {
+                        $recipeCostCache[$pid] = 0.0;
+                    }
+                }
+                $unitCost = $recipeCostCache[$pid];
+            }
+
+            $totalCost += $unitCost * (float) $item->quantity;
+        }
+
+        return round($totalCost, 2);
+    }
+
+    /**
      * POS Order Sales Report
      */
     public function posOrderReport(Request $request)
     {
         if ($request->ajax()) {
-            $query = PosOrder::with('customer')->latest();
+            $query = PosOrder::with('customer')->select('pos_orders.*')->latest('pos_orders.id');
 
             if ($request->start_date && $request->end_date) {
-                $query->whereBetween('order_date', [$request->start_date, $request->end_date]);
+                $query->whereBetween(DB::raw('DATE(pos_orders.order_date)'), [$request->start_date, $request->end_date]);
             }
 
             if ($request->order_number) {
-                $query->where('order_number', 'LIKE', '%' . $request->order_number . '%');
+                $query->where('pos_orders.order_number', 'LIKE', '%' . $request->order_number . '%');
             }
 
             if ($request->status) {
-                $query->where('order_status', $request->status);
+                $query->where('pos_orders.order_status', $request->status);
             }
 
             return DataTables::of($query)
                 ->addIndexColumn()
                 ->addColumn('customer_info', function($r) {
-                    return $r->customer ? '<strong>'.$r->customer->name.'</strong><br><small>'.$r->customer->phone.'</small>' : 'Walk-in';
+                    return $r->customer ? '<strong>'.e($r->customer->name).'</strong><br><small>'.e($r->customer->phone).'</small>' : 'Walk-in';
                 })
                 ->addColumn('financials', function($r) {
-                    return 'Total: ৳'.number_format($r->total_amount, 2).'<br>'.
+                    $disc = (float) ($r->discount_amount ?? 0) + (float) ($r->promotional_discount ?? 0);
+                    $discInfo = $disc > 0 ? 'Disc: -৳'.number_format($disc, 2).'<br>' : '';
+                    return 'Payable: ৳'.number_format($r->payable_amount, 2).'<br>'.
+                           $discInfo .
                            'Paid: ৳'.number_format($r->paid_amount, 2).'<br>'.
                            'Due: ৳'.number_format($r->due_amount, 2);
                 })
@@ -128,7 +163,7 @@ class ReportController extends Controller
                         'completed' => 'success',
                         'cancelled' => 'danger'
                     ][$r->order_status] ?? 'primary';
-                    return '<span class="badge badge-light-'.$class.' text-uppercase">'.$r->order_status.'</span>';
+                    return '<span class="badge badge-light-'.$class.' text-uppercase">'.e($r->order_status).'</span>';
                 })
                 ->addColumn('date', fn($r) => date('d M, Y', strtotime($r->order_date)))
                 ->rawColumns(['customer_info', 'financials', 'order_status'])
@@ -232,30 +267,25 @@ class ReportController extends Controller
     public function posProfitLossReport(Request $request)
     {
         if ($request->ajax()) {
-            $query = PosOrder::with(['items.product'])->latest();
+            $query = PosOrder::with(['items.product'])->select('pos_orders.*')->latest('pos_orders.id');
 
             if ($request->start_date && $request->end_date) {
-                $query->whereBetween('order_date', [$request->start_date, $request->end_date]);
+                $query->whereBetween(DB::raw('DATE(pos_orders.order_date)'), [$request->start_date, $request->end_date]);
             }
 
-            $query->where('order_status', 'completed');
+            $query->where('pos_orders.order_status', 'completed');
+
+            $recipeCostCache = [];
 
             return DataTables::of($query)
                 ->addIndexColumn()
-                ->addColumn('revenue', fn($r) => $r->total_amount)
-                ->addColumn('cost', function($r) {
-                    $total_cost = 0;
-                    foreach($r->items as $item) {
-                        $total_cost += ($item->product->cost_price ?? 0) * $item->quantity;
-                    }
-                    return $total_cost;
+                ->addColumn('revenue', fn($r) => (float) $r->payable_amount)
+                ->addColumn('cost', function($r) use (&$recipeCostCache) {
+                    return $this->calculatePosOrderCost($r, $recipeCostCache);
                 })
-                ->addColumn('profit', function($r) {
-                    $total_cost = 0;
-                    foreach($r->items as $item) {
-                        $total_cost += ($item->product->cost_price ?? 0) * $item->quantity;
-                    }
-                    $profit = $r->total_amount - $total_cost;
+                ->addColumn('profit', function($r) use (&$recipeCostCache) {
+                    $total_cost = $this->calculatePosOrderCost($r, $recipeCostCache);
+                    $profit = round((float) $r->payable_amount - $total_cost, 2);
                     $class = $profit >= 0 ? 'text-success' : 'text-danger';
                     return '<span class="'.$class.' font-weight-bold">৳'.number_format($profit, 2).'</span>';
                 })
@@ -272,9 +302,9 @@ class ReportController extends Controller
     public function exportPosProfitLossExcel(Request $request)
     {
         $fileName = 'pos_profit_loss_' . date('Y-m-d') . '.csv';
-        $query = PosOrder::with(['items.product'])->latest();
+        $query = PosOrder::with(['items.product'])->latest('id');
         if ($request->start_date && $request->end_date) {
-            $query->whereBetween('order_date', [$request->start_date, $request->end_date]);
+            $query->whereBetween(DB::raw('DATE(order_date)'), [$request->start_date, $request->end_date]);
         }
         $query->where('order_status', 'completed');
         $orders = $query->get();
@@ -287,22 +317,21 @@ class ReportController extends Controller
             "Expires"             => "0"
         );
 
-        $columns = array('Order ID', 'Date', 'Revenue', 'Cost', 'Profit/Loss');
+        $columns = array('Order ID', 'Date', 'Revenue (Net Payable)', 'Cost', 'Profit/Loss');
 
         $callback = function() use($orders, $columns) {
             $file = fopen('php://output', 'w');
             fputcsv($file, $columns);
+            $recipeCostCache = [];
             foreach ($orders as $order) {
-                $total_cost = 0;
-                foreach($order->items as $item) {
-                    $total_cost += ($item->product->cost_price ?? 0) * $item->quantity;
-                }
+                $total_cost = $this->calculatePosOrderCost($order, $recipeCostCache);
+                $revenue = (float) $order->payable_amount;
                 fputcsv($file, array(
                     $order->order_number,
                     date('Y-m-d', strtotime($order->order_date)),
-                    $order->total_amount,
+                    $revenue,
                     $total_cost,
-                    $order->total_amount - $total_cost
+                    round($revenue - $total_cost, 2)
                 ));
             }
             fclose($file);
@@ -315,12 +344,18 @@ class ReportController extends Controller
      */
     public function exportPosProfitLossPdf(Request $request)
     {
-        $query = PosOrder::with(['items.product'])->latest();
+        $query = PosOrder::with(['items.product'])->latest('id');
         if ($request->start_date && $request->end_date) {
-            $query->whereBetween('order_date', [$request->start_date, $request->end_date]);
+            $query->whereBetween(DB::raw('DATE(order_date)'), [$request->start_date, $request->end_date]);
         }
         $query->where('order_status', 'completed');
         $orders = $query->get();
+
+        $recipeCostCache = [];
+        foreach ($orders as $order) {
+            $order->computed_cost = $this->calculatePosOrderCost($order, $recipeCostCache);
+        }
+
         $pdf = Pdf::loadView('admin.report.pdf.pos_profit_loss_pdf', compact('orders'));
         return $pdf->download('pos_profit_loss_' . date('Y-m-d') . '.pdf');
     }
@@ -402,9 +437,9 @@ class ReportController extends Controller
     public function exportPosSalesExcel(Request $request)
     {
         $fileName = 'pos_sales_' . date('Y-m-d') . '.csv';
-        $query = PosOrder::with('customer')->latest();
+        $query = PosOrder::with('customer')->latest('id');
         if ($request->start_date && $request->end_date) {
-            $query->whereBetween('order_date', [$request->start_date, $request->end_date]);
+            $query->whereBetween(DB::raw('DATE(order_date)'), [$request->start_date, $request->end_date]);
         }
         if ($request->order_number) {
             $query->where('order_number', 'LIKE', '%' . $request->order_number . '%');
@@ -422,18 +457,21 @@ class ReportController extends Controller
             "Expires"             => "0"
         );
 
-        $columns = array('Order ID', 'Date', 'Customer', 'Total Amount', 'Paid', 'Due', 'Status');
+        $columns = array('Order ID', 'Date', 'Customer', 'Gross Subtotal', 'Discount', 'Payable Amount', 'Paid', 'Due', 'Status');
 
         $callback = function() use($orders, $columns) {
             $file = fopen('php://output', 'w');
             fputcsv($file, $columns);
 
             foreach ($orders as $order) {
+                $disc = round((float) ($order->discount_amount ?? 0) + (float) ($order->promotional_discount ?? 0), 2);
                 fputcsv($file, array(
                     $order->order_number,
                     date('Y-m-d', strtotime($order->order_date)),
                     $order->customer->name ?? 'Walk-in',
                     $order->total_amount,
+                    $disc,
+                    $order->payable_amount,
                     $order->paid_amount,
                     $order->due_amount,
                     $order->order_status
@@ -451,9 +489,9 @@ class ReportController extends Controller
      */
     public function exportPosSalesPdf(Request $request)
     {
-        $query = PosOrder::with('customer')->latest();
+        $query = PosOrder::with('customer')->latest('id');
         if ($request->start_date && $request->end_date) {
-            $query->whereBetween('order_date', [$request->start_date, $request->end_date]);
+            $query->whereBetween(DB::raw('DATE(order_date)'), [$request->start_date, $request->end_date]);
         }
         if ($request->order_number) {
             $query->where('order_number', 'LIKE', '%' . $request->order_number . '%');

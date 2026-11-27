@@ -38,15 +38,37 @@ class PosOrder extends Model
 
     public static function generateOrderNumber()
     {
-        $latest = self::latest()->first();
-        if (!$latest) {
-            return 'ORD-1001';
+        $maxNum = self::withTrashed()
+            ->lockForUpdate()
+            ->where('order_number', 'LIKE', 'ORD-%')
+            ->selectRaw("MAX(CAST(SUBSTRING(order_number, 5) AS UNSIGNED)) as max_num")
+            ->value('max_num');
+
+        $next = $maxNum ? ((int) $maxNum + 1) : 1001;
+        if ($next < 1001) {
+            $next = 1001;
         }
-        $number = intval(str_replace('ORD-', '', $latest->order_number));
-        return 'ORD-' . ($number + 1);
+
+        return 'ORD-' . $next;
     }
+
     public function payments()
     {
         return $this->morphMany(CustomerPayment::class, 'payable');
+    }
+
+    public function collections()
+    {
+        return $this->morphMany(Collection::class, 'source')
+            ->whereIn('status', ['pending', 'accepted']);
+    }
+
+    public function returnItems()
+    {
+        return $this->hasMany(ReturnOrderItem::class, 'order_id')
+            ->where('order_type', 'pos')
+            ->whereHas('returnOrder', function ($q) {
+                $q->whereIn('status', ['pending', 'approved']);
+            });
     }
 }

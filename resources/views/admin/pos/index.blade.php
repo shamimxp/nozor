@@ -123,6 +123,262 @@
             overflow-y: auto;
             max-height: calc(100vh - 250px);
             padding-bottom: 20px;
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        @media (min-width: 992px) and (max-width: 1199.98px) {
+            .pos__product_wrapper {
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+            }
+        }
+        @media (min-width: 768px) and (max-width: 991.98px) {
+            .pos__product_wrapper {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+        }
+        @media (max-width: 767.98px) {
+            .pos__product_wrapper {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        /* Wider left product section + balanced right cart section */
+        @media (min-width: 992px) {
+            .pos-left-col {
+                flex: 0 0 60% !important;
+                max-width: 60% !important;
+            }
+            .pos-right-col {
+                flex: 0 0 40% !important;
+                max-width: 40% !important;
+            }
+        }
+        @media (min-width: 1400px) {
+            .pos-left-col {
+                flex: 0 0 61.5% !important;
+                max-width: 61.5% !important;
+            }
+            .pos-right-col {
+                flex: 0 0 38.5% !important;
+                max-width: 38.5% !important;
+            }
+        }
+
+        /* Top-right product discount badge (% or Fixed) */
+        .product_discount_badge {
+            position: absolute;
+            top: 7px;
+            right: 7px;
+            z-index: 11;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2px 7px;
+            border-radius: 6px;
+            font-size: 10.5px;
+            font-weight: 800;
+            line-height: 1.35;
+            letter-spacing: 0.2px;
+            color: #ffffff !important;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+            pointer-events: none;
+            user-select: none;
+            white-space: nowrap;
+        }
+        .product_discount_badge.badge_percent {
+            background: linear-gradient(135deg, #f5365c 0%, #e11d48 100%);
+        }
+        .product_discount_badge.badge_fixed {
+            background: linear-gradient(135deg, #ea580c 0%, #d97706 100%);
+        }
+
+        /* Product card footer: left price, right stock */
+        .product_meta_footer {
+            width: 100%;
+            margin-top: auto;
+            padding-top: 8px;
+            border-top: 1px dashed #eef0f4;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+        .product_meta_footer .product_price {
+            color: #f5365c;
+            font-weight: 700;
+            font-size: 13.5px;
+            line-height: 1.2;
+            white-space: nowrap;
+        }
+        .product_stock_pill {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 999px;
+            line-height: 1.35;
+            white-space: nowrap;
+        }
+        .product_stock_pill.stock_ok {
+            background: #ecfdf5;
+            color: #059669;
+            border: 1px solid #a7f3d0;
+        }
+        .product_stock_pill.stock_low {
+            background: #fffbeb;
+            color: #d97706;
+            border: 1px solid #fde68a;
+        }
+        .product_stock_pill.stock_zero {
+            background: #fef2f2;
+            color: #e11d48;
+            border: 1px solid #fecdd3;
+        }
+        .product_stock_pill.stock_mfg {
+            background: #eff6ff;
+            color: #1d4ed8;
+            border: 1px solid #bfdbfe;
+        }
+
+        /* Cart table & per-row discount + instant stock button */
+        .product__table {
+            overflow-x: auto;
+            overflow-y: auto;
+            min-height: 25vh;
+            max-height: 39vh;
+        }
+        .pos-cart-table {
+            width: 100%;
+            border-collapse: separate !important;
+            border-spacing: 0 8px !important;
+        }
+        .pos-cart-table thead tr th {
+            font-size: 11.5px !important;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            padding: 8px 6px !important;
+            white-space: nowrap;
+        }
+        .pos-cart-table tbody tr td {
+            padding: 7px 6px !important;
+            background: #fdfaf6;
+        }
+        .cart-qty-group {
+            display: inline-flex;
+            align-items: stretch;
+            width: 94px;
+            margin: 0 auto;
+        }
+        .cart-qty-group .qty-btn {
+            width: 26px;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: none;
+            background: #001f3f;
+            color: #fff;
+            font-size: 10px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .cart-qty-group .qty-btn:hover {
+            background: #0d325c;
+        }
+        .cart-qty-group .quantity_input {
+            width: 42px;
+            height: 28px;
+            padding: 2px 3px;
+            font-size: 12.5px;
+            font-weight: 600;
+            border: 1px solid #cbd5e1;
+            border-left: 0;
+            border-right: 0;
+            border-radius: 0;
+            text-align: center;
+            -moz-appearance: textfield;
+        }
+        .cart-qty-group .quantity_input::-webkit-outer-spin-button,
+        .cart-qty-group .quantity_input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        .cart-discount-group {
+            display: inline-flex;
+            align-items: stretch;
+            width: 118px;
+            margin: 0 auto;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            overflow: hidden;
+            background: #fff;
+        }
+        .cart-discount-group:focus-within {
+            border-color: #001f3f;
+            box-shadow: 0 0 0 2px rgba(0, 31, 63, 0.1);
+        }
+        .cart-discount-group .item_discount_value {
+            width: 60px;
+            height: 28px;
+            border: 0;
+            padding: 2px 5px;
+            font-size: 12px;
+            font-weight: 600;
+            text-align: right;
+            outline: none;
+            background: transparent;
+            -moz-appearance: textfield;
+        }
+        .cart-discount-group .item_discount_value::-webkit-outer-spin-button,
+        .cart-discount-group .item_discount_value::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        .cart-discount-group .item_discount_type {
+            width: 58px;
+            height: 28px;
+            border: 0;
+            border-left: 1px solid #e2e8f0;
+            background-color: #f1f5f9;
+            color: #0f172a;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 0 4px;
+            cursor: pointer;
+            outline: none;
+        }
+        .btn-instant-stock {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 21px;
+            height: 21px;
+            border-radius: 5px;
+            border: 1px solid #cbd5e1;
+            background: #eff6ff;
+            color: #001f3f;
+            font-size: 10px;
+            padding: 0;
+            flex-shrink: 0;
+            cursor: pointer;
+            transition: all 0.18s ease;
+        }
+        .btn-instant-stock:hover {
+            background: #001f3f;
+            color: #ffffff;
+            border-color: #001f3f;
+            transform: translateY(-1px);
+        }
+        .cart-mfg-tag {
+            font-size: 9.5px;
+            font-weight: 700;
+            padding: 1px 5px;
+            border-radius: 4px;
+            background: #eff6ff;
+            color: #1d4ed8;
+            border: 1px solid #bfdbfe;
+            flex-shrink: 0;
         }
 
         /* Select2 POS Styling */
@@ -1245,11 +1501,14 @@
                             </div>
                         </div>
 
-                        <!-- back button -->
-                        <button type="button" title="Go Back" class="btn_main header_btn opacity-color"
+                        <!-- POS Orders & Dashboard navigation -->
+                        <a href="{{ route('admin.pos-order.index') }}" title="POS Order List" class="btn_main header_btn bg-navy text-decoration-none d-inline-flex align-items-center px-2">
+                            <span><i class="fa-solid fa-receipt me-1"></i> Orders</span>
+                        </a>
+                        <a href="{{ route('admin.dashboard') }}" title="Go Back to Dashboard" class="btn_main header_btn opacity-color text-decoration-none d-inline-flex align-items-center px-2"
                                 id="back__btn">
-                            <span><i class="fa-solid fa-left"></i></span>
-                        </button>
+                            <span><i class="fa-solid fa-arrow-left me-1"></i> Dashboard</span>
+                        </a>
                     </div>
                 </div>
             </div>
@@ -1262,9 +1521,9 @@
 <div class="content_main py-4">
     <!-- container -->
     <div class="container-fluid">
-        <div class="row flex-row-reverse">
+        <div class="row flex-row-reverse g-3">
             <!-- cart column -->
-            <div class="col-lg-4 col-xl-4 col-xxl-5">
+            <div class="col-lg-5 pos-right-col">
                 <!-- cart box -->
                 <div class="cart__box">
                     <!-- card box header -->
@@ -1288,12 +1547,12 @@
                                     <i class="fa-solid fa-circle-exclamation me-1"></i> Customer selection is required.
                                 </div>
                             </div>
-                            <div class="col-6">
+                             <div class="col-6">
                                 <div class="input-group">
-                                    <input class="form-control rounded-0" type="text" id="cart_product_search" placeholder="Enter Product Name / SKU / Product bar Code">
-                                    <button type="button" class="input-group-text rounded-0 bg-navy add_btn" data-bs-target="#add_product" data-bs-toggle="modal" title="Add Product">
-                                        <i class="fa-solid fa-circle-plus"></i>
-                                    </button>
+                                    <input class="form-control rounded-0" type="text" id="cart_product_search" placeholder="Scan Barcode / Enter SKU or Product Name">
+                                    <a href="{{ route('admin.product.create') }}" target="_blank" class="input-group-text rounded-0 bg-navy add_btn text-decoration-none" title="Create New Product">
+                                        <i class="fa-solid fa-circle-plus text-white"></i>
+                                    </a>
                                 </div>
                             </div>
                         </div>
@@ -1386,20 +1645,21 @@
                         <!-- product table -->
                         <div class="product__table">
                             <!-- table -->
-                            <table class="table table-condensed table-bordered table-responsive">
+                            <table class="table table-condensed table-bordered pos-cart-table w-100 mb-0">
                                 <!-- table header -->
                                 <thead>
                                 <tr>
-                                    <th class="text-center" style="width: 46px;">#</th>
+                                    <th class="text-center" style="width: 32px;">#</th>
                                     <th class="text-start">Product</th>
-                                    <th class="text-center">Quantity</th>
-                                    <th class="text-center">Subtotal</th>
-                                    <th class="text-center">Action</th>
+                                    <th class="text-center" style="width: 102px;">Qty</th>
+                                    <th class="text-center" style="width: 126px;">Discount</th>
+                                    <th class="text-end" style="width: 96px;">Subtotal</th>
+                                    <th class="text-center" style="width: 44px;">Act</th>
                                 </tr>
                                 </thead>
                                 <tbody id="cart_table_body">
                                     <tr>
-                                        <td colspan="5" class="text-center p-4 text-muted">No items in cart</td>
+                                        <td colspan="6" class="text-center p-4 text-muted">No items in cart</td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -1483,7 +1743,7 @@
                 </div>
             </div>
             <!-- product column -->
-            <div class="col-lg-8 col-xl-9 col-xxl-7">
+            <div class="col-lg-7 pos-left-col">
                 <!-- pos product -->
                 <div class="pos__productcontent">
                     <div class="product__header__filter">
@@ -1884,48 +2144,114 @@
         <div class="pos_footer_wrapper">
             <!-- pos footer button -->
             <div class="pos_footer_btn d-flex align-items-center gap-2 flex-wrap">
-                <p> this is footer </p>
-                <!-- draft btn -->
-{{--                <button class="btn_main bg-info footer_innerbtn">--}}
-{{--                    <span><i class="fa-solid fa-notes"></i></span> Draft </button>--}}
-{{--                <!-- Quotation btn -->--}}
-{{--                <button class="btn_main bg-purple footer_innerbtn">--}}
-{{--                    <span><i class="fa-solid fa-edit"></i></span> Quotation </button>--}}
-{{--                <!-- suspend btn -->--}}
-{{--                <button class="btn_main misty-color footer_innerbtn" data-bs-target="#suspend_modalnote"--}}
-{{--                        data-bs-toggle="modal">--}}
-{{--                    <span><i class="fas fa-pause"></i></span> Suspend--}}
-{{--                </button>--}}
-{{--                <!-- Credit sale btn -->--}}
-{{--                <button class="btn_main bg-yellow footer_innerbtn">--}}
-{{--                    <span><i class="fa-solid fa-check"></i></span> Credit Sale </button>--}}
-{{--                <!-- card btn -->--}}
-{{--                <button class="btn_main bg-navy footer_innerbtn" data-bs-target="#card_payment"--}}
-{{--                        data-bs-toggle="modal">--}}
-{{--                    <span><i class="fa-solid fa-credit-card"></i></span> Card </button>--}}
-{{--                <!-- multiple payment -->--}}
-{{--                <button class="btn_main btn-success footer_innerbtn" data-bs-target="#multiple_payment"--}}
-{{--                        data-bs-toggle="modal">--}}
-{{--                    <span><i class="fas fa-money-check-alt"></i></span> Multiple Payment </button>--}}
-{{--                <!-- cash payment -->--}}
-{{--                <button type="button" id="cash_payment_btn" class="btn_main bg-primary footer_innerbtn">--}}
-{{--                    <span><i class="fas fa-money-check-alt"></i></span> Cash </button>--}}
-{{--                <!-- total payable -->--}}
-{{--                <div class="total_payable">--}}
-{{--                    <span>Total Payable:</span>--}}
-{{--                    <strong id="total_payment">000</strong>--}}
-{{--                </div>--}}
-{{--                <!-- cencel -->--}}
-{{--                <button class="btn_main misty-color footer_innerbtn">--}}
-{{--                    <span><i class="fa-solid fa-xmark"></i></span> Cencel </button>--}}
+                <a href="{{ route('admin.pos-order.due-list') }}" target="_blank" class="btn_main bg-purple footer_innerbtn text-decoration-none">
+                    <span><i class="fa-solid fa-file-invoice-dollar me-1"></i></span> POS Due List
+                </a>
+                <button type="button" id="cash_payment_btn" class="btn_main btn-success footer_innerbtn">
+                    <span><i class="fas fa-money-check-alt me-1"></i></span> Quick Full Cash
+                </button>
             </div>
             <!-- recent transection -->
-            <button class="btn_main bg-navy footer_innerbtn">
-                <span><i class="fas fa-clock"></i></span> Recent Transactions </button>
+            <button type="button" id="recent_transactions_btn" class="btn_main bg-navy footer_innerbtn">
+                <span><i class="fas fa-clock me-1"></i></span> Recent Transactions
+            </button>
         </div>
     </div>
 </footer>
 <!-- pos footer end -->
+
+<!-- Recent Transactions Modal -->
+<div class="modal fade" id="recent_transactions_modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-bottom py-3" style="background: #f8fafc;">
+                <h5 class="modal-title fw-bold mb-0" style="font-size: 16px; color: #0f172a;">
+                    <i class="fas fa-clock me-2 text-dark"></i> Recent POS Transactions
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" style="width: 28px; height: 28px; box-shadow: none;"></button>
+            </div>
+            <div class="modal-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover align-middle mb-0" style="font-size: 13px;">
+                        <thead style="background: #001f3f; color: #fff;">
+                            <tr>
+                                <th class="py-2 ps-3">Order No</th>
+                                <th class="py-2">Date</th>
+                                <th class="py-2">Customer</th>
+                                <th class="py-2 text-end">Payable</th>
+                                <th class="py-2 text-end">Paid</th>
+                                <th class="py-2 text-end">Due</th>
+                                <th class="py-2 text-center">Status</th>
+                                <th class="py-2 text-center pe-3">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recent_transactions_tbody">
+                            <tr>
+                                <td colspan="8" class="text-center py-4 text-muted">Loading...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer border-top py-2 px-3 justify-content-between">
+                <a href="{{ route('admin.pos-order.index') }}" target="_blank" class="btn btn-outline-dark btn-sm">View All POS Orders</a>
+                <button type="button" class="btn btn-navy btn-sm text-white px-3" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Instant Stock Update Modal -->
+<div class="modal fade" id="instant_stock_modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 440px;">
+        <div class="modal-content border-0 shadow">
+            <form id="instant_stock_form">
+                <div class="modal-header border-bottom py-3" style="background: #f8fafc;">
+                    <h5 class="modal-title fw-bold d-flex align-items-center gap-2 mb-0" style="font-size: 16px; color: #0f172a;">
+                        <span class="d-inline-flex align-items-center justify-content-center rounded" style="width: 28px; height: 28px; background: #001f3f; color: #fff; font-size: 13px;">
+                            <i class="fa-solid fa-boxes-stacked"></i>
+                        </span>
+                        Instant Stock Update
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" style="width: 28px; height: 28px; box-shadow: none;"></button>
+                </div>
+                <div class="modal-body p-3">
+                    <input type="hidden" id="instant_stock_product_id" name="product_id">
+                    <div class="d-flex align-items-center gap-3 p-2 mb-3 rounded" style="background: #f8fafc; border: 1px solid #e2e8f0;">
+                        <img id="instant_stock_product_img" src="{{ asset('images/no-image.png') }}" alt="Product" style="width: 46px; height: 46px; object-fit: cover; border-radius: 6px; border: 1px solid #e2e8f0; background: #fff;">
+                        <div class="overflow-hidden flex-grow-1">
+                            <div id="instant_stock_product_name" class="fw-bold text-dark text-truncate" style="font-size: 14px;">Product Name</div>
+                            <div class="d-flex align-items-center gap-2 mt-1">
+                                <span class="small text-secondary">Current Stock:</span>
+                                <span id="instant_stock_current" class="badge bg-secondary" style="font-size: 11.5px;">0</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="instant_stock_add_qty" class="form-label fw-bold small text-dark mb-1">Add Stock Quantity <span class="text-danger">*</span></label>
+                        <input type="number" min="1" step="1" class="form-control rounded" id="instant_stock_add_qty" name="add_quantity" placeholder="Enter quantity to increase (e.g. 10)" required>
+                        <div class="d-flex justify-content-between align-items-center mt-2 px-1">
+                            <span class="small text-muted">New Total Stock Preview:</span>
+                            <span id="instant_stock_preview" class="fw-bold text-success" style="font-size: 13.5px;">0</span>
+                        </div>
+                    </div>
+
+                    <div class="mb-1">
+                        <label for="instant_stock_note" class="form-label small text-secondary mb-1">Note (Optional)</label>
+                        <input type="text" class="form-control form-control-sm rounded" id="instant_stock_note" name="note" placeholder="Instant stock addition from POS">
+                    </div>
+                </div>
+                <div class="modal-footer border-top py-2 px-3 justify-content-end gap-2">
+                    <button type="button" class="btn btn-light btn-sm px-3 py-2 rounded" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" id="submit_instant_stock_btn" class="btn btn-navy btn-sm px-4 py-2 text-white rounded">
+                        <i class="fa-solid fa-plus me-1"></i> Increase Stock
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 <!-- Discount Modal -->
 <div class="modal fade" id="discount_modal">
     <div class="modal-dialog modal-dialog-centered">
@@ -2010,7 +2336,7 @@ $(document).ready(function() {
     });
 
     let currentOffset = 0;
-    let currentLimit = 36;
+    let currentLimit = 30;
     let isLoading = false;
 
     window.loadProducts = function(append = false) {
@@ -2020,7 +2346,7 @@ $(document).ready(function() {
 
         if (!append) {
             currentOffset = 0;
-            currentLimit = 36;
+            currentLimit = 30;
             $('#pos_product_list').html('<div class="w-100 d-flex justify-content-center align-items-center" style="grid-column: 1 / -1; min-height: 200px;"><div class="spinner-border text-primary" role="status"></div></div>');
             $('#load_more_btn').hide();
         } else {
@@ -2052,7 +2378,7 @@ $(document).ready(function() {
                     $('#load_more_loader').show();
                     $('#load_more_btn').show().html('Load More').prop('disabled', false);
                     currentOffset += currentLimit;
-                    currentLimit = 12;
+                    currentLimit = 15;
                 } else {
                     $('#load_more_loader').hide();
                     $('#load_more_btn').hide();
@@ -2114,7 +2440,113 @@ $(document).ready(function() {
         clearTimeout(searchTimer);
         searchTimer = setTimeout(function() {
             loadProducts();
-        }, 500);
+        }, 400);
+    });
+
+    // Barcode / SKU Enter-key instant add to cart
+    $('#cart_product_search').on('keydown', function(e) {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        const term = $.trim($(this).val());
+        if (!term) return;
+
+        clearTimeout(searchTimer);
+        $.ajax({
+            url: "{{ route('admin.pos.getProducts') }}",
+            type: "GET",
+            data: {
+                search: term,
+                barcode_scan: 1,
+                limit: 30
+            },
+            success: function(res) {
+                if (res && res.exact_item) {
+                    const p = res.exact_item;
+                    if (p.isOutOfStock) {
+                        toastr.warning(`"${p.name}" is currently out of stock!`);
+                        return;
+                    }
+                    if (cart[p.id]) {
+                        cart[p.id].stock = p.stock;
+                        cart[p.id].isManufacturer = Boolean(p.isManufacturer);
+                        if (cart[p.id].quantity < p.stock) {
+                            cart[p.id].quantity++;
+                        } else {
+                            toastr.warning('No more stock available!');
+                            return;
+                        }
+                    } else {
+                        cart[p.id] = {
+                            id: p.id,
+                            name: p.name,
+                            image: p.image,
+                            price: parseFloat(p.price),
+                            quantity: 1,
+                            stock: parseInt(p.stock, 10),
+                            isManufacturer: Boolean(p.isManufacturer),
+                            discountType: normalizeDiscountType(p.discountType),
+                            discountAmount: Math.max(0, parseFloat(p.discountAmount) || 0)
+                        };
+                    }
+                    updateCart();
+                    $('#cart_product_search, #product_search').val('');
+                    loadProducts();
+                    toastr.success(`Added "${p.name}" to cart`);
+                } else {
+                    $('#pos_product_list').html(res.html);
+                    toastr.info('No exact barcode/SKU match — showing matching products.');
+                }
+            }
+        });
+    });
+
+    // Recent POS Transactions modal loader
+    $('#recent_transactions_btn').on('click', function() {
+        const modalEl = document.getElementById('recent_transactions_modal');
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+        $('#recent_transactions_tbody').html('<tr><td colspan="8" class="text-center py-4 text-muted"><span class="spinner-border spinner-border-sm me-2"></span>Loading recent orders...</td></tr>');
+        modal.show();
+
+        $.ajax({
+            url: "{{ route('admin.pos.recentOrders') }}",
+            type: "GET",
+            success: function(res) {
+                if (!res.orders || !res.orders.length) {
+                    $('#recent_transactions_tbody').html('<tr><td colspan="8" class="text-center py-4 text-muted">No recent POS transactions found.</td></tr>');
+                    return;
+                }
+                let rows = '';
+                res.orders.forEach(function(o) {
+                    const statusBadge = o.order_status === 'completed'
+                        ? '<span class="badge bg-success">Completed</span>'
+                        : (o.order_status === 'cancelled'
+                            ? '<span class="badge bg-danger">Cancelled</span>'
+                            : `<span class="badge bg-warning text-dark">${escapeHtml(o.order_status)}</span>`);
+                    rows += `
+                        <tr>
+                            <td class="ps-3 fw-bold">#${escapeHtml(o.order_number)}</td>
+                            <td>${escapeHtml(o.order_date)}</td>
+                            <td>
+                                <div class="fw-semibold">${escapeHtml(o.customer_name)}</div>
+                                ${o.customer_phone ? `<small class="text-muted">${escapeHtml(o.customer_phone)}</small>` : ''}
+                            </td>
+                            <td class="text-end fw-bold">৳ ${escapeHtml(o.payable_amount)}</td>
+                            <td class="text-end text-success">৳ ${escapeHtml(o.paid_amount)}</td>
+                            <td class="text-end ${o.has_due ? 'text-danger fw-bold' : 'text-muted'}">৳ ${escapeHtml(o.due_amount)}</td>
+                            <td class="text-center">${statusBadge}</td>
+                            <td class="text-center pe-3">
+                                <a href="${escapeHtml(o.show_url)}" target="_blank" class="btn btn-sm btn-outline-dark py-0 px-2 me-1" title="View / Print Invoice"><i class="fa-solid fa-eye"></i></a>
+                                <a href="${escapeHtml(o.pdf_url)}" class="btn btn-sm btn-outline-danger py-0 px-2" title="Download PDF"><i class="fa-solid fa-file-pdf"></i></a>
+                            </td>
+                        </tr>
+                    `;
+                });
+                $('#recent_transactions_tbody').html(rows);
+            },
+            error: function() {
+                $('#recent_transactions_tbody').html('<tr><td colspan="8" class="text-center py-4 text-danger">Failed to load recent transactions.</td></tr>');
+            }
+        });
     });
 
     // Infinite Scrolling removed in favor of Load More button
@@ -2136,7 +2568,41 @@ $(document).ready(function() {
     };
     let selectedPaymentMethod = 'Cash';
     const promotionalOffers = @json($promotionalOffers ?? []);
-    renderCart();
+    function normalizeDiscountType(rawType) {
+        const t = String(rawType || '').toLowerCase();
+        return (t === 'percentage' || t === 'percent') ? 'percentage' : 'fixed';
+    }
+
+    function escapeHtml(str) {
+        return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function calcItemMetrics(item) {
+        const price = Math.max(0, parseFloat(item.price) || 0);
+        const qty = Math.max(1, parseInt(item.quantity, 10) || 1);
+        const gross = Math.round(price * qty * 100) / 100;
+        const dType = normalizeDiscountType(item.discountType);
+        const rawVal = Math.max(0, parseFloat(item.discountAmount) || 0);
+
+        let discount = 0;
+        if (dType === 'percentage') {
+            const pct = Math.min(100, rawVal);
+            discount = Math.round((gross * pct) / 100 * 100) / 100;
+        } else {
+            discount = Math.round(rawVal * 100) / 100;
+        }
+
+        if (discount > gross) discount = gross;
+        if (discount < 0) discount = 0;
+
+        const net = Math.max(0, Math.round((gross - discount) * 100) / 100);
+        return { price, qty, gross, discount, net, dType };
+    }
 
     function findPromotionalOffer(productId, quantity) {
         const qty = parseInt(quantity, 10) || 0;
@@ -2177,7 +2643,6 @@ $(document).ready(function() {
         for (let id in cart) {
             const item = cart[id];
             const offer = findPromotionalOffer(item.id, item.quantity);
-            // Re-rank by actual money saved when price is known
             const candidates = promotionalOffers.filter(function (o) {
                 return parseInt(o.product_id, 10) === parseInt(item.id, 10)
                     && item.quantity >= parseInt(o.from_qty, 10)
@@ -2197,15 +2662,25 @@ $(document).ready(function() {
         return Math.round(total * 100) / 100;
     }
 
+    // Normalize restored session items
+    Object.keys(cart).forEach(function (key) {
+        cart[key].discountType = normalizeDiscountType(cart[key].discountType);
+        cart[key].discountAmount = Math.max(0, parseFloat(cart[key].discountAmount) || 0);
+        cart[key].isManufacturer = Boolean(cart[key].isManufacturer);
+    });
+    renderCart();
+
     // Add to cart
     $(document).on('click', '.product__box:not(.stock__out)', function() {
-        const id = $(this).data('id');
-        const name = $(this).data('name');
-        const image = $(this).data('image') || $(this).find('.product_thumb img').attr('src') || $(this).find('img').attr('src') || "{{ asset('images/no-image.png') }}";
-        const price = parseFloat($(this).data('price'));
-        const stock = parseInt($(this).data('stock'));
-        const discountType = $(this).data('discount-type');
-        const discountAmount = parseFloat($(this).data('discount-amount')) || 0;
+        const $card = $(this);
+        const id = $card.data('id');
+        const name = $card.attr('data-name') || $card.data('name');
+        const image = $card.attr('data-image') || $card.find('.product_thumb img').attr('src') || "{{ asset('images/no-image.png') }}";
+        const price = parseFloat($card.attr('data-price'));
+        const stock = parseInt($card.attr('data-stock'), 10);
+        const isManufacturer = parseInt($card.attr('data-is-manufacturer'), 10) === 1;
+        const discountType = normalizeDiscountType($card.attr('data-discount-type'));
+        const discountAmount = Math.max(0, parseFloat($card.attr('data-discount-amount')) || 0);
 
         if (isNaN(price) || price <= 0) {
             toastr.warning('This product cannot be sold because its price is 0 or invalid.');
@@ -2213,6 +2688,8 @@ $(document).ready(function() {
         }
 
         if (cart[id]) {
+            cart[id].stock = stock;
+            cart[id].isManufacturer = isManufacturer;
             if (cart[id].quantity < stock) {
                 cart[id].quantity++;
             } else {
@@ -2226,6 +2703,7 @@ $(document).ready(function() {
                 price: price,
                 quantity: 1,
                 stock: stock,
+                isManufacturer: isManufacturer,
                 discountType: discountType,
                 discountAmount: discountAmount
             };
@@ -2269,6 +2747,44 @@ $(document).ready(function() {
         persistCart();
     }
 
+    // Real-time update of row subtotals & summary without destroying active input focus
+    function recalculateCartRealtime() {
+        let lineCount = 0;
+        let totalQty = 0;
+        let subtotal = 0;
+        let totalProductDiscount = 0;
+
+        for (let id in cart) {
+            const item = cart[id];
+            const m = calcItemMetrics(item);
+
+            subtotal += m.gross;
+            totalProductDiscount += m.discount;
+            lineCount++;
+            totalQty += m.qty;
+
+            const $row = $(`#cart_table_body tr.cart__product[data-id="${id}"]`);
+            if ($row.length) {
+                $row.find('.subtotal__amount').text(m.net.toFixed(2));
+                if (m.discount > 0) {
+                    $row.find('.gross__strike').text('৳ ' + m.gross.toFixed(2)).show();
+                    $row.find('.row_disc_hint').text(`(-৳${m.discount.toFixed(2)})`).show();
+                } else {
+                    $row.find('.gross__strike').hide();
+                    $row.find('.row_disc_hint').hide();
+                }
+            }
+        }
+
+        subtotal = Math.round(subtotal * 100) / 100;
+        totalProductDiscount = Math.round(totalProductDiscount * 100) / 100;
+
+        $('#total_items').text(lineCount);
+        $('#total_quantity').text(totalQty);
+        calculateSummary(subtotal, totalProductDiscount);
+        persistCart();
+    }
+
     function renderCart() {
         let html = '';
         let lineCount = 0;
@@ -2279,54 +2795,76 @@ $(document).ready(function() {
 
         for (let id in cart) {
             const item = cart[id];
-            const itemOriginalTotal = item.price * item.quantity;
+            const m = calcItemMetrics(item);
 
-            // Calculate item discount
-            let itemDiscount = 0;
-            if (item.discountType === 'percentage') {
-                itemDiscount = (itemOriginalTotal * item.discountAmount) / 100;
-            } else {
-                itemDiscount = item.discountAmount * item.quantity;
-            }
-
-            subtotal += itemOriginalTotal;
-            totalProductDiscount += itemDiscount;
+            subtotal += m.gross;
+            totalProductDiscount += m.discount;
             lineCount++;
-            totalQty += item.quantity;
+            totalQty += m.qty;
+
+            const safeName = escapeHtml(item.name);
+            const imgSrc = escapeHtml(item.image || "{{ asset('images/no-image.png') }}");
+            const discInputValue = (item.discountAmount !== undefined && item.discountAmount !== null) ? item.discountAmount : 0;
+
+            const stockActionHtml = !item.isManufacturer
+                ? `<button type="button" class="btn-instant-stock open_stock_modal" data-id="${item.id}" title="Instant Stock Increase">
+                        <i class="fa-solid fa-boxes-stacked"></i>
+                   </button>`
+                : `<span class="cart-mfg-tag" title="Manufacture Product (Made to Order)">Mfg</span>`;
+
+            const stockSubInfo = !item.isManufacturer
+                ? `<span class="text-muted ms-1" style="font-size: 11px;">· Stk: <strong class="cart_item_stock_val">${item.stock}</strong></span>`
+                : '';
 
             html += `
                 <tr class="cart__product" data-id="${item.id}">
-                    <td class="text-center align-middle fw-bold text-muted" style="width: 46px;">${serial++}</td>
-                    <td style="width: 36%;">
+                    <td class="text-center align-middle fw-bold text-muted" style="width: 32px; font-size: 12px;">${serial++}</td>
+                    <td>
                         <div class="d-flex align-items-center">
-                            <img src="${item.image || "{{ asset('images/no-image.png') }}"}" alt="${item.name}" style="width: 42px; height: 42px; object-fit: cover; border-radius: 6px; margin-right: 10px; border: 1px solid #e2e8f0; flex-shrink: 0;">
-                            <div class="overflow-hidden">
-                                <h4 class="cart__product_title text-truncate mb-0" style="font-size: 13px; font-weight: 600;" title="${item.name}">${item.name}</h4>
-                                <p class="product_cart_price mb-0">
-                                    <span class="product_price_amount text-success font-weight-bold">৳ ${item.price.toFixed(2)}</span>
-                                    ${item.discountAmount > 0 ? `<small class="text-danger ms-1">(-${item.discountType === 'percentage' ? item.discountAmount+'%' : '৳'+item.discountAmount})</small>` : ''}
+                            <img src="${imgSrc}" alt="${safeName}" style="width: 38px; height: 38px; object-fit: cover; border-radius: 6px; margin-right: 8px; border: 1px solid #e2e8f0; flex-shrink: 0;">
+                            <div class="overflow-hidden flex-grow-1" style="min-width: 0;">
+                                <div class="d-flex align-items-center gap-1">
+                                    <h4 class="cart__product_title text-truncate mb-0" style="font-size: 12.5px; font-weight: 600;" title="${safeName}">${safeName}</h4>
+                                    ${stockActionHtml}
+                                </div>
+                                <p class="product_cart_price mb-0" style="font-size: 12px; line-height: 1.3;">
+                                    <span class="product_price_amount text-success fw-bold">৳ ${m.price.toFixed(2)}</span>
+                                    ${stockSubInfo}
+                                    <small class="text-danger ms-1 row_disc_hint" style="${m.discount > 0 ? '' : 'display:none;'}">(-৳${m.discount.toFixed(2)})</small>
                                 </p>
                             </div>
                         </div>
                     </td>
-                    <td style="width: 27%;">
-                        <div class="input-group">
-                            <button class="input-group-text rounded-0 bg-navy add_btn decress_quantity" data-id="${item.id}">
-                                <i class="fa-solid fa-minus text-white"></i>
+                    <td class="text-center">
+                        <div class="cart-qty-group">
+                            <button type="button" class="qty-btn decress_quantity" data-id="${item.id}">
+                                <i class="fa-solid fa-minus"></i>
                             </button>
-                            <input class="form-control text-center quantity_input" type="number" min="1" data-id="${item.id}" value="${item.quantity}">
-                            <button class="input-group-text rounded-0 bg-navy add_btn incress_quantity" data-id="${item.id}">
-                                <i class="fa-solid fa-plus text-white"></i>
+                            <input class="quantity_input" type="number" min="1" data-id="${item.id}" value="${m.qty}">
+                            <button type="button" class="qty-btn incress_quantity" data-id="${item.id}">
+                                <i class="fa-solid fa-plus"></i>
                             </button>
                         </div>
                     </td>
-                    <td style="width: 23%;">
-                        <p class="product_item_subtotal text-center mb-0">
-                          ৳ <span class="subtotal__amount">${itemOriginalTotal.toFixed(2)}</span>
-                        </p>
+                    <td class="text-center">
+                        <div class="cart-discount-group">
+                            <input type="number" min="0" step="any" class="item_discount_value" data-id="${item.id}" value="${discInputValue}" placeholder="0">
+                            <select class="item_discount_type" data-id="${item.id}" title="Discount Type">
+                                <option value="fixed" ${m.dType === 'fixed' ? 'selected' : ''}>Fixed</option>
+                                <option value="percentage" ${m.dType === 'percentage' ? 'selected' : ''}>%</option>
+                            </select>
+                        </div>
                     </td>
-                    <td style="width: 10%;" class="text-center">
-                        <button type="button" class="cart_actionBtn btn_main misty-color remove_item" data-id="${item.id}">
+                    <td class="text-end">
+                        <div class="lh-sm">
+                            <small class="text-muted text-decoration-line-through d-block gross__strike" style="font-size: 10.5px; ${m.discount > 0 ? '' : 'display:none;'}">৳ ${m.gross.toFixed(2)}</small>
+                            <span class="product_item_subtotal fw-bold text-dark" style="font-size: 13px; white-space: nowrap;">
+                                ৳ <span class="subtotal__amount">${m.net.toFixed(2)}</span>
+                            </span>
+                        </div>
+                    </td>
+                    <td class="text-center">
+                        <button type="button" class="cart_actionBtn btn_main misty-color remove_item" data-id="${item.id}" style="padding: 4px 8px;">
                             <i class="fa-solid fa-trash"></i>
                         </button>
                     </td>
@@ -2334,7 +2872,10 @@ $(document).ready(function() {
             `;
         }
 
-        $('#cart_table_body').html(html || '<tr><td colspan="5" class="text-center p-4 text-muted">No items in cart</td></tr>');
+        subtotal = Math.round(subtotal * 100) / 100;
+        totalProductDiscount = Math.round(totalProductDiscount * 100) / 100;
+
+        $('#cart_table_body').html(html || '<tr><td colspan="6" class="text-center p-4 text-muted">No items in cart</td></tr>');
         $('#total_items').text(lineCount);
         $('#total_quantity').text(totalQty);
         calculateSummary(subtotal, totalProductDiscount);
@@ -2451,15 +2992,36 @@ function updateDynamicChange() {
 
     $(document).on('click', '.decress_quantity', function() {
         const id = $(this).data('id');
-        if (cart[id].quantity > 1) {
+        if (cart[id] && cart[id].quantity > 1) {
             cart[id].quantity--;
+            const newGross = Math.round(cart[id].price * cart[id].quantity * 100) / 100;
+            if (cart[id].discountType === 'fixed' && cart[id].discountAmount > newGross) {
+                cart[id].discountAmount = newGross;
+            }
             updateCart();
         }
     });
 
+    $(document).on('input', '.quantity_input', function() {
+        const id = $(this).data('id');
+        if (!cart[id]) return;
+        const raw = parseInt($(this).val(), 10);
+        if (isNaN(raw) || raw < 1) return;
+
+        if (raw > cart[id].stock) {
+            toastr.warning('Only ' + cart[id].stock + ' items in stock!');
+            cart[id].quantity = cart[id].stock;
+            $(this).val(cart[id].stock);
+        } else {
+            cart[id].quantity = raw;
+        }
+        recalculateCartRealtime();
+    });
+
     $(document).on('change', '.quantity_input', function() {
         const id = $(this).data('id');
-        let newQty = parseInt($(this).val());
+        if (!cart[id]) return;
+        let newQty = parseInt($(this).val(), 10);
 
         if (isNaN(newQty) || newQty < 1) {
             newQty = 1;
@@ -2472,6 +3034,172 @@ function updateDynamicChange() {
 
         cart[id].quantity = newQty;
         updateCart();
+    });
+
+    // Real-time per-product discount input & type handlers
+    $(document).on('input', '.item_discount_value', function() {
+        const id = $(this).data('id');
+        if (!cart[id]) return;
+
+        let val = parseFloat($(this).val());
+        if (isNaN(val) || val < 0) {
+            val = 0;
+        }
+
+        const gross = Math.round(cart[id].price * cart[id].quantity * 100) / 100;
+        if (cart[id].discountType === 'percentage' && val > 100) {
+            val = 100;
+            $(this).val(100);
+            toastr.warning('Percentage discount cannot exceed 100%.');
+        } else if (cart[id].discountType === 'fixed' && val > gross) {
+            val = gross;
+            $(this).val(gross);
+            toastr.warning('Fixed discount cannot exceed product subtotal (৳' + gross.toFixed(2) + ').');
+        }
+
+        cart[id].discountAmount = val;
+        recalculateCartRealtime();
+    });
+
+    $(document).on('blur', '.item_discount_value', function() {
+        const id = $(this).data('id');
+        if (!cart[id]) return;
+        if ($(this).val() === '' || parseFloat($(this).val()) < 0) {
+            $(this).val(0);
+            cart[id].discountAmount = 0;
+            recalculateCartRealtime();
+        }
+    });
+
+    $(document).on('change', '.item_discount_type', function() {
+        const id = $(this).data('id');
+        if (!cart[id]) return;
+
+        const newType = normalizeDiscountType($(this).val());
+        cart[id].discountType = newType;
+
+        const gross = Math.round(cart[id].price * cart[id].quantity * 100) / 100;
+        if (newType === 'percentage' && cart[id].discountAmount > 100) {
+            cart[id].discountAmount = 100;
+            toastr.info('Discount capped at 100%.');
+        } else if (newType === 'fixed' && cart[id].discountAmount > gross) {
+            cart[id].discountAmount = gross;
+        }
+
+        updateCart();
+    });
+
+    // Instant Stock Update Popup handlers
+    $(document).on('click', '.open_stock_modal', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+
+        const id = $(this).data('id');
+        const item = cart[id];
+        if (!item) return;
+
+        if (item.isManufacturer) {
+            toastr.warning('Manufacture product stock cannot be increased.');
+            return;
+        }
+
+        $('#instant_stock_product_id').val(item.id);
+        $('#instant_stock_product_name').text(item.name);
+        $('#instant_stock_product_img').attr('src', item.image || "{{ asset('images/no-image.png') }}");
+        $('#instant_stock_current').text(item.stock);
+        $('#instant_stock_add_qty').val('');
+        $('#instant_stock_note').val('');
+        $('#instant_stock_preview').text(item.stock);
+
+        const modalEl = document.getElementById('instant_stock_modal');
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+        modal.show();
+        setTimeout(function() {
+            $('#instant_stock_add_qty').trigger('focus');
+        }, 250);
+    });
+
+    $('#instant_stock_add_qty').on('input', function() {
+        const currentStock = parseInt($('#instant_stock_current').text(), 10) || 0;
+        const addQty = Math.max(0, parseInt($(this).val(), 10) || 0);
+        $('#instant_stock_preview').text(currentStock + addQty);
+    });
+
+    $('#instant_stock_form').on('submit', function(e) {
+        e.preventDefault();
+
+        const productId = parseInt($('#instant_stock_product_id').val(), 10);
+        const addQty = parseInt($('#instant_stock_add_qty').val(), 10);
+        const note = $('#instant_stock_note').val();
+
+        if (!productId || isNaN(addQty) || addQty < 1) {
+            toastr.error('Please enter a valid stock quantity (minimum 1).');
+            return;
+        }
+
+        const $btn = $('#submit_instant_stock_btn');
+        $btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Updating...');
+
+        $.ajax({
+            url: "{{ route('admin.pos.updateStock') }}",
+            type: "POST",
+            data: {
+                _token: $('meta[name="csrf-token"]').attr('content'),
+                product_id: productId,
+                add_quantity: addQty,
+                note: note
+            },
+            success: function(res) {
+                if (res.success) {
+                    const newStock = parseInt(res.new_stock, 10);
+
+                    // Update cart item stock immediately
+                    if (cart[productId]) {
+                        cart[productId].stock = newStock;
+                    }
+
+                    // Update product card on the left grid immediately
+                    const $card = $(`.product__box[data-id="${productId}"]`);
+                    if ($card.length) {
+                        $card.attr('data-stock', newStock).data('stock', newStock);
+                        $card.attr('data-actual-stock', newStock).data('actual-stock', newStock);
+                        if (newStock > 0) {
+                            $card.removeClass('stock__out');
+                            $card.find('.stock-out-overlay, .corner-ribbon-wrap').remove();
+                        }
+                        const $pill = $card.find(`[data-stock-pill="${productId}"]`);
+                        if ($pill.length) {
+                            $pill.removeClass('stock_ok stock_low stock_zero')
+                                 .addClass(newStock <= 0 ? 'stock_zero' : (newStock <= 10 ? 'stock_low' : 'stock_ok'))
+                                 .text('Stock: ' + newStock);
+                        }
+                    }
+
+                    renderCart();
+                    persistCart(true);
+
+                    const modalEl = document.getElementById('instant_stock_modal');
+                    const modalInstance = bootstrap.Modal.getInstance(modalEl);
+                    if (modalInstance) modalInstance.hide();
+
+                    toastr.success(res.message || 'Stock updated successfully!');
+                } else {
+                    toastr.error(res.message || 'Could not update stock.');
+                }
+            },
+            error: function(xhr) {
+                const json = xhr.responseJSON || {};
+                if (json.errors) {
+                    const msgs = Object.values(json.errors).map(arr => arr[0]).join('<br>');
+                    toastr.error(msgs);
+                } else {
+                    toastr.error(json.message || 'Failed to update stock.');
+                }
+            },
+            complete: function() {
+                $btn.prop('disabled', false).html('<i class="fa-solid fa-plus me-1"></i> Increase Stock');
+            }
+        });
     });
 
 
@@ -2577,7 +3305,9 @@ function updateDynamicChange() {
         const discountType = extraDiscount.type;
         const discountValue = extraDiscount.amount;
         const subtotal = parseFloat($('#summary_subtotal').text().replace(/,/g, '')) || 0;
-        const totalDiscount = (parseFloat($('#summary_product_discount').text().replace(/,/g, '')) || 0) + (parseFloat($('#summary_extra_discount').text().replace(/,/g, '')) || 0);
+        const productDiscountTotal = parseFloat($('#summary_product_discount').text().replace(/,/g, '')) || 0;
+        const extraDiscountTotal = parseFloat($('#summary_extra_discount').text().replace(/,/g, '')) || 0;
+        const totalDiscount = Math.round((productDiscountTotal + extraDiscountTotal) * 100) / 100;
         const promotionalDiscount = parseFloat($('#summary_promotional_discount').text().replace(/,/g, '')) || 0;
         const payableAmount = parseFloat($('#summary_total').text().replace(/,/g, '')) || 0;
         const paidAmount = parseFloat($('#summary_paid_amount').val()) || 0;
@@ -2607,6 +3337,7 @@ function updateDynamicChange() {
                         items: items,
                         total_amount: subtotal,
                         discount_amount: totalDiscount,
+                        extra_discount_amount: extraDiscountTotal,
                         promotional_discount: promotionalDiscount,
                         payable_amount: payableAmount,
                         paid_amount: paidAmount,

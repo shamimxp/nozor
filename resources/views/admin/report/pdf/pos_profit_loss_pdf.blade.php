@@ -92,19 +92,24 @@
             @endphp
             @foreach($orders as $index => $order)
             @php
-                $cost = 0;
-                foreach($order->items as $item) {
-                    $cost += ($item->product->cost_price ?? 0) * $item->quantity;
+                if (isset($order->computed_cost)) {
+                    $cost = (float) $order->computed_cost;
+                } else {
+                    $cost = 0;
+                    foreach($order->items as $item) {
+                        $cost += ($item->product->cost_price ?? 0) * $item->quantity;
+                    }
                 }
-                $profit = $order->total_amount - $cost;
-                $totalRevenue += $order->total_amount;
+                $revenue = (float) $order->payable_amount;
+                $profit = $revenue - $cost;
+                $totalRevenue += $revenue;
                 $totalCost += $cost;
             @endphp
             <tr>
                 <td>{{ $index + 1 }}</td>
                 <td>{{ date('d M, Y', strtotime($order->order_date)) }}</td>
                 <td>{{ $order->order_number }}</td>
-                <td class="text-right">TK {{ number_format($order->total_amount, 2) }}</td>
+                <td class="text-right">TK {{ number_format($revenue, 2) }}</td>
                 <td class="text-right">TK {{ number_format($cost, 2) }}</td>
                 <td class="text-right {{ $profit >= 0 ? 'text-success' : 'text-danger' }}">TK {{ number_format($profit, 2) }}</td>
             </tr>

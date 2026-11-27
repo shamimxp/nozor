@@ -199,7 +199,12 @@ class CollectionController extends Controller
     public function create()
     {
         $dealers = Dealer::where('status', 1)->orderBy('name')->get();
-        $posOrders = PosOrder::where('due_amount', '>', 0)->with('customer')->latest()->take(100)->get();
+        $posOrders = PosOrder::where('due_amount', '>', 0)
+            ->where('order_status', '!=', 'cancelled')
+            ->with('customer')
+            ->latest()
+            ->take(100)
+            ->get();
         $webOrders = WebOrder::latest()->take(100)->get();
         $customers = Customer::orderBy('name')->get();
 
@@ -276,6 +281,14 @@ class CollectionController extends Controller
             if ($request->collection_type === 'pos_order') {
                 $request->validate(['pos_order_id' => 'required|exists:pos_orders,id']);
                 $order = PosOrder::lockForUpdate()->findOrFail($request->pos_order_id);
+
+                if ($order->order_status === 'cancelled') {
+                    DB::rollBack();
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Cannot collect payment against a cancelled POS order.'
+                    ], 422);
+                }
 
                 if ($request->amount > ($order->due_amount + 0.01)) {
                     DB::rollBack();
@@ -505,6 +518,9 @@ class CollectionController extends Controller
                     'source_id'       => $order->id,
                     'amount'          => $request->amount,
                     'payment_method'  => $request->payment_method,
+                    'status'          => 'accepted',
+                    'accepted_at'     => now(),
+                    'accepted_by'     => $adminId,
                     'payment_date'    => $request->payment_date,
                     'note'            => $request->note,
                     'created_by'      => $adminId,
@@ -512,6 +528,13 @@ class CollectionController extends Controller
 
             } elseif ($request->payable_type === 'POSOrder') {
                 $order = PosOrder::lockForUpdate()->findOrFail($request->payable_id);
+                if ($order->order_status === 'cancelled') {
+                    DB::rollBack();
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Cannot record payment for a cancelled POS order.'
+                    ], 422);
+                }
                 if ($request->amount > ($order->due_amount + 0.01)) {
                     DB::rollBack();
                     return response()->json([
@@ -520,36 +543,39 @@ class CollectionController extends Controller
                     ], 422);
                 }
 
-                $order->increment('paid_amount', $request->amount);
-                $order->decrement('due_amount', $request->amount);
-
-                $fresh = $order->fresh();
-                $order->update([
-                    'payment_status' => $fresh->due_amount <= 0.001 ? 'paid' : 'partial'
-                ]);
+                $order->paid_amount = round((float) $order->paid_amount + (float) $request->amount, 2);
+                $order->due_amount  = max(0, round((float) $order->due_amount - (float) $request->amount, 2));
+                $order->payment_status = $order->due_amount <= 0.001 ? 'paid' : 'partial';
+                if ($order->due_amount <= 0.001) {
+                    $order->due_amount = 0.00;
+                }
+                $order->save();
 
                 $collection = Collection::create([
                     'collection_no'   => Collection::generateCollectionNo(),
                     'collection_type' => 'pos_order',
                     'party_type'      => Customer::class,
-                    'party_id'        => $request->customer_id,
+                    'party_id'        => $request->customer_id ?: $order->customer_id,
                     'source_type'     => PosOrder::class,
                     'source_id'       => $order->id,
                     'amount'          => $request->amount,
                     'payment_method'  => $request->payment_method,
+                    'status'          => 'accepted',
+                    'accepted_at'     => now(),
+                    'accepted_by'     => $adminId,
                     'payment_date'    => $request->payment_date,
-                    'note'            => $request->note,
+                    'note'            => $request->note ?? "Payment for POS order #{$order->order_number}",
                     'created_by'      => $adminId,
                 ]);
 
                 OrderActivityService::logPayment(
                     order: $order,
-                    amount: $request->amount,
+                    amount: (float) $request->amount,
                     method: $request->payment_method ?? 'Cash',
                     remarks: "Due payment recorded (Collection #{$collection->collection_no}).",
                     properties: [
                         'collection_no' => $collection->collection_no,
-                        'remaining_due' => (float)$fresh->due_amount
+                        'remaining_due' => (float) $order->due_amount
                     ]
                 );
             }
@@ -625,23 +651,56 @@ class CollectionController extends Controller
             // 2. POS Order Collection: Deduct due from order
             if ($collection->collection_type === 'pos_order') {
                 $order = PosOrder::lockForUpdate()->find($collection->source_id);
-                if ($order) {
-                    $order->paid_amount += $collection->amount;
-                    $order->due_amount  -= $collection->amount;
-                    if ($order->due_amount <= 0.001) {
-                        $order->due_amount = 0.00;
-                        $order->payment_status = 'paid';
-                    } else {
-                        $order->payment_status = 'partial';
-                    }
-                    $order->save();
+                if (! $order) {
+                    DB::rollBack();
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Linked POS order not found.'
+                    ], 422);
                 }
+
+                if ($order->order_status === 'cancelled') {
+                    DB::rollBack();
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Cannot accept payment for a cancelled POS order.'
+                    ], 422);
+                }
+
+                if ((float) $collection->amount > ((float) $order->due_amount + 0.01)) {
+                    DB::rollBack();
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Collection amount (৳ ' . number_format($collection->amount, 2) . ') exceeds remaining POS order due (৳ ' . number_format($order->due_amount, 2) . ').'
+                    ], 422);
+                }
+
+                $order->paid_amount = round((float) $order->paid_amount + (float) $collection->amount, 2);
+                $order->due_amount  = max(0, round((float) $order->due_amount - (float) $collection->amount, 2));
+                if ($order->due_amount <= 0.001) {
+                    $order->due_amount = 0.00;
+                    $order->payment_status = 'paid';
+                } else {
+                    $order->payment_status = 'partial';
+                }
+                $order->save();
 
                 $collection->update([
                     'status'      => 'accepted',
                     'accepted_at' => now(),
                     'accepted_by' => $adminId,
                 ]);
+
+                OrderActivityService::logPayment(
+                    order: $order,
+                    amount: (float) $collection->amount,
+                    method: $collection->payment_method ?? 'Cash',
+                    remarks: "Due collection accepted (Collection #{$collection->collection_no}).",
+                    properties: [
+                        'collection_no' => $collection->collection_no,
+                        'remaining_due' => (float) $order->due_amount
+                    ]
+                );
 
                 DB::commit();
                 return response()->json([

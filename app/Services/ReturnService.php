@@ -227,6 +227,29 @@ class ReturnService
                 $return->stock_restocked = true;
             }
 
+                // 2b. For POS orders, reduce outstanding due_amount first before cash refund obligation
+                if ($return->channel === 'pos') {
+                    $itemsByOrder = $return->items->where('order_type', 'pos')->groupBy('order_id');
+                    foreach ($itemsByOrder as $posOrderId => $rItems) {
+                        if (!$posOrderId) {
+                            continue;
+                        }
+                        $posOrder = PosOrder::lockForUpdate()->find($posOrderId);
+                        if ($posOrder && (float) $posOrder->due_amount > 0) {
+                            $orderReturnTotal = (float) $rItems->sum('subtotal');
+                            $newDue = max(0, round((float) $posOrder->due_amount - $orderReturnTotal, 2));
+                            $posOrder->due_amount = $newDue;
+                            if ($newDue <= 0.001) {
+                                $posOrder->due_amount = 0.00;
+                                $posOrder->payment_status = ((float) $posOrder->paid_amount > 0) ? 'paid' : 'due';
+                            } else {
+                                $posOrder->payment_status = ((float) $posOrder->paid_amount > 0) ? 'partial' : 'due';
+                            }
+                            $posOrder->save();
+                        }
+                    }
+                }
+
             // 3. Mark return status as 'approved'
             $return->status = 'approved';
             $return->approved_at = $now;
@@ -392,12 +415,17 @@ class ReturnService
                 ];
             }
         } elseif ($channel === 'pos') {
+            $ordersMap = PosOrder::with('items')
+                ->whereIn('id', $orderIds)
+                ->get()
+                ->keyBy('id');
+
             $orderItems = PosOrderItem::with(['product'])
                 ->whereIn('pos_order_id', $orderIds)
                 ->get();
 
             foreach ($orderItems as $oi) {
-                $order = PosOrder::find($oi->pos_order_id);
+                $order = $ordersMap->get($oi->pos_order_id);
                 $deliveredQty = (float) $oi->quantity;
 
                 $previouslyReturned = (float) ReturnOrderItem::where('order_type', 'pos')
@@ -416,18 +444,48 @@ class ReturnService
                     $productImage = asset('images/product/' . $img);
                 }
 
+                // Compute effective net unit price after item discount and prorated order-level discounts
+                $grossLine = round((float) $oi->unit_price * max(1, $deliveredQty), 2);
+                $itemDisc = max(0, (float) ($oi->discount ?? 0));
+                if (abs((float) $oi->subtotal - $grossLine) < 0.02 && $itemDisc > 0) {
+                    $lineNetAfterItemDisc = max(0, round($grossLine - $itemDisc, 2));
+                } else {
+                    $lineNetAfterItemDisc = max(0, (float) $oi->subtotal);
+                }
+
+                $effectiveLineNet = $lineNetAfterItemDisc;
+                if ($order) {
+                    $allItemsNetSum = 0.0;
+                    foreach ($order->items as $sibling) {
+                        $sGross = round((float) $sibling->unit_price * max(1, (float) $sibling->quantity), 2);
+                        $sDisc = max(0, (float) ($sibling->discount ?? 0));
+                        if (abs((float) $sibling->subtotal - $sGross) < 0.02 && $sDisc > 0) {
+                            $allItemsNetSum += max(0, round($sGross - $sDisc, 2));
+                        } else {
+                            $allItemsNetSum += max(0, (float) $sibling->subtotal);
+                        }
+                    }
+                    if ($allItemsNetSum > 0 && (float) $order->payable_amount < ($allItemsNetSum - 0.01)) {
+                        $effectiveLineNet = $lineNetAfterItemDisc * ((float) $order->payable_amount / $allItemsNetSum);
+                    }
+                }
+
+                $effectiveUnitPrice = $deliveredQty > 0
+                    ? round($effectiveLineNet / $deliveredQty, 2)
+                    : (float) $oi->unit_price;
+
                 $items[] = [
                     'order_id'                => $oi->pos_order_id,
                     'order_number'            => $order ? $order->order_number : '#' . $oi->pos_order_id,
                     'order_item_id'           => $oi->id,
                     'product_id'              => $oi->product_id,
                     'product_name'            => $oi->product_name ?? ($oi->product ? $oi->product->name : 'Product #' . $oi->product_id),
-                    'product_code'            => $oi->product ? ($oi->product->code ?? $oi->product->sku) : '-',
+                    'product_code'            => $oi->product ? ($oi->product->model_no ?? $oi->product->code ?? $oi->product->sku) : '-',
                     'product_image'           => $productImage,
                     'ordered_qty'             => $deliveredQty,
                     'previously_returned_qty' => $previouslyReturned,
                     'remaining_returnable'    => $remainingReturnable,
-                    'unit_price'              => (float) $oi->unit_price,
+                    'unit_price'              => $effectiveUnitPrice,
                 ];
             }
         } elseif ($channel === 'web') {
