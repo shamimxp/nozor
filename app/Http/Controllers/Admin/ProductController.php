@@ -704,59 +704,48 @@ class ProductController extends Controller
         }
 
         if ($src) {
-            $dir = public_path('images/stickers/processed');
-            if (!is_dir($dir)) {
-                mkdir($dir, 0755, true);
-            }
-            $hash = md5($src . filemtime($src) . '_v5_aibg');
+            $cacheKey = 'sticker_tool_png_' . md5($src . filemtime($src) . '_v5_aibg');
 
-            $outPng = $dir . '/prod_' . $product->id . '_' . $hash . '.png';
+            try {
+                $pngBase64 = \Illuminate\Support\Facades\Cache::remember($cacheKey, now()->addDays(30), function () use ($src) {
+                    $im = $this->extractCleanProductImage($src);
+                    $im->setImageFormat('png');
+                    $blob = $im->getImageBlob();
+                    $im->clear();
+                    $im->destroy();
+                    return base64_encode($blob);
+                });
 
-            if ($forPdf) {
-                $bgColor = $brand === 'tiger' ? '#dcd98f' : '#f7c120';
-                $outJpg = $dir . '/prod_' . $product->id . '_' . $brand . '_' . $hash . '.jpg';
-                if (!file_exists($outJpg)) {
-                    try {
-                        if (file_exists($outPng)) {
-                            $im = new \Imagick($outPng);
-                        } else {
-                            $im = $this->extractCleanProductImage($src);
-                            $im->setImageFormat('png');
-                            $im->writeImage($outPng);
-                        }
-                        $im->setImageBackgroundColor(new \ImagickPixel($bgColor));
-                        $flattened = $im->mergeImageLayers(\Imagick::LAYERMETHOD_FLATTEN);
-                        $flattened->setImageFormat('jpeg');
-                        $flattened->setImageCompressionQuality(95);
-                        $flattened->writeImage($outJpg);
-                        return $outJpg;
-                    } catch (\Throwable $e) {
-                        return $this->ensureJpgFallback($dir, $brand, $bgColor);
-                    }
+                if ($forPdf) {
+                    $bgColor = $brand === 'tiger' ? '#dcd98f' : '#f7c120';
+                    $im = new \Imagick();
+                    $im->readImageBlob(base64_decode($pngBase64));
+                    $im->setImageBackgroundColor(new \ImagickPixel($bgColor));
+                    $flattened = $im->mergeImageLayers(\Imagick::LAYERMETHOD_FLATTEN);
+                    $flattened->setImageFormat('jpeg');
+                    $flattened->setImageCompressionQuality(95);
+                    $jpgBlob = $flattened->getImageBlob();
+                    $flattened->clear();
+                    $flattened->destroy();
+                    $im->clear();
+                    $im->destroy();
+
+                    return 'data:image/jpeg;base64,' . base64_encode($jpgBlob);
                 }
-                return $outJpg;
-            } else {
-                if (!file_exists($outPng)) {
-                    try {
-                        $im = $this->extractCleanProductImage($src);
-                        $im->setImageFormat('png');
-                        $im->writeImage($outPng);
-                        return asset('images/stickers/processed/' . basename($outPng));
-                    } catch (\Throwable $e) {
-                        return asset($publicRelPath);
-                    }
+
+                return 'data:image/png;base64,' . $pngBase64;
+            } catch (\Throwable $e) {
+                if ($forPdf) {
+                    $bgColor = $brand === 'tiger' ? '#dcd98f' : '#f7c120';
+                    return $this->ensureJpgFallback($bgColor);
                 }
-                return asset('images/stickers/processed/' . basename($outPng));
+                return asset($publicRelPath);
             }
         }
 
         if ($forPdf) {
-            $dir = public_path('images/stickers/processed');
-            if (!is_dir($dir)) {
-                mkdir($dir, 0755, true);
-            }
             $bgColor = $brand === 'tiger' ? '#dcd98f' : '#f7c120';
-            return $this->ensureJpgFallback($dir, $brand, $bgColor);
+            return $this->ensureJpgFallback($bgColor);
         }
         return asset('images/no-image.png');
     }
@@ -764,22 +753,24 @@ class ProductController extends Controller
     /**
      * DomPDF embeds JPEG natively without the PHP GD extension (PNG requires GD).
      */
-    protected function ensureJpgFallback(string $dir, string $brand, string $bgColor): string
+    protected function ensureJpgFallback(string $bgColor): string
     {
-        $outJpg = $dir . '/no_image_' . $brand . '.jpg';
-        if (!file_exists($outJpg)) {
-            try {
-                $im = new \Imagick(public_path('images/no-image.png'));
-                $im->setImageBackgroundColor(new \ImagickPixel($bgColor));
-                $flattened = $im->mergeImageLayers(\Imagick::LAYERMETHOD_FLATTEN);
-                $flattened->setImageFormat('jpeg');
-                $flattened->setImageCompressionQuality(90);
-                $flattened->writeImage($outJpg);
-            } catch (\Throwable $e) {
-                return public_path('images/stickers/rct_logo.jpg');
-            }
+        try {
+            $im = new \Imagick(public_path('images/no-image.png'));
+            $im->setImageBackgroundColor(new \ImagickPixel($bgColor));
+            $flattened = $im->mergeImageLayers(\Imagick::LAYERMETHOD_FLATTEN);
+            $flattened->setImageFormat('jpeg');
+            $flattened->setImageCompressionQuality(90);
+            $jpgBlob = $flattened->getImageBlob();
+            $flattened->clear();
+            $flattened->destroy();
+            $im->clear();
+            $im->destroy();
+
+            return 'data:image/jpeg;base64,' . base64_encode($jpgBlob);
+        } catch (\Throwable $e) {
+            return public_path('images/stickers/rct_logo.jpg');
         }
-        return $outJpg;
     }
 
     /**
@@ -880,12 +871,9 @@ class ProductController extends Controller
             return null;
         }
 
-        $tmpDir = storage_path('app/tmp-sticker-bg');
-        if (!is_dir($tmpDir)) {
-            @mkdir($tmpDir, 0755, true);
-        }
+        $tmpDir = sys_get_temp_dir();
 
-        $uid = uniqid('bg_', true);
+        $uid = uniqid('sticker_bg_', true);
         $tmpIn = $tmpDir . '/' . $uid . '_in.png';
         $tmpOut = $tmpDir . '/' . $uid . '_out.png';
 

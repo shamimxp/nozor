@@ -2,6 +2,8 @@
 /public/hot
 /public/storage
 /public/uploads/ads/
+/public/images/product/
+/public/images/stickers/processed/
 /public/retailer/*
 /storage/*.key
 /storage/debugbar/
