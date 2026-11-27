@@ -191,12 +191,13 @@ class OrderRequestService
                 $orderRequest->delete();
             } else {
                 // 6. Update order_request status
+                $previousStatus = $orderRequest->status;
                 $orderRequest->status = 'partially_confirmed';
                 $orderRequest->save();
 
                 OrderActivityService::logStatusChange(
                     order: $orderRequest,
-                    fromStatus: 'pending',
+                    fromStatus: $previousStatus,
                     toStatus: 'partially_confirmed',
                     remarks: "Items confirmed into Dealer Order #{$order->order_number}."
                 );
@@ -330,12 +331,13 @@ class OrderRequestService
                 OrderRequestItem::where('order_request_id', $orderRequest->id)->delete();
                 $orderRequest->delete();
             } else {
+                $previousStatus = $orderRequest->status;
                 $orderRequest->status = 'partially_drafted';
                 $orderRequest->save();
 
                 OrderActivityService::logStatusChange(
                     order: $orderRequest,
-                    fromStatus: 'pending',
+                    fromStatus: $previousStatus,
                     toStatus: 'partially_drafted',
                     remarks: "Items moved to Draft Order #{$draftOrder->draft_number}."
                 );
@@ -364,9 +366,12 @@ class OrderRequestService
             return;
         }
 
-        $orderRequest = OrderRequest::find($orderRequestId);
+        $orderRequest = OrderRequest::withTrashed()->find($orderRequestId);
         if (!$orderRequest) {
             return;
+        }
+        if ($orderRequest->trashed()) {
+            $orderRequest->restore();
         }
 
         $item = OrderRequestItem::where('order_request_id', $orderRequestId)

@@ -26,8 +26,10 @@
                         <button class="btn btn-outline-secondary mr-1 mb-1" onclick="window.print()">
                             Print
                         </button>
-                        @if($order->status != 'delivered' && $order->status != 'cancelled')
-                            <a class="btn btn-outline-secondary mr-1 mb-1" href="{{ route('admin.dealer-order.edit', $order->id) }}"> Edit Order </a>
+                        @if(in_array($order->status, ['pending', 'confirm']))
+                            @can('dealer_order.edit')
+                                <a class="btn btn-outline-secondary mr-1 mb-1" href="{{ route('admin.dealer-order.edit', $order->id) }}"> Edit Order </a>
+                            @endcan
                         @endif
                         <a href="{{ route('admin.dealer-order.index') }}" class="btn btn-success mb-1">
                             Back to List

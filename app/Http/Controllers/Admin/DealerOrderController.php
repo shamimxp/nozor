@@ -6,9 +6,11 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Admin\Concerns\AuthorizesAdminModule;
 use App\Http\Controllers\Admin\Concerns\HandlesTrash;
 use App\Http\Controllers\Controller;
+use App\Models\Collection;
 use App\Models\Dealer;
 use App\Models\DealerOrder;
 use App\Models\DealerOrderItem;
+use App\Models\DealerOrderPayment;
 use App\Models\Product;
 use App\Services\Deletion\SoftDeleteService;
 use App\Services\OrderActivityService;
@@ -28,7 +30,11 @@ class DealerOrderController extends Controller
 
     public function __construct()
     {
-        $this->authorizeAdminModule('dealer_order');
+        $this->authorizeAdminModule('dealer_order', [
+            'dealer_order.list' => ['dueList', 'exportExcel', 'exportListPdf'],
+            'dealer_order.show' => ['exportPdf'],
+            'dealer_order.edit' => ['updateStatus', 'updateItem'],
+        ]);
     }
 
     public function index(Request $request)
@@ -55,9 +61,9 @@ class DealerOrderController extends Controller
                            '<strong>Date:</strong> ' . $r->order_date->format('d M, Y');
                 })
                 ->addColumn('dealer_name', function($r) {
-                    return '<strong>Shop Name:</strong> ' . $r->dealer->shop_name . '<br>' .
-                           '<strong>Name:</strong> ' . $r->dealer->name. '<br>' .
-                           '<strong>Phone:</strong> ' . $r->dealer->phone;
+                    return '<strong>Shop Name:</strong> ' . e($r->dealer?->shop_name ?? 'N/A') . '<br>' .
+                           '<strong>Name:</strong> ' . e($r->dealer?->name ?? 'N/A') . '<br>' .
+                           '<strong>Phone:</strong> ' . e($r->dealer?->phone ?? 'N/A');
                 })
                 ->addColumn('totals', function($r) {
                     return 'Total: ৳' . number_format($r->grand_total, 2) . '<br>' .
@@ -86,7 +92,7 @@ class DealerOrderController extends Controller
                     $btn = '<div class="d-inline-flex align-items-center" style="gap: 4px;">';
                     $btn .= perm_html('dealer_order.show', '<a href="' . route('admin.dealer-order.show', $r->id) . '" class="btn btn-info btn-sm" title="View"><i data-feather="eye"></i></a>');
                     $btn .= perm_html('dealer_order.show', '<button type="button" class="btn btn-outline-primary btn-sm view-order-history" data-order-id="' . $r->id . '" data-order-type="dealer_order" data-order-number="' . $r->order_number . '" title="View History"><i data-feather="clock"></i></button>');
-                    if ($r->status === 'pending') {
+                    if (in_array($r->status, ['pending', 'confirm'])) {
                         $btn .= perm_html('dealer_order.edit', '<a href="' . route('admin.dealer-order.edit', $r->id) . '" class="btn btn-primary btn-sm" title="Edit"><i data-feather="edit"></i></a>');
                     }
                     $btn .= perm_html('dealer_order.show', '<a href="' . route('admin.dealer-order.export-pdf', $r->id) . '" class="btn btn-secondary btn-sm" title="Download PDF"><i data-feather="download"></i></a>');
@@ -103,7 +109,7 @@ class DealerOrderController extends Controller
     public function dueList(Request $request)
     {
         if ($request->ajax()) {
-            $query = DealerOrder::with('dealer')->where('due', '>', 0)->where('status','!=','Pending')->latest();
+            $query = DealerOrder::with('dealer')->where('due', '>', 0)->whereNotIn('status', ['pending', 'cancelled'])->latest();
 
             if ($request->order_number) {
                 $query->where('order_number', 'LIKE', '%' . $request->order_number . '%');
@@ -133,9 +139,9 @@ class DealerOrderController extends Controller
                            '<strong>Date:</strong> ' . $r->order_date->format('d M, Y');
                 })
                 ->addColumn('dealer_name', function($r) {
-                    return '<strong>Shop Name:</strong> ' . $r->dealer->shop_name . '<br>' .
-                            '<strong>Name:</strong> ' . $r->dealer->name . '<br>' .
-                            '<strong>Phone:</strong> ' . $r->dealer->phone;
+                    return '<strong>Shop Name:</strong> ' . e($r->dealer?->shop_name ?? 'N/A') . '<br>' .
+                            '<strong>Name:</strong> ' . e($r->dealer?->name ?? 'N/A') . '<br>' .
+                            '<strong>Phone:</strong> ' . e($r->dealer?->phone ?? 'N/A');
                 })
                 ->addColumn('totals', function($r) {
                     return 'Total: ৳' . number_format($r->grand_total, 2) . '<br>' .
@@ -234,6 +240,7 @@ class DealerOrderController extends Controller
         $request->validate([
             'order_date'      => 'required|date',
             'dealer_id'       => 'required|exists:dealers,id',
+            'status'          => 'nullable|in:pending,confirm,delivered,cancelled',
             'carrying_charge' => 'nullable|numeric|min:0',
             'discount'        => 'nullable|numeric|min:0',
             'paid'            => 'nullable|numeric|min:0',
@@ -280,7 +287,7 @@ class DealerOrderController extends Controller
             $promotionalDiscount = (float) $promoCalc['total'];
             $grandTotal     = max(0, ($subTotal - $discount - $promotionalDiscount) + $carryingCharge);
             $paid           = (float) ($request->paid ?? 0);
-            $due            = $grandTotal - $paid;
+            $due            = max(0, $grandTotal - $paid);
 
             $order = DealerOrder::create([
                 'order_number'    => $orderNumber,
@@ -329,11 +336,39 @@ class DealerOrderController extends Controller
             );
 
             if ($order->paid > 0) {
+                $adminId = auth('admin')->id() ?? auth()->id();
+                $collection = Collection::create([
+                    'collection_no'   => Collection::generateCollectionNo(),
+                    'collection_type' => 'dealer',
+                    'party_type'      => Dealer::class,
+                    'party_id'        => $order->dealer_id,
+                    'source_type'     => DealerOrder::class,
+                    'source_id'       => $order->id,
+                    'amount'          => $order->paid,
+                    'payment_method'  => 'Cash',
+                    'status'          => 'accepted',
+                    'accepted_at'     => now(),
+                    'accepted_by'     => $adminId,
+                    'payment_date'    => $order->order_date ? $order->order_date->toDateString() : now()->toDateString(),
+                    'note'            => "Initial payment on Dealer Order #{$order->order_number}",
+                    'created_by'      => $adminId,
+                ]);
+
+                DealerOrderPayment::create([
+                    'dealer_order_id'              => $order->id,
+                    'dealer_wallet_transaction_id' => null,
+                    'collection_id'                => $collection->id,
+                    'amount'                       => $order->paid,
+                    'payment_date'                 => $order->order_date ? $order->order_date->toDateString() : now()->toDateString(),
+                    'note'                         => "Initial payment on Dealer Order #{$order->order_number}",
+                    'created_by'                   => $adminId,
+                ]);
+
                 OrderActivityService::logPayment(
                     order: $order,
                     amount: $order->paid,
                     method: 'Cash',
-                    remarks: 'Initial deposit/payment on order creation.'
+                    remarks: "Initial deposit/payment on order creation (Collection #{$collection->collection_no})."
                 );
             }
 
@@ -374,8 +409,8 @@ class DealerOrderController extends Controller
     {
         $order = DealerOrder::with(['items.product.recipe', 'dealer'])->findOrFail($id);
 
-        if ($order->status !== 'pending') {
-            toastr()->warning('Only pending orders can be edited.');
+        if (!in_array($order->status, ['pending', 'confirm'])) {
+            toastr()->warning('Delivered or cancelled orders cannot be edited.');
             return redirect()->route('admin.dealer-order.index');
         }
 
@@ -464,14 +499,15 @@ class DealerOrderController extends Controller
     {
         $order = DealerOrder::with('items')->findOrFail($id);
 
-        if ($order->status !== 'pending') {
-            toastr()->error('Only pending orders can be edited.');
+        if (!in_array($order->status, ['pending', 'confirm'])) {
+            toastr()->error('Delivered or cancelled orders cannot be edited.');
             return back();
         }
 
         $request->validate([
             'order_date'          => 'required|date',
             'dealer_id'           => 'required|exists:dealers,id',
+            'status'              => 'nullable|in:pending,confirm,delivered,cancelled',
             'carrying_charge'     => 'nullable|numeric|min:0',
             'discount'            => 'nullable|numeric|min:0',
             'paid'                => 'nullable|numeric|min:0',
@@ -507,20 +543,22 @@ class DealerOrderController extends Controller
         $newStatus = $request->status ?? $order->status;
 
         $stockService = app(\App\Services\StockService::class);
-        if (in_array($newStatus, ['confirm', 'delivered']) && !in_array($oldStatus, ['confirm', 'delivered'])) {
-            $stockErrors = $stockService->validateAvailability($request->items);
-            if (!empty($stockErrors)) {
-                toastr()->error(implode(' ', $stockErrors));
-                return back()->withInput();
-            }
-        }
 
         try {
             DB::beginTransaction();
 
-            // If old status had deducted stock, restore old items before replacing
+            // If old status had deducted stock, restore old items first so availability check reflects real stock
             if (in_array($oldStatus, ['confirm', 'delivered'])) {
                 $this->restoreOrderStock($order);
+            }
+
+            if (in_array($newStatus, ['confirm', 'delivered'])) {
+                $stockErrors = $stockService->validateAvailability($request->items);
+                if (!empty($stockErrors)) {
+                    DB::rollBack();
+                    toastr()->error(implode(' ', $stockErrors));
+                    return back()->withInput();
+                }
             }
 
             $subTotal = 0;
@@ -677,8 +715,52 @@ class DealerOrderController extends Controller
             \Illuminate\Support\Facades\DB::beginTransaction();
 
             $item = DealerOrderItem::findOrFail($request->item_id);
-            $qty = $request->confirm_qty !== null ? $request->confirm_qty : $item->qty;
-            
+            $order = DealerOrder::with('items')->findOrFail($item->dealer_order_id);
+
+            if (in_array($order->status, ['delivered', 'cancelled'])) {
+                \Illuminate\Support\Facades\DB::rollBack();
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Cannot update items of a delivered or cancelled order.',
+                ], 403);
+            }
+
+            $oldQty = (int) $item->qty;
+            $qty = $request->confirm_qty !== null ? (int) $request->confirm_qty : $oldQty;
+            $diff = $qty - $oldQty;
+
+            if ($order->status === 'confirm' && $diff !== 0) {
+                $stockService = app(\App\Services\StockService::class);
+                if ($diff > 0) {
+                    $stockErrors = $stockService->validateAvailability([
+                        ['product_id' => $item->product_id, 'qty' => $diff],
+                    ]);
+                    if (!empty($stockErrors)) {
+                        \Illuminate\Support\Facades\DB::rollBack();
+                        return response()->json(['success' => false, 'message' => implode(' ', $stockErrors)], 422);
+                    }
+                    $stockService->recordOut(
+                        $item->product_id,
+                        $diff,
+                        'dealer_order',
+                        $order->id,
+                        $order->order_number,
+                        "Dealer order item qty increased (+{$diff}): {$order->order_number}",
+                        auth('admin')->id() ?? auth()->id(),
+                        false
+                    );
+                } else {
+                    $stockService->recordReversal(
+                        $item->product_id,
+                        abs($diff),
+                        'dealer_order',
+                        $order->id,
+                        $order->order_number,
+                        "Dealer order item qty decreased ({$diff}) - stock restored: {$order->order_number}"
+                    );
+                }
+            }
+
             $item->update([
                 'qty' => $qty,
                 'confirm_qty' => $qty,
@@ -687,7 +769,7 @@ class DealerOrderController extends Controller
             ]);
 
             // Recalculate Order Totals (including promotional discount)
-            $order = DealerOrder::with('items')->findOrFail($item->dealer_order_id);
+            $order->load('items');
             $subTotal = DealerOrderItem::where('dealer_order_id', $order->id)->sum('total');
             $promoCalc = app(\App\Services\PromotionalDiscountService::class)->calculateForItems(
                 $order->items->map(fn ($row) => [
@@ -699,7 +781,7 @@ class DealerOrderController extends Controller
             );
             $promotionalDiscount = (float) $promoCalc['total'];
             $grandTotal = max(0, ($subTotal - (float) $order->discount - $promotionalDiscount) + (float) $order->carrying_charge);
-            $due = $grandTotal - $order->paid;
+            $due = max(0, $grandTotal - (float) $order->paid);
 
             $order->update([
                 'sub_total' => $subTotal,
@@ -762,7 +844,10 @@ class DealerOrderController extends Controller
 
     public function updateStatus(Request $request)
     {
-        $request->validate(['order_id' => 'required|exists:dealer_orders,id', 'status' => 'required']);
+        $request->validate([
+            'order_id' => 'required|exists:dealer_orders,id',
+            'status'   => 'required|in:pending,confirm,delivered,cancelled',
+        ]);
         $order = DealerOrder::with('items.product')->findOrFail($request->order_id);
 
         if ($order->status == 'delivered') return response()->json(['success' => false, 'message' => 'LOCKED: Status cannot be changed after delivery.'], 403);
@@ -776,53 +861,62 @@ class DealerOrderController extends Controller
 
         $stockService = app(\App\Services\StockService::class);
 
-        // Moving to confirm or delivered -> check non-mfg availability and deduct
-        if (!in_array($oldStatus, ['confirm', 'delivered']) && in_array($newStatus, ['confirm', 'delivered'])) {
-            $items = $order->items->map(fn($it) => ['product_id' => $it->product_id, 'qty' => $it->qty])->toArray();
-            $stockErrors = $stockService->validateAvailability($items);
-            if (!empty($stockErrors)) {
-                return response()->json(['success' => false, 'message' => implode(' ', $stockErrors)], 422);
+        try {
+            DB::beginTransaction();
+
+            // Moving to confirm or delivered -> check non-mfg availability and deduct
+            if (!in_array($oldStatus, ['confirm', 'delivered']) && in_array($newStatus, ['confirm', 'delivered'])) {
+                $items = $order->items->map(fn($it) => ['product_id' => $it->product_id, 'qty' => $it->qty])->toArray();
+                $stockErrors = $stockService->validateAvailability($items);
+                if (!empty($stockErrors)) {
+                    DB::rollBack();
+                    return response()->json(['success' => false, 'message' => implode(' ', $stockErrors)], 422);
+                }
+                $this->deductOrderStock($order);
             }
-            $this->deductOrderStock($order);
-        }
 
-        // Moving to cancelled from confirmed/delivered -> restore stock
-        if (in_array($oldStatus, ['confirm', 'delivered']) && $newStatus === 'cancelled') {
-            $this->restoreOrderStock($order);
-        }
+            // Moving to pending or cancelled from confirmed/delivered -> restore stock
+            if (in_array($oldStatus, ['confirm', 'delivered']) && in_array($newStatus, ['pending', 'cancelled'])) {
+                $this->restoreOrderStock($order);
+            }
 
-        $order->update(['status' => $newStatus]);
+            $order->update(['status' => $newStatus]);
 
-        // Log Status Change
-        OrderActivityService::logStatusChange(
-            order: $order,
-            fromStatus: $oldStatus,
-            toStatus: $newStatus,
-            remarks: "Status updated to " . ucfirst($newStatus)
-        );
-
-        // If status changed to delivered, auto-settle from dealer wallet (FIFO)
-        if ($newStatus === 'delivered') {
-            app(\App\Services\DealerWalletService::class)->settleDeliveredOrders($order->dealer_id);
-
-            // System-generated activity for automated wallet settlement
-            OrderActivityService::log(
+            // Log Status Change
+            OrderActivityService::logStatusChange(
                 order: $order,
-                action: 'delivered',
-                description: "Delivered order auto-settlement processed against Dealer wallet balance by System.",
-                fromStatus: null,
-                toStatus: 'delivered',
-                remarks: "Automated FIFO wallet settlement execution.",
-                properties: ['auto_settled' => true],
-                actor: [
-                    'id'   => null,
-                    'name' => 'System / Automated Activity',
-                    'type' => 'system'
-                ]
+                fromStatus: $oldStatus,
+                toStatus: $newStatus,
+                remarks: "Status updated to " . ucfirst($newStatus)
             );
-        }
 
-        return response()->json(['success' => true, 'message' => 'Status updated successfully']);
+            // If status changed to delivered, auto-settle from dealer wallet (FIFO)
+            if ($newStatus === 'delivered') {
+                app(\App\Services\DealerWalletService::class)->settleDeliveredOrders($order->dealer_id);
+
+                // System-generated activity for automated wallet settlement
+                OrderActivityService::log(
+                    order: $order,
+                    action: 'delivered',
+                    description: "Delivered order auto-settlement processed against Dealer wallet balance by System.",
+                    fromStatus: null,
+                    toStatus: 'delivered',
+                    remarks: "Automated FIFO wallet settlement execution.",
+                    properties: ['auto_settled' => true],
+                    actor: [
+                        'id'   => null,
+                        'name' => 'System / Automated Activity',
+                        'type' => 'system'
+                    ]
+                );
+            }
+
+            DB::commit();
+            return response()->json(['success' => true, 'message' => 'Status updated successfully']);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+        }
     }
 
     private function deductOrderStock(DealerOrder $order): void
@@ -889,7 +983,7 @@ class DealerOrderController extends Controller
             'Expires'             => '0',
         ];
 
-        $columns = ['Order No', 'Order Date', 'Dealer Name', 'Dealer Phone', 'Qty', 'Sub Total', 'Discount', 'Carrying Charge', 'Grand Total', 'Paid', 'Due', 'Status'];
+        $columns = ['Order No', 'Order Date', 'Dealer Name', 'Dealer Phone', 'Qty', 'Sub Total', 'Discount', 'Promotional Discount', 'Carrying Charge', 'Grand Total', 'Paid', 'Due', 'Status'];
 
         $callback = function () use ($orders, $columns) {
             $file = fopen('php://output', 'w');
@@ -903,6 +997,7 @@ class DealerOrderController extends Controller
                     $order->items->sum('qty'),
                     $order->sub_total,
                     $order->discount,
+                    $order->promotional_discount ?? 0,
                     $order->carrying_charge,
                     $order->grand_total,
                     $order->paid,

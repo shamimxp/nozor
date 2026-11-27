@@ -30,7 +30,10 @@ class DraftOrderController extends Controller
 
     public function __construct(OrderRequestService $orderRequestService)
     {
-        $this->authorizeAdminModule('draft_order');
+        $this->authorizeAdminModule('draft_order', [
+            'draft_order.show' => ['exportPdf', 'print'],
+            'draft_order.edit' => ['deleteItem', 'convertToOrder'],
+        ]);
         $this->orderRequestService = $orderRequestService;
     }
 

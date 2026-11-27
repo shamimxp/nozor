@@ -26,22 +26,16 @@ class OrderRequestController extends Controller
      */
     public function index(Request $request)
     {
-        // Clean up any items that have no pending quantity (already fulfilled by draft or confirm)
-        \App\Models\OrderRequestItem::where(function ($q) {
-            $q->whereRaw('requested_qty <= confirmed_qty')
-              ->orWhere('requested_qty', '<=', 0);
-        })->delete();
-
-        // Clean up any empty requests where items count is 0
-        \App\Models\OrderRequest::doesntHave('items')->delete();
-
         if ($request->ajax()) {
             $query = \App\Models\OrderRequest::has('items')->with(['dealer', 'items.product'])->latest();
 
             // Filter logic
             if ($request->filled('request_number')) {
-                $query->where('request_number', 'like', '%' . $request->request_number . '%')
-                      ->orWhere('id', 'like', '%' . $request->request_number . '%');
+                $search = $request->request_number;
+                $query->where(function ($q) use ($search) {
+                    $q->where('request_number', 'like', '%' . $search . '%')
+                      ->orWhere('id', 'like', '%' . $search . '%');
+                });
             }
             if ($request->filled('start_date')) {
                 $query->whereDate('created_at', '>=', $request->start_date);

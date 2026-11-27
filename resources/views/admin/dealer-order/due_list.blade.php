@@ -36,10 +36,8 @@
                                 <label class="small font-weight-bold">Status</label>
                                 <select id="filterStatus" class="form-control form-control-sm">
                                     <option value="">All Status</option>
-                                    <option value="pending">Pending</option>
                                     <option value="confirm">Confirm</option>
                                     <option value="delivered">Delivered</option>
-                                    <option value="cancelled">Cancelled</option>
                                 </select>
                             </div>
                             <div class="col-md-2 text-right">
