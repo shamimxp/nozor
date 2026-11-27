@@ -708,14 +708,22 @@ class ProductController extends Controller
             if (!is_dir($dir)) {
                 mkdir($dir, 0755, true);
             }
-            $hash = md5($src . filemtime($src) . '_v4_trim');
+            $hash = md5($src . filemtime($src) . '_v5_aibg');
+
+            $outPng = $dir . '/prod_' . $product->id . '_' . $hash . '.png';
 
             if ($forPdf) {
                 $bgColor = $brand === 'tiger' ? '#dcd98f' : '#f7c120';
                 $outJpg = $dir . '/prod_' . $product->id . '_' . $brand . '_' . $hash . '.jpg';
                 if (!file_exists($outJpg)) {
                     try {
-                        $im = $this->extractCleanProductImage($src);
+                        if (file_exists($outPng)) {
+                            $im = new \Imagick($outPng);
+                        } else {
+                            $im = $this->extractCleanProductImage($src);
+                            $im->setImageFormat('png');
+                            $im->writeImage($outPng);
+                        }
                         $im->setImageBackgroundColor(new \ImagickPixel($bgColor));
                         $flattened = $im->mergeImageLayers(\Imagick::LAYERMETHOD_FLATTEN);
                         $flattened->setImageFormat('jpeg');
@@ -728,7 +736,6 @@ class ProductController extends Controller
                 }
                 return $outJpg;
             } else {
-                $outPng = $dir . '/prod_' . $product->id . '_' . $hash . '.png';
                 if (!file_exists($outPng)) {
                     try {
                         $im = $this->extractCleanProductImage($src);
@@ -776,9 +783,10 @@ class ProductController extends Controller
     }
 
     /**
-     * Remove ONLY the exterior white background via flood-fill from outside edges
-     * (never punching holes inside the metallic/light parts of the product itself)
-     * and tightly trim empty margins so the product fills its sticker space cleanly.
+     * Remove exterior white background via existing Imagick flood-fill.
+     * If an opaque background still remains (colored, gradient, photo, etc.),
+     * run local AI background removal (@imgly/background-removal-node) to produce
+     * a clean transparent PNG, then tightly trim empty margins.
      */
     protected function extractCleanProductImage(string $src): \Imagick
     {
@@ -788,7 +796,7 @@ class ProductController extends Controller
         $cornerPixel = $im->getImagePixelColor(0, 0);
         $rgba = $cornerPixel->getColor(true);
 
-        // Only flood-fill if the outer corner is opaque & light/white;
+        // Keep existing fast-path for pure white backgrounds;
         // if already transparent, skip flood-fill so we never touch product pixels.
         if ($rgba['a'] >= 0.9 && $rgba['r'] > 0.85 && $rgba['g'] > 0.85 && $rgba['b'] > 0.85) {
             $im->borderImage($cornerPixel, 1, 1);
@@ -797,11 +805,115 @@ class ProductController extends Controller
             $im->shaveImage(1, 1);
         }
 
+        // Only invoke AI background removal if an opaque background still exists
+        if ($this->hasOpaqueBackground($im)) {
+            $aiIm = $this->removeBackgroundWithAi($src);
+            if ($aiIm !== null) {
+                $im->clear();
+                $im->destroy();
+                $im = $aiIm;
+            }
+        }
+
         // Trim transparent outer margins tightly (5% fuzz strips faint ghost edge pixels)
         $im->trimImage(0.05 * \Imagick::getQuantum());
         $im->setImagePage(0, 0, 0, 0);
 
         return $im;
+    }
+
+    /**
+     * Detect whether the image still has an opaque background by sampling
+     * perimeter points and slightly inset corner points.
+     */
+    protected function hasOpaqueBackground(\Imagick $im): bool
+    {
+        $w = $im->getImageWidth();
+        $h = $im->getImageHeight();
+        if ($w < 10 || $h < 10) {
+            return false;
+        }
+
+        $samples = [];
+        $fractions = [0.1, 0.3, 0.5, 0.7, 0.9];
+        foreach ($fractions as $f) {
+            $x = max(0, min($w - 1, (int) round(($w - 1) * $f)));
+            $y = max(0, min($h - 1, (int) round(($h - 1) * $f)));
+            $samples[] = [$x, 1];
+            $samples[] = [$x, max(0, $h - 2)];
+            $samples[] = [1, $y];
+            $samples[] = [max(0, $w - 2), $y];
+        }
+
+        // Inset corners (catches rounded-corner colored/gradient backgrounds)
+        $dx = max(2, (int) round($w * 0.06));
+        $dy = max(2, (int) round($h * 0.06));
+        $samples[] = [$dx, $dy];
+        $samples[] = [$w - 1 - $dx, $dy];
+        $samples[] = [$dx, $h - 1 - $dy];
+        $samples[] = [$w - 1 - $dx, $h - 1 - $dy];
+
+        $opaqueCount = 0;
+        foreach ($samples as [$sx, $sy]) {
+            $c = $im->getImagePixelColor($sx, $sy)->getColor(true);
+            if (($c['a'] ?? 1.0) >= 0.5) {
+                $opaqueCount++;
+            }
+        }
+
+        return ($opaqueCount / count($samples)) >= 0.4;
+    }
+
+    /**
+     * Run local AI background removal via Node (@imgly/background-removal-node).
+     * Returns a transparent Imagick instance on success, or null on failure.
+     */
+    protected function removeBackgroundWithAi(string $src): ?\Imagick
+    {
+        $script = base_path('scripts/remove-bg.mjs');
+        if (!file_exists($script)) {
+            return null;
+        }
+
+        $nodeBin = trim((string) shell_exec('which node 2>/dev/null')) ?: '/usr/bin/node';
+        if (!is_executable($nodeBin)) {
+            return null;
+        }
+
+        $tmpDir = storage_path('app/tmp-sticker-bg');
+        if (!is_dir($tmpDir)) {
+            @mkdir($tmpDir, 0755, true);
+        }
+
+        $uid = uniqid('bg_', true);
+        $tmpIn = $tmpDir . '/' . $uid . '_in.png';
+        $tmpOut = $tmpDir . '/' . $uid . '_out.png';
+
+        try {
+            // Normalize input to PNG so webp/jpg/avif/etc. are always decoded cleanly
+            $srcIm = new \Imagick($src);
+            $srcIm->setImageFormat('png');
+            $srcIm->writeImage($tmpIn);
+            $srcIm->clear();
+            $srcIm->destroy();
+
+            $process = new \Symfony\Component\Process\Process([$nodeBin, $script, $tmpIn, $tmpOut], base_path());
+            $process->setTimeout(60);
+            $process->run();
+
+            if ($process->isSuccessful() && file_exists($tmpOut) && filesize($tmpOut) > 0) {
+                $outIm = new \Imagick($tmpOut);
+                $outIm->setImageAlphaChannel(\Imagick::ALPHACHANNEL_ACTIVATE);
+                return $outIm;
+            }
+        } catch (\Throwable $e) {
+            // Fall back safely to existing Imagick result
+        } finally {
+            @unlink($tmpIn);
+            @unlink($tmpOut);
+        }
+
+        return null;
     }
 
     public function show($id, ProductPriceCalculator $calculator)

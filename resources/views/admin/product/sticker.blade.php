@@ -266,7 +266,8 @@
     .sticker-qr-anchor {
         width: var(--qr-size, 13mm);
         height: var(--qr-size, 13mm);
-        align-self: center;
+        align-self: flex-start;
+        margin-top: 0.5mm;
         flex-shrink: 0;
         background: transparent !important;
         display: flex;

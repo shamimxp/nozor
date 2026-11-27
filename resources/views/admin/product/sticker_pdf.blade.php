@@ -101,7 +101,7 @@
                                                         TIGER-BD
                                                     </div>
                                                 </td>
-                                                <td style="width: {{ $qrSize + 0.4 }}mm; height: 20.6mm; vertical-align: middle; text-align: right;">
+                                                <td style="width: {{ $qrSize + 0.4 }}mm; height: 20.6mm; vertical-align: top; padding-top: 0.5mm; text-align: right;">
                                                     <img src="{{ $qrSvg }}" style="width: {{ $qrSize }}mm; height: {{ $qrSize }}mm; display: block; margin-left: auto; background: transparent;">
                                                 </td>
                                             </tr>
@@ -136,7 +136,7 @@
                                                 <td style="height: 20.6mm; vertical-align: top; text-align: center; padding-top: 1.8mm; padding-right: 0.6mm;">
                                                     <img src="{{ $rctLogo }}" style="max-width: {{ $logoMaxW }}mm; max-height: {{ $logoMaxH }}mm; width: {{ $logoMaxW }}mm; height: auto; display: block; margin: 0 auto;">
                                                 </td>
-                                                <td style="width: {{ $qrSize + 0.4 }}mm; height: 20.6mm; vertical-align: middle; text-align: right;">
+                                                <td style="width: {{ $qrSize + 0.4 }}mm; height: 20.6mm; vertical-align: top; padding-top: 0.5mm; text-align: right;">
                                                     <img src="{{ $qrSvg }}" style="width: {{ $qrSize }}mm; height: {{ $qrSize }}mm; display: block; margin-left: auto; background: transparent;">
                                                 </td>
                                             </tr>
