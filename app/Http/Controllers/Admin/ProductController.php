@@ -164,7 +164,7 @@ class ProductController extends Controller
                 }
 
                 $formattedPrice = '৳' . number_format((float) ($row->selling_price ?? 0), 2);
-                $editBtn = '<a href="javascript:void(0)" class="btn btn-sm btn-outline-primary inline-edit-btn editPriceStock" data-id="' . $row->id . '" data-type="price" data-value="' . $row->selling_price . '" title="Edit Price"><i data-feather="edit-2"></i></a>';
+                $editBtn = perm_html('product.edit', '<a href="javascript:void(0)" class="btn btn-sm btn-outline-primary inline-edit-btn editPriceStock" data-id="' . $row->id . '" data-type="price" data-value="' . $row->selling_price . '" title="Edit Price"><i data-feather="edit-2"></i></a>');
                 return '<div class="d-inline-flex align-items-center justify-content-end" style="gap: 5px;"><span class="price-text">' . $formattedPrice . '</span>' . $editBtn . '</div>';
             })
             ->addColumn('stock', function ($row) {
@@ -176,18 +176,18 @@ class ProductController extends Controller
                     return $badge;
                 }
 
-                $editBtn = '<a href="javascript:void(0)" class="btn btn-sm btn-outline-primary inline-edit-btn editPriceStock" data-id="' . $row->id . '" data-type="stock" data-value="' . $row->stock . '" title="Edit Stock"><i data-feather="edit-2"></i></a>';
+                $editBtn = perm_html('product.edit', '<a href="javascript:void(0)" class="btn btn-sm btn-outline-primary inline-edit-btn editPriceStock" data-id="' . $row->id . '" data-type="stock" data-value="' . $row->stock . '" title="Edit Stock"><i data-feather="edit-2"></i></a>');
                 return '<div class="d-inline-flex align-items-center justify-content-center" style="gap: 5px;">' . $badge . $editBtn . '</div>';
             })
             ->addColumn('featured', function ($row) {
                 $featured = $row->is_featured == 1 ? 'checked' : '';
-                return '<div class="custom-control custom-switch custom-switch-success d-inline-block">
+                return perm_html('product.edit', '<div class="custom-control custom-switch custom-switch-success d-inline-block">
                             <input type="checkbox" class="custom-control-input changeFeatured" data-id="' . $row->id . '" id="featured_' . $row->id . '" ' . $featured . '>
                             <label class="custom-control-label" for="featured_' . $row->id . '">
                                 <span class="switch-icon-left"><i data-feather="check"></i></span>
                                 <span class="switch-icon-right"><i data-feather="x"></i></span>
                             </label>
-                        </div>';
+                        </div>');
             })
             ->addColumn('model_no', function ($row) {
                 return $row->model_no
@@ -255,86 +255,76 @@ class ProductController extends Controller
     {
         $request->validate($this->productRules($request));
 
-        $product = new Product();
-        $product->name = $request->name;
-        $product->model_no = $request->model_no;
-        $product->slug = Str::slug($request->name);
-        $product->category_id = $request->category_id;
-        $product->sub_category_id = $request->sub_category_id;
-        $product->sub_sub_category_id = $request->sub_sub_category_id;
-        $product->unit_id = $request->unit_id;
-        $product->short_description = $request->short_description;
-        $product->max_order_qty = $request->max_order_qty ?? 0;
-        $product->is_featured = $request->is_featured ? 1 : 0;
-        $product->is_manufacturer = $request->is_manufacturer ? 1 : 0;
-        $product->dealer_show = $request->boolean('dealer_show') ? 1 : 0;
-        $product->customer_show = $request->boolean('customer_show') ? 1 : 0;
-        $product->status = $request->status ?? 1;
-        $product->selling_price = $request->filled('selling_price') ? $request->selling_price : null;
-        $product->cost_price = $request->cost_price ?? 0;
-        $product->stock = $request->stock ?? 0;
-        $product->discount_type = $request->discount_type;
-        $product->discount_amount = $request->discount_amount ?? 0;
+        \Illuminate\Support\Facades\DB::transaction(function () use ($request, $writer) {
+            $product = new Product();
+            $product->name = $request->name;
+            $product->model_no = $request->model_no;
+            $product->slug = $this->uniqueProductSlug($request->name);
+            $product->category_id = $request->category_id;
+            $product->sub_category_id = $request->sub_category_id;
+            $product->sub_sub_category_id = $request->sub_sub_category_id;
+            $product->unit_id = $request->unit_id;
+            $product->short_description = $request->short_description;
+            $product->max_order_qty = (int) ($request->max_order_qty ?? 0);
+            $product->is_featured = $request->is_featured ? 1 : 0;
+            $product->is_manufacturer = $request->is_manufacturer ? 1 : 0;
+            $product->dealer_show = $request->boolean('dealer_show') ? 1 : 0;
+            $product->customer_show = $request->boolean('customer_show') ? 1 : 0;
+            $product->status = $request->status ?? 1;
+            $product->selling_price = $request->filled('selling_price') ? $request->selling_price : null;
+            $product->cost_price = $request->cost_price ?? 0;
+            $product->stock = (int) ($request->stock ?? 0);
+            $product->discount_type = $request->discount_type;
+            $product->discount_amount = $request->discount_amount ?? 0;
 
-        if ($request->hasFile('featured_image')) {
-            $filename = $this->uploadOne($request->featured_image, 600, 600, config('imagepath.product'));
-            $product->featured_image = $filename;
-        }
-
-        $product->save();
-
-        if ($request->boolean('is_manufacturer')) {
-            $writer->sync($product, $request);
-        }
-
-        // Delete removed gallery images
-        if ($request->filled('deleted_gallery_ids')) {
-            $deletedIds = (array) $request->deleted_gallery_ids;
-            $delImages = ProductImage::where('product_id', $product->id)->whereIn('id', $deletedIds)->get();
-            foreach ($delImages as $delImg) {
-                if ($delImg->image) {
-                    $this->deleteOne(config('imagepath.product'), $delImg->image);
-                }
-                $delImg->delete();
+            if ($request->hasFile('featured_image')) {
+                $filename = $this->uploadOne($request->featured_image, 600, 600, config('imagepath.product'));
+                $product->featured_image = $filename;
             }
-        }
 
-        // Multi images
-        if ($request->hasFile('gallery')) {
-            foreach ($request->file('gallery') as $image) {
-                $filename = $this->uploadOne($image, 600, 600, config('imagepath.product'));
-                ProductImage::create([
-                    'product_id' => $product->id,
-                    'image' => $filename,
-                ]);
+            $product->save();
+
+            if ($request->boolean('is_manufacturer')) {
+                $writer->sync($product, $request);
             }
-        }
 
-        // Attributes
-        if ($request->attributes_id) {
-            foreach ($request->attributes_id as $key => $attr_id) {
-                if ($request->attribute_values[$key]) {
-                    ProductAttributeValue::create([
+            // Multi images
+            if ($request->hasFile('gallery')) {
+                foreach ($request->file('gallery') as $image) {
+                    $filename = $this->uploadOne($image, 600, 600, config('imagepath.product'));
+                    ProductImage::create([
                         'product_id' => $product->id,
-                        'product_attribute_id' => $attr_id,
-                        'attribute_value' => $request->attribute_values[$key],
+                        'image' => $filename,
                     ]);
                 }
             }
-        }
 
-        // Variations
-        if ($request->variation_values) {
-            foreach ($request->variation_values as $variation_id => $values) {
-                foreach ($values as $value_id) {
-                    \App\Models\ProductVariation::create([
-                        'product_id' => $product->id,
-                        'variation_id' => $variation_id,
-                        'variation_value_id' => $value_id,
-                    ]);
+            // Attributes
+            if ($request->attributes_id) {
+                foreach ($request->attributes_id as $key => $attr_id) {
+                    if (isset($request->attribute_values[$key]) && $request->attribute_values[$key]) {
+                        ProductAttributeValue::create([
+                            'product_id' => $product->id,
+                            'product_attribute_id' => $attr_id,
+                            'attribute_value' => $request->attribute_values[$key],
+                        ]);
+                    }
                 }
             }
-        }
+
+            // Variations
+            if ($request->variation_values) {
+                foreach ($request->variation_values as $variation_id => $values) {
+                    foreach ($values as $value_id) {
+                        \App\Models\ProductVariation::create([
+                            'product_id' => $product->id,
+                            'variation_id' => $variation_id,
+                            'variation_value_id' => $value_id,
+                        ]);
+                    }
+                }
+            }
+        });
 
         return response()->json(['success' => 'Product saved successfully.']);
     }
@@ -489,12 +479,12 @@ class ProductController extends Controller
         return $candidate;
     }
 
-    private function uniqueProductSlug(string $name): string
+    private function uniqueProductSlug(string $name, ?int $ignoreId = null): string
     {
         $slug = Str::slug($name) ?: 'product';
         $base = $slug;
         $i = 2;
-        while (Product::where('slug', $slug)->exists()) {
+        while (Product::withTrashed()->where('slug', $slug)->when($ignoreId, fn($q) => $q->where('id', '!=', $ignoreId))->exists()) {
             $slug = $base . '-' . $i;
             $i++;
         }
@@ -929,91 +919,93 @@ class ProductController extends Controller
     {
         $request->validate($this->productRules($request));
 
-        $product = Product::findOrFail($id);
-        $product->name = $request->name;
-        $product->model_no = $request->model_no;
-        $product->slug = Str::slug($request->name);
-        $product->category_id = $request->category_id;
-        $product->sub_category_id = $request->sub_category_id;
-        $product->sub_sub_category_id = $request->sub_sub_category_id;
-        $product->unit_id = $request->unit_id;
-        $product->short_description = $request->short_description;
-        $product->max_order_qty = $request->max_order_qty ?? 0;
-        $product->is_featured = $request->is_featured ? 1 : 0;
-        $product->is_manufacturer = $request->is_manufacturer ? 1 : 0;
-        $product->dealer_show = $request->boolean('dealer_show') ? 1 : 0;
-        $product->customer_show = $request->boolean('customer_show') ? 1 : 0;
-        $product->status = $request->status ?? 1;
-        $product->selling_price = $request->filled('selling_price') ? $request->selling_price : null;
-        $product->cost_price = $request->cost_price ?? 0;
-        $product->stock = $request->stock ?? 0;
-        $product->discount_type = $request->discount_type;
-        $product->discount_amount = $request->discount_amount ?? 0;
+        \Illuminate\Support\Facades\DB::transaction(function () use ($request, $id, $writer) {
+            $product = Product::findOrFail($id);
+            $product->name = $request->name;
+            $product->model_no = $request->model_no;
+            $product->slug = $this->uniqueProductSlug($request->name, (int) $id);
+            $product->category_id = $request->category_id;
+            $product->sub_category_id = $request->sub_category_id;
+            $product->sub_sub_category_id = $request->sub_sub_category_id;
+            $product->unit_id = $request->unit_id;
+            $product->short_description = $request->short_description;
+            $product->max_order_qty = (int) ($request->max_order_qty ?? 0);
+            $product->is_featured = $request->is_featured ? 1 : 0;
+            $product->is_manufacturer = $request->is_manufacturer ? 1 : 0;
+            $product->dealer_show = $request->boolean('dealer_show') ? 1 : 0;
+            $product->customer_show = $request->boolean('customer_show') ? 1 : 0;
+            $product->status = $request->status ?? 1;
+            $product->selling_price = $request->filled('selling_price') ? $request->selling_price : null;
+            $product->cost_price = $request->cost_price ?? 0;
+            $product->stock = (int) ($request->stock ?? 0);
+            $product->discount_type = $request->discount_type;
+            $product->discount_amount = $request->discount_amount ?? 0;
 
-        if ($request->hasFile('featured_image')) {
-            if ($product->featured_image) {
-                $this->deleteOne(config('imagepath.product'), $product->featured_image);
-            }
-            $filename = $this->uploadOne($request->featured_image, 600, 600, config('imagepath.product'));
-            $product->featured_image = $filename;
-        }
-
-        $product->save();
-
-        if ($request->boolean('is_manufacturer')) {
-            $writer->sync($product, $request);
-        }
-
-        // Delete removed gallery images
-        if ($request->filled('deleted_gallery_ids')) {
-            $deletedIds = (array) $request->deleted_gallery_ids;
-            $delImages = ProductImage::where('product_id', $product->id)->whereIn('id', $deletedIds)->get();
-            foreach ($delImages as $delImg) {
-                if ($delImg->image) {
-                    $this->deleteOne(config('imagepath.product'), $delImg->image);
+            if ($request->hasFile('featured_image')) {
+                if ($product->featured_image) {
+                    $this->deleteOne(config('imagepath.product'), $product->featured_image);
                 }
-                $delImg->delete();
+                $filename = $this->uploadOne($request->featured_image, 600, 600, config('imagepath.product'));
+                $product->featured_image = $filename;
             }
-        }
 
-        // Multi images
-        if ($request->hasFile('gallery')) {
-            foreach ($request->file('gallery') as $image) {
-                $filename = $this->uploadOne($image, 600, 600, config('imagepath.product'));
-                ProductImage::create([
-                    'product_id' => $product->id,
-                    'image' => $filename,
-                ]);
+            $product->save();
+
+            if ($request->boolean('is_manufacturer')) {
+                $writer->sync($product, $request);
             }
-        }
 
-        // Update Attributes
-        ProductAttributeValue::where('product_id', $product->id)->delete();
-        if ($request->attributes_id) {
-            foreach ($request->attributes_id as $key => $attr_id) {
-                if (isset($request->attribute_values[$key]) && $request->attribute_values[$key]) {
-                    ProductAttributeValue::create([
+            // Delete removed gallery images
+            if ($request->filled('deleted_gallery_ids')) {
+                $deletedIds = (array) $request->deleted_gallery_ids;
+                $delImages = ProductImage::where('product_id', $product->id)->whereIn('id', $deletedIds)->get();
+                foreach ($delImages as $delImg) {
+                    if ($delImg->image) {
+                        $this->deleteOne(config('imagepath.product'), $delImg->image);
+                    }
+                    $delImg->delete();
+                }
+            }
+
+            // Multi images
+            if ($request->hasFile('gallery')) {
+                foreach ($request->file('gallery') as $image) {
+                    $filename = $this->uploadOne($image, 600, 600, config('imagepath.product'));
+                    ProductImage::create([
                         'product_id' => $product->id,
-                        'product_attribute_id' => $attr_id,
-                        'attribute_value' => $request->attribute_values[$key],
+                        'image' => $filename,
                     ]);
                 }
             }
-        }
 
-        // Update Variations
-        \App\Models\ProductVariation::where('product_id', $product->id)->delete();
-        if ($request->variation_values) {
-            foreach ($request->variation_values as $variation_id => $values) {
-                foreach ($values as $value_id) {
-                    \App\Models\ProductVariation::create([
-                        'product_id' => $product->id,
-                        'variation_id' => $variation_id,
-                        'variation_value_id' => $value_id,
-                    ]);
+            // Update Attributes
+            ProductAttributeValue::where('product_id', $product->id)->delete();
+            if ($request->attributes_id) {
+                foreach ($request->attributes_id as $key => $attr_id) {
+                    if (isset($request->attribute_values[$key]) && $request->attribute_values[$key]) {
+                        ProductAttributeValue::create([
+                            'product_id' => $product->id,
+                            'product_attribute_id' => $attr_id,
+                            'attribute_value' => $request->attribute_values[$key],
+                        ]);
+                    }
                 }
             }
-        }
+
+            // Update Variations
+            \App\Models\ProductVariation::where('product_id', $product->id)->delete();
+            if ($request->variation_values) {
+                foreach ($request->variation_values as $variation_id => $values) {
+                    foreach ($values as $value_id) {
+                        \App\Models\ProductVariation::create([
+                            'product_id' => $product->id,
+                            'variation_id' => $variation_id,
+                            'variation_value_id' => $value_id,
+                        ]);
+                    }
+                }
+            }
+        });
 
         return response()->json(['success' => 'Product updated successfully.']);
     }
@@ -1025,16 +1017,24 @@ class ProductController extends Controller
 
     public function getStatus(Request $request)
     {
+        $request->validate([
+            'id' => 'required|integer|exists:products,id',
+            'status' => 'required|in:0,1',
+        ]);
         $product = Product::findOrFail($request->id);
-        $product->status = $request->status;
+        $product->status = (int) $request->status;
         $product->save();
         return response()->json(['success' => 'Status changed successfully.']);
     }
 
     public function getFeaturedStatus(Request $request)
     {
+        $request->validate([
+            'id' => 'required|integer|exists:products,id',
+            'status' => 'required|in:0,1',
+        ]);
         $product = Product::findOrFail($request->id);
-        $product->is_featured = $request->status;
+        $product->is_featured = (int) $request->status;
         $product->save();
         return response()->json(['success' => 'Featured status changed successfully.']);
     }
@@ -1061,13 +1061,17 @@ class ProductController extends Controller
         $class = $on ? 'badge-success' : 'badge-danger';
         $label = $on ? 'Active' : 'Disable';
 
-        return '<button type="button" class="badge ' . $class . ' border-0 toggleVisibility" data-id="' . $id . '" data-field="' . $field . '" data-value="' . ($on ? 1 : 0) . '" style="cursor:pointer;">' . $label . '</button>';
+        return perm_html('product.edit', '<button type="button" class="badge ' . $class . ' border-0 toggleVisibility" data-id="' . $id . '" data-field="' . $field . '" data-value="' . ($on ? 1 : 0) . '" style="cursor:pointer;">' . $label . '</button>');
     }
 
     public function getManufacturerStatus(Request $request)
     {
+        $request->validate([
+            'id' => 'required|integer|exists:products,id',
+            'status' => 'required|in:0,1',
+        ]);
         $product = Product::findOrFail($request->id);
-        $product->is_manufacturer = $request->status;
+        $product->is_manufacturer = (int) $request->status;
         $product->save();
         return response()->json(['success' => 'Manufacturer status changed successfully.']);
     }
@@ -1086,16 +1090,35 @@ class ProductController extends Controller
 
     public function updatePriceStock(Request $request)
     {
+        $request->validate([
+            'id' => 'required|integer|exists:products,id',
+            'type' => 'required|in:stock,price',
+            'value' => $request->input('type') === 'stock'
+                ? 'required|integer|min:0'
+                : 'required|numeric|min:0',
+        ]);
+
         $product = Product::findOrFail($request->id);
         if ($product->is_manufacturer) {
             return response()->json(['error' => 'Manufacture product price and quantity cannot be updated from the product list.'], 422);
         }
-        if($request->type == 'stock'){
-            $product->stock = $request->value;
-        }else{
+        if ($request->type === 'stock') {
+            $newStock = (int) $request->value;
+            $oldStock = (int) ($product->stock ?? 0);
+            $diff = $newStock - $oldStock;
+            if ($diff !== 0) {
+                $stockService = app(\App\Services\StockService::class);
+                $userId = auth('admin')->id() ?? auth()->id();
+                if ($diff > 0) {
+                    $stockService->recordIn($product->id, $diff, 'stock_adjustment', $product->id, 'INLINE-ADJ', 'Inline stock update from Product List', $userId);
+                } else {
+                    $stockService->recordOut($product->id, abs($diff), 'stock_adjustment', $product->id, 'INLINE-ADJ', 'Inline stock update from Product List', $userId, false);
+                }
+            }
+        } else {
             $product->selling_price = $request->value;
+            $product->save();
         }
-        $product->save();
         return response()->json(['success' => 'Product updated successfully.']);
     }
 
@@ -1180,11 +1203,16 @@ class ProductController extends Controller
         return [
             'name' => 'required|max:255',
             'model_no' => 'nullable|string|max:100',
-            'category_id' => 'required',
-            'sub_category_id' => 'nullable',
-            'sub_sub_category_id' => 'nullable',
-            'selling_price' => [$isManufacturer ? 'nullable' : 'required', 'numeric'],
-            'cost_price' => 'required|numeric',
+            'category_id' => 'required|integer|exists:categories,id,deleted_at,NULL',
+            'sub_category_id' => 'nullable|integer|exists:sub_categories,id,deleted_at,NULL',
+            'sub_sub_category_id' => 'nullable|integer|exists:sub_sub_categories,id,deleted_at,NULL',
+            'unit_id' => 'nullable|integer|exists:units,id,deleted_at,NULL',
+            'stock' => 'nullable|integer|min:0',
+            'max_order_qty' => 'nullable|integer|min:0',
+            'discount_type' => 'nullable|in:percent,amount',
+            'discount_amount' => 'nullable|numeric|min:0',
+            'selling_price' => [$isManufacturer ? 'nullable' : 'required', 'numeric', 'min:0'],
+            'cost_price' => 'required|numeric|min:0',
             'featured_image' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg,webp|max:2048',
             'gallery.*' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg,webp|max:2048',
             'raw_material_id' => 'nullable|array',

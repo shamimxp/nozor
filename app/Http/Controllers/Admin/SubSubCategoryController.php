@@ -73,8 +73,14 @@ class SubSubCategoryController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'category_id' => 'required|exists:categories,id',
-            'sub_category_id' => 'required|exists:sub_categories,id',
+            'category_id' => 'required|integer|exists:categories,id,deleted_at,NULL',
+            'sub_category_id' => [
+                'required',
+                'integer',
+                \Illuminate\Validation\Rule::exists('sub_categories', 'id')
+                    ->where('category_id', $request->category_id)
+                    ->whereNull('deleted_at'),
+            ],
             'name' => 'required|string|max:255',
             'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg,webp|max:2048',
         ]);
@@ -111,8 +117,14 @@ class SubSubCategoryController extends Controller
     public function update(Request $request, $id)
     {
         $request->validate([
-            'category_id' => 'required|exists:categories,id',
-            'sub_category_id' => 'required|exists:sub_categories,id',
+            'category_id' => 'required|integer|exists:categories,id,deleted_at,NULL',
+            'sub_category_id' => [
+                'required',
+                'integer',
+                \Illuminate\Validation\Rule::exists('sub_categories', 'id')
+                    ->where('category_id', $request->category_id)
+                    ->whereNull('deleted_at'),
+            ],
             'name' => 'required|string|max:255',
             'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg,webp|max:2048',
         ]);
@@ -143,8 +155,12 @@ class SubSubCategoryController extends Controller
 
     public function getStatus(Request $request)
     {
+        $request->validate([
+            'id' => 'required|integer|exists:sub_sub_categories,id',
+            'status' => 'required|in:0,1',
+        ]);
         $subSubCategory = SubSubCategory::findOrFail($request->id);
-        $subSubCategory->status = $request->status;
+        $subSubCategory->status = (int) $request->status;
         $subSubCategory->save();
 
         return response()->json(['success' => 'Status changed successfully.']);
@@ -165,7 +181,7 @@ class SubSubCategoryController extends Controller
         $slug = $base;
         $i = 1;
 
-        while (SubSubCategory::where('slug', $slug)->when($ignoreId, fn($q) => $q->where('id', '!=', $ignoreId))->exists()) {
+        while (SubSubCategory::withTrashed()->where('slug', $slug)->when($ignoreId, fn($q) => $q->where('id', '!=', $ignoreId))->exists()) {
             $slug = $base . '-' . $i++;
         }
 

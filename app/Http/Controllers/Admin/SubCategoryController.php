@@ -68,15 +68,15 @@ class SubCategoryController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'category_id' => 'required',
-            'name' => 'required',
+            'category_id' => 'required|integer|exists:categories,id,deleted_at,NULL',
+            'name' => 'required|string|max:255',
             'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg,webp|max:2048',
         ]);
 
         $subCategory = new SubCategory();
         $subCategory->category_id = $request->category_id;
         $subCategory->name = $request->name;
-        $subCategory->slug = Str::slug($request->name);
+        $subCategory->slug = $this->uniqueSlug($request->name);
         $subCategory->status = 1;
 
         if ($request->hasFile('image')) {
@@ -91,7 +91,7 @@ class SubCategoryController extends Controller
 
     public function edit($id)
     {
-        $subCategory = SubCategory::find($id);
+        $subCategory = SubCategory::findOrFail($id);
         if ($subCategory->image) {
             $subCategory->image_url = asset(config('imagepath.sub_category') . $subCategory->image);
         } else {
@@ -103,15 +103,15 @@ class SubCategoryController extends Controller
     public function update(Request $request, $id)
     {
         $request->validate([
-            'category_id' => 'required',
-            'name' => 'required',
+            'category_id' => 'required|integer|exists:categories,id,deleted_at,NULL',
+            'name' => 'required|string|max:255',
             'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg,webp|max:2048',
         ]);
 
-        $subCategory = SubCategory::find($id);
+        $subCategory = SubCategory::findOrFail($id);
         $subCategory->category_id = $request->category_id;
         $subCategory->name = $request->name;
-        $subCategory->slug = Str::slug($request->name);
+        $subCategory->slug = $this->uniqueSlug($request->name, (int) $id);
 
         if ($request->hasFile('image')) {
             if ($subCategory->image) {
@@ -133,9 +133,26 @@ class SubCategoryController extends Controller
 
     public function getStatus(Request $request)
     {
-        $subCategory = SubCategory::find($request->id);
-        $subCategory->status = $request->status;
+        $request->validate([
+            'id' => 'required|integer|exists:sub_categories,id',
+            'status' => 'required|in:0,1',
+        ]);
+        $subCategory = SubCategory::findOrFail($request->id);
+        $subCategory->status = (int) $request->status;
         $subCategory->save();
         return response()->json(['success' => 'Status changed successfully.']);
+    }
+
+    protected function uniqueSlug(string $name, ?int $ignoreId = null): string
+    {
+        $base = Str::slug($name) ?: 'sub-category';
+        $slug = $base;
+        $i = 1;
+
+        while (SubCategory::withTrashed()->where('slug', $slug)->when($ignoreId, fn($q) => $q->where('id', '!=', $ignoreId))->exists()) {
+            $slug = $base . '-' . $i++;
+        }
+
+        return $slug;
     }
 }

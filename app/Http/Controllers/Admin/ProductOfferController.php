@@ -102,7 +102,7 @@ class ProductOfferController extends Controller
     protected function validatedData(Request $request): array
     {
         $validated = $request->validate([
-            'product_id' => 'required|integer|exists:products,id',
+            'product_id' => 'required|integer|exists:products,id,deleted_at,NULL',
             'from_date' => 'required|date',
             'to_date' => 'required|date|after_or_equal:from_date',
             'from_qty' => 'required|integer|min:1',

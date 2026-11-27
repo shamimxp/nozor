@@ -34,7 +34,7 @@ class VariationController extends Controller
             $variations = Variation::with('variationValues')->latest()->get();
             return DataTables::of($variations)
                 ->addColumn('values', function ($row) {
-                    return $row->variationValues->pluck('value')->implode(', ');
+                    return e($row->variationValues->pluck('value')->implode(', '));
                 })
                 ->addColumn('action', function ($row) {
                     $btn = perm_html('variation.edit', '<a href="javascript:void(0)" data-id="' . $row->id . '" class="btn btn-primary btn-sm editVariation"><i data-feather="edit"></i></a>');
@@ -71,7 +71,7 @@ class VariationController extends Controller
 
     public function edit($id)
     {
-        $variation = Variation::with('variationValues')->find($id);
+        $variation = Variation::with('variationValues')->findOrFail($id);
         return response()->json($variation);
     }
 
@@ -79,23 +79,38 @@ class VariationController extends Controller
     {
         $request->validate([
             'name' => 'required|unique:variations,name,' . $id,
-            'values' => 'required|array',
+            'values' => 'required|array|min:1',
             'values.*' => 'required|string',
         ]);
 
-        $variation = Variation::findOrFail($id);
-        $variation->update([
-            'name' => $request->name,
-        ]);
-
-        // Replace all values
-        $variation->variationValues()->delete();
-        foreach ($request->values as $value) {
-            VariationValue::create([
-                'variation_id' => $variation->id,
-                'value' => $value
+        \Illuminate\Support\Facades\DB::transaction(function () use ($request, $id) {
+            $variation = Variation::with('variationValues')->findOrFail($id);
+            $variation->update([
+                'name' => $request->name,
             ]);
-        }
+
+            $incoming = array_values(array_unique(array_map('trim', $request->values)));
+            $existingByValue = $variation->variationValues->keyBy(fn($v) => trim($v->value));
+
+            // Keep existing VariationValue IDs intact so product_variation FKs never break
+            foreach ($existingByValue as $valStr => $valModel) {
+                if (!in_array($valStr, $incoming, true)) {
+                    $inUse = \App\Models\ProductVariation::where('variation_value_id', $valModel->id)->exists();
+                    if (!$inUse) {
+                        $valModel->delete();
+                    }
+                }
+            }
+
+            foreach ($incoming as $value) {
+                if ($value !== '' && !$existingByValue->has($value)) {
+                    VariationValue::create([
+                        'variation_id' => $variation->id,
+                        'value' => $value,
+                    ]);
+                }
+            }
+        });
 
         return response()->json(['success' => 'Variation updated successfully.']);
     }

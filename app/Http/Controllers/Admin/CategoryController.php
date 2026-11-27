@@ -69,7 +69,7 @@ class CategoryController extends Controller
 
         $category = new Category();
         $category->name = $request->name;
-        $category->slug = Str::slug($request->name);
+        $category->slug = $this->uniqueSlug($request->name);
         $category->status = 1;
 
         if ($request->hasFile('image')) {
@@ -102,7 +102,7 @@ class CategoryController extends Controller
 
         $category = Category::findOrFail($id);
         $category->name = $request->name;
-        $category->slug = Str::slug($request->name);
+        $category->slug = $this->uniqueSlug($request->name, (int) $id);
 
         if ($request->hasFile('image')) {
             if ($category->image) {
@@ -124,9 +124,26 @@ class CategoryController extends Controller
 
     public function getStatus(Request $request)
     {
+        $request->validate([
+            'id' => 'required|integer|exists:categories,id',
+            'status' => 'required|in:0,1',
+        ]);
         $category = Category::findOrFail($request->id);
-        $category->status = $request->status;
+        $category->status = (int) $request->status;
         $category->save();
         return response()->json(['success' => 'Status changed successfully.']);
+    }
+
+    protected function uniqueSlug(string $name, ?int $ignoreId = null): string
+    {
+        $base = Str::slug($name) ?: 'category';
+        $slug = $base;
+        $i = 1;
+
+        while (Category::withTrashed()->where('slug', $slug)->when($ignoreId, fn($q) => $q->where('id', '!=', $ignoreId))->exists()) {
+            $slug = $base . '-' . $i++;
+        }
+
+        return $slug;
     }
 }

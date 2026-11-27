@@ -102,10 +102,10 @@
             ajax: "{{ route('admin.product.out-of-stock') }}",
             columns: [
                 {data: 'DT_RowIndex', name: 'DT_RowIndex', orderable: false, searchable: false},
-                {data: 'product', name: 'product'},
-                {data: 'category', name: 'category'},
+                {data: 'product', name: 'name'},
+                {data: 'category', name: 'category', orderable: false, searchable: false},
                 {data: 'stock', name: 'stock'},
-                {data: 'price', name: 'price'},
+                {data: 'price', name: 'selling_price'},
                 {data: 'featured', name: 'featured', orderable: false, searchable: false},
                 {data: 'model_no', name: 'model_no'},
                 {data: 'dealer_show', name: 'dealer_show', orderable: false, searchable: false},

@@ -70,7 +70,7 @@ class ProductAttributeController extends Controller
 
     public function edit($id)
     {
-        $attribute = ProductAttribute::find($id);
+        $attribute = ProductAttribute::findOrFail($id);
         return response()->json($attribute);
     }
 
@@ -80,7 +80,8 @@ class ProductAttributeController extends Controller
             'name' => 'required|unique:product_attributes,name,' . $id,
         ]);
 
-        ProductAttribute::where('id', $id)->update([
+        $attribute = ProductAttribute::findOrFail($id);
+        $attribute->update([
             'name' => $request->name,
         ]);
 
@@ -94,8 +95,12 @@ class ProductAttributeController extends Controller
 
     public function getStatus(Request $request)
     {
-        $attribute = ProductAttribute::find($request->id);
-        $attribute->status = $request->status;
+        $request->validate([
+            'id' => 'required|integer|exists:product_attributes,id',
+            'status' => 'required|in:0,1',
+        ]);
+        $attribute = ProductAttribute::findOrFail($request->id);
+        $attribute->status = (int) $request->status;
         $attribute->save();
         return response()->json(['success' => 'Status changed successfully.']);
     }

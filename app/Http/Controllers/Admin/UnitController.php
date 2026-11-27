@@ -70,7 +70,7 @@ class UnitController extends Controller
 
     public function edit($id)
     {
-        $unit = Unit::find($id);
+        $unit = Unit::findOrFail($id);
         return response()->json($unit);
     }
 
@@ -80,7 +80,8 @@ class UnitController extends Controller
             'name' => 'required|unique:units,name,' . $id,
         ]);
 
-        Unit::where('id', $id)->update([
+        $unit = Unit::findOrFail($id);
+        $unit->update([
             'name' => $request->name,
         ]);
 
@@ -94,8 +95,12 @@ class UnitController extends Controller
 
     public function getStatus(Request $request)
     {
-        $unit = Unit::find($request->id);
-        $unit->status = $request->status;
+        $request->validate([
+            'id' => 'required|integer|exists:units,id',
+            'status' => 'required|in:0,1',
+        ]);
+        $unit = Unit::findOrFail($request->id);
+        $unit->status = (int) $request->status;
         $unit->save();
         return response()->json(['success' => 'Status changed successfully.']);
     }
