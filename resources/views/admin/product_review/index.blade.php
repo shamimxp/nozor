@@ -55,37 +55,39 @@
                                 @endcan
                             </td>
                         </tr>
-
-                        <!-- Reply Modal -->
-                        <div class="modal fade" id="replyModal{{ $review->id }}" tabindex="-1" role="dialog" aria-hidden="true">
-                            <div class="modal-dialog" role="document">
-                                <form action="{{ route('admin.product_reviews.reply', $review->id) }}" method="POST">
-                                    @csrf
-                                    <div class="modal-content">
-                                        <div class="modal-header">
-                                            <h5 class="modal-title">Reply to Review</h5>
-                                            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                                                <span aria-hidden="true">&times;</span>
-                                            </button>
-                                        </div>
-                                        <div class="modal-body">
-                                            <p><strong>Customer Comment:</strong><br>{{ $review->comment }}</p>
-                                            <div class="form-group">
-                                                <label for="reply">Admin Reply</label>
-                                                <textarea name="reply" class="form-control" rows="4">{{ $review->reply }}</textarea>
-                                            </div>
-                                        </div>
-                                        <div class="modal-footer">
-                                            <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
-                                            <button type="submit" class="btn btn-primary">Save Reply</button>
-                                        </div>
-                                    </div>
-                                </form>
-                            </div>
-                        </div>
                         @endforeach
                     </tbody>
                 </table>
+
+                @foreach($reviews as $review)
+                <!-- Reply Modal -->
+                <div class="modal fade" id="replyModal{{ $review->id }}" tabindex="-1" role="dialog" aria-hidden="true">
+                    <div class="modal-dialog" role="document">
+                        <form action="{{ route('admin.product_reviews.reply', $review->id) }}" method="POST">
+                            @csrf
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h5 class="modal-title">Reply to Review</h5>
+                                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                        <span aria-hidden="true">&times;</span>
+                                    </button>
+                                </div>
+                                <div class="modal-body">
+                                    <p><strong>Customer Comment:</strong><br>{{ $review->comment }}</p>
+                                    <div class="form-group">
+                                        <label for="reply">Admin Reply</label>
+                                        <textarea name="reply" class="form-control" rows="4">{{ $review->reply }}</textarea>
+                                    </div>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                                    <button type="submit" class="btn btn-primary">Save Reply</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                @endforeach
             </div>
         </div>
     </div>
@@ -97,7 +99,7 @@
     $(document).ready(function() {
         $('#reviewTable').DataTable();
 
-        $('.changeStatus').on('change', function() {
+        $('body').on('change', '.changeStatus', function() {
             var id = $(this).data('id');
             var status = $(this).prop('checked') ? 1 : 0;
             

@@ -126,7 +126,7 @@ return [
         'contact_message' => [
             'model' => \App\Models\ContactMessage::class,
             'label' => 'Contact Message',
-            'display' => 'name',
+            'display' => 'first_name',
             'route' => 'contact-messages',
             'blockers' => [],
             'owned' => [],
@@ -368,7 +368,7 @@ return [
         'worker_payment' => [
             'model' => \App\Models\WorkerPayment::class,
             'label' => 'Worker Invoice',
-            'display' => 'invoice_no',
+            'display' => 'id',
             'route' => 'worker-invoices',
             'blockers' => [
                 ['relation' => 'payoutItems', 'label' => 'Payout Items'],

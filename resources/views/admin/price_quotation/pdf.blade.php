@@ -133,11 +133,11 @@
                 @endif
             </td>
             <td class="header-content">
-                <div class="header-title">Wood Machinery and Hardware</div>
+                <div class="header-title">{{ $company['name'] ?? 'Wood Machinery and Hardware' }}</div>
                 <div class="header-address">
-                    Purbo Padardiya (Shahabuddin Road Shonglogno) Shatarkul Road, Badda, Dhaka-1212<br>
-                    Phone Number 01674-088383<br>
-                    Email: info@woodmachinery.com.bd
+                    {{ $company['address'] ?? 'Purbo Padardiya (Shahabuddin Road Shonglogno) Shatarkul Road, Badda, Dhaka-1212' }}<br>
+                    Phone Number {{ $company['phone'] ?? '01674-088383' }}<br>
+                    Email: {{ $company['email'] ?? 'info@woodmachinery.com.bd' }}
                 </div>
             </td>
             <td class="header-empty"></td>

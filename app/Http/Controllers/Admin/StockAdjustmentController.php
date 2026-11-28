@@ -24,7 +24,9 @@ class StockAdjustmentController extends Controller
 
     public function __construct()
     {
-        $this->authorizeAdminModule('stock_adjustment');
+        $this->authorizeAdminModule('stock_adjustment', [
+            'stock_adjustment.edit' => ['receive'],
+        ]);
     }
 
     public function index(Request $request)
@@ -145,8 +147,8 @@ class StockAdjustmentController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'product_id' => 'required|exists:products,id',
-            'quantity' => 'required|numeric|min:0.01',
+            'product_id' => 'required|integer|exists:products,id,deleted_at,NULL',
+            'quantity' => 'required|integer|min:1',
             'type' => 'required|in:addition,normal,abnormal',
             'adjustment_date' => 'required|date',
             'reason' => 'nullable|string|max:1000',
@@ -314,6 +316,57 @@ class StockAdjustmentController extends Controller
         } catch (\Exception $e) {
             DB::rollback();
             return response()->json(['message' => $e->getMessage()], 422);
+        }
+    }
+
+    /**
+     * Override restoreTrash so restoring a soft-deleted StockAdjustment re-applies its stock effect atomically.
+     */
+    public function restoreTrash($id, \App\Services\Deletion\RestoreService $restoreService)
+    {
+        $stockService = app(\App\Services\StockService::class);
+
+        try {
+            $result = DB::transaction(function () use ($id, $restoreService, $stockService) {
+                $adjustment = StockAdjustment::onlyTrashed()->lockForUpdate()->findOrFail($id);
+                $product = Product::lockForUpdate()->findOrFail($adjustment->product_id);
+                $qty = (int) $adjustment->quantity;
+
+                if ($adjustment->type === 'addition') {
+                    $stockService->recordIn(
+                        $adjustment->product_id,
+                        $qty,
+                        'stock_adjustment',
+                        $adjustment->id,
+                        'ADJ-RESTORE-' . $adjustment->id,
+                        'Restored addition adjustment #' . $adjustment->id
+                    );
+                } elseif ($adjustment->type === 'abnormal' || ($adjustment->type === 'normal' && !$adjustment->is_received)) {
+                    if ((int) $product->stock < $qty) {
+                        throw new \RuntimeException("Cannot restore adjustment: available stock ({$product->stock}) is less than {$qty}.");
+                    }
+                    $stockService->recordOut(
+                        $adjustment->product_id,
+                        $qty,
+                        'stock_adjustment',
+                        $adjustment->id,
+                        'ADJ-RESTORE-' . $adjustment->id,
+                        'Restored deduction adjustment #' . $adjustment->id,
+                        null,
+                        false
+                    );
+                }
+
+                $res = $restoreService->restore($this->trashModuleKey(), $adjustment->id);
+                if (!($res['success'] ?? false)) {
+                    throw new \RuntimeException($res['message'] ?? 'Restore failed.');
+                }
+                return $res;
+            });
+
+            return response()->json($result);
+        } catch (\Throwable $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
         }
     }
 }

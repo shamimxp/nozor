@@ -34,8 +34,13 @@ class ProductReviewController extends Controller
 
     public function updateStatus(Request $request)
     {
-        $review = ProductReview::findOrFail($request->id);
-        $review->status = $request->status;
+        $validated = $request->validate([
+            'id' => 'required|integer|exists:product_reviews,id',
+            'status' => 'required|in:0,1',
+        ]);
+
+        $review = ProductReview::findOrFail($validated['id']);
+        $review->status = (int) $validated['status'];
         $review->save();
 
         return response()->json(['message' => 'Status updated successfully.']);

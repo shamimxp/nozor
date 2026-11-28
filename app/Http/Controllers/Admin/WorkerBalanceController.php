@@ -154,7 +154,7 @@ class WorkerBalanceController extends Controller
                 'payment_method'    => $request->payment_method,
                 'account_details'   => $request->account_details,
                 'note'              => $request->note,
-                'created_by'        => auth()->id(),
+                'created_by'        => auth('admin')->id() ?? auth()->id(),
             ]);
 
             // 2. Allocate payment amount to invoices in ASC order
@@ -221,9 +221,11 @@ class WorkerBalanceController extends Controller
             if ($request->filled('payment_method')) {
                 $payouts->where('payment_method', $request->payment_method);
             }
-            if ($request->filled('from_date') && $request->filled('to_date')) {
-                $payouts->whereDate('payment_date', '>=', $request->from_date)
-                        ->whereDate('payment_date', '<=', $request->to_date);
+            if ($request->filled('from_date')) {
+                $payouts->whereDate('payment_date', '>=', $request->from_date);
+            }
+            if ($request->filled('to_date')) {
+                $payouts->whereDate('payment_date', '<=', $request->to_date);
             }
 
             return DataTables::of($payouts)
@@ -374,36 +376,77 @@ class WorkerBalanceController extends Controller
     public function restoreTrash($id, \App\Services\Deletion\RestoreService $restoreService)
     {
         try {
-            $result = DB::transaction(function () use ($id, $restoreService) {
-                $payout = WorkerPayout::onlyTrashed()->lockForUpdate()->findOrFail($id);
-                $items = WorkerPayoutItem::withTrashed()->where('worker_payout_id', $payout->id)->get();
-
-                foreach ($items as $item) {
-                    $invoice = WorkerPayment::lockForUpdate()->find($item->worker_payment_id);
-                    if (!$invoice || round((float) $invoice->due_amount, 2) < round((float) $item->amount, 2)) {
-                        throw new \RuntimeException('Cannot restore payout because one or more linked worker invoices no longer have sufficient due balance.');
-                    }
-                    $invoice->paid_amount = (float) $invoice->paid_amount + (float) $item->amount;
-                    $invoice->due_amount  = max(0, (float) $invoice->due_amount - (float) $item->amount);
-                    if ($invoice->due_amount <= 0.001) {
-                        $invoice->due_amount = 0;
-                        $invoice->status = 'paid';
-                    } else {
-                        $invoice->status = 'partially_paid';
-                    }
-                    $invoice->save();
-                }
-
-                $res = $restoreService->restore($this->trashModuleKey(), $payout->id);
-                if (!($res['success'] ?? false)) {
-                    throw new \RuntimeException($res['message'] ?? 'Restore failed.');
-                }
-                return $res;
-            });
-
+            $result = $this->restoreSinglePayout((int) $id, $restoreService);
             return response()->json($result);
         } catch (\Throwable $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
         }
+    }
+
+    /**
+     * Override bulkRestoreTrash so bulk-restoring WorkerPayouts also re-applies invoice deductions atomically.
+     */
+    public function bulkRestoreTrash(Request $request, \App\Services\Deletion\RestoreService $restoreService)
+    {
+        $ids = array_values(array_filter((array) $request->input('ids', []), fn ($v) => is_numeric($v)));
+        if (empty($ids)) {
+            return response()->json(['success' => false, 'message' => 'No records selected for restore.'], 422);
+        }
+
+        $restored = 0;
+        $errors = [];
+
+        foreach ($ids as $id) {
+            try {
+                $this->restoreSinglePayout((int) $id, $restoreService);
+                $restored++;
+            } catch (\Throwable $e) {
+                $errors[] = "#{$id}: " . $e->getMessage();
+            }
+        }
+
+        if ($restored === 0) {
+            return response()->json([
+                'success' => false,
+                'message' => implode(' ', $errors) ?: 'Restore failed.',
+            ], 422);
+        }
+
+        $msg = "Restored {$restored} payout record(s).";
+        if (!empty($errors)) {
+            $msg .= ' Failed: ' . implode('; ', $errors);
+        }
+
+        return response()->json(['success' => true, 'message' => $msg]);
+    }
+
+    protected function restoreSinglePayout(int $id, \App\Services\Deletion\RestoreService $restoreService): array
+    {
+        return DB::transaction(function () use ($id, $restoreService) {
+            $payout = WorkerPayout::onlyTrashed()->lockForUpdate()->findOrFail($id);
+            $items = WorkerPayoutItem::withTrashed()->where('worker_payout_id', $payout->id)->get();
+
+            foreach ($items as $item) {
+                $invoice = WorkerPayment::lockForUpdate()->find($item->worker_payment_id);
+                if (!$invoice || round((float) $invoice->due_amount, 2) < round((float) $item->amount, 2)) {
+                    throw new \RuntimeException('Cannot restore payout because one or more linked worker invoices no longer have sufficient due balance.');
+                }
+                $invoice->paid_amount = (float) $invoice->paid_amount + (float) $item->amount;
+                $invoice->due_amount  = max(0, (float) $invoice->due_amount - (float) $item->amount);
+                if ($invoice->due_amount <= 0.001) {
+                    $invoice->due_amount = 0;
+                    $invoice->status = 'paid';
+                } else {
+                    $invoice->status = 'partially_paid';
+                }
+                $invoice->save();
+            }
+
+            $res = $restoreService->restore($payout, $this->trashModuleKey());
+            if (!($res['success'] ?? false)) {
+                throw new \RuntimeException($res['message'] ?? 'Restore failed.');
+            }
+            return $res;
+        });
     }
 }

@@ -114,7 +114,7 @@ class PriceQuotationController extends Controller
             'product_ids' => 'required|array|min:1',
             'product_ids.*' => 'integer|exists:products,id',
             'quantities' => 'required|array',
-            'quantities.*' => 'required|numeric|min:0.01|max:999999',
+            'quantities.*' => 'required|integer|min:1|max:999999',
             'quotation_date' => 'required|date',
             'title' => 'nullable|string|max:120',
             'note' => 'nullable|string|max:1000',
@@ -140,8 +140,8 @@ class PriceQuotationController extends Controller
             }
 
             $qty = isset($quantities[$productId])
-                ? (float) $quantities[$productId]
-                : (isset($quantities[(string) $productId]) ? (float) $quantities[(string) $productId] : 1);
+                ? (int) $quantities[$productId]
+                : (isset($quantities[(string) $productId]) ? (int) $quantities[(string) $productId] : 1);
 
             if ($qty <= 0) {
                 return null;
@@ -167,7 +167,7 @@ class PriceQuotationController extends Controller
         $priceTypeLabel = self::PRICE_TYPES[$priceType];
         $quotationDate = \Carbon\Carbon::parse($validated['quotation_date']);
         $generatedAt = now();
-        $title = $validated['title'] ?: ($priceTypeLabel . ' Quotation');
+        $title = ($validated['title'] ?? null) ?: ($priceTypeLabel . ' Quotation');
         $note = trim((string) ($validated['note'] ?? ''));
 
         $filename = 'price-quotation-' . $priceType . '-' . $quotationDate->format('Ymd') . '-' . $generatedAt->format('His') . '.pdf';

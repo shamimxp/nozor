@@ -36,15 +36,21 @@ class CouponController extends Controller
 
     public function store(Request $request)
     {
-        $request->validate([
-            'code' => 'required|unique:coupons,code',
+        $amountRules = ['required', 'numeric', 'min:0.01'];
+        if ($request->input('type') === 'percent') {
+            $amountRules[] = 'max:100';
+        }
+
+        $validated = $request->validate([
+            'code' => 'required|string|max:100|unique:coupons,code',
             'type' => 'required|in:fixed,percent',
-            'amount' => 'required|numeric|min:0',
+            'amount' => $amountRules,
             'start_date' => 'required|date',
             'end_date' => 'required|date|after_or_equal:start_date',
+            'status' => 'nullable|in:0,1',
         ]);
 
-        \App\Models\Coupon::create($request->all());
+        \App\Models\Coupon::create($validated);
 
         return redirect()->route('admin.coupon.index')->with('success', 'Coupon created successfully');
     }
@@ -57,16 +63,22 @@ class CouponController extends Controller
 
     public function update(Request $request, $id)
     {
-        $request->validate([
-            'code' => 'required|unique:coupons,code,'.$id,
+        $amountRules = ['required', 'numeric', 'min:0.01'];
+        if ($request->input('type') === 'percent') {
+            $amountRules[] = 'max:100';
+        }
+
+        $validated = $request->validate([
+            'code' => 'required|string|max:100|unique:coupons,code,' . $id,
             'type' => 'required|in:fixed,percent',
-            'amount' => 'required|numeric|min:0',
+            'amount' => $amountRules,
             'start_date' => 'required|date',
             'end_date' => 'required|date|after_or_equal:start_date',
+            'status' => 'nullable|in:0,1',
         ]);
 
         $coupon = \App\Models\Coupon::findOrFail($id);
-        $coupon->update($request->all());
+        $coupon->update($validated);
 
         return redirect()->route('admin.coupon.index')->with('success', 'Coupon updated successfully');
     }

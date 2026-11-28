@@ -31,9 +31,11 @@ class WorkerPaymentController extends Controller
         if ($request->ajax()) {
             $query = WorkerPayment::with(['worker', 'manufacture.items.product.recipe', 'manufacture.product.recipe', 'creator'])->latest('id');
 
-            if ($request->filled('from_date') && $request->filled('to_date')) {
-                $query->whereDate('date', '>=', $request->from_date)
-                      ->whereDate('date', '<=', $request->to_date);
+            if ($request->filled('from_date')) {
+                $query->whereDate('date', '>=', $request->from_date);
+            }
+            if ($request->filled('to_date')) {
+                $query->whereDate('date', '<=', $request->to_date);
             }
 
             if ($request->filled('worker_id')) {
@@ -153,12 +155,14 @@ class WorkerPaymentController extends Controller
 
     public function destroy($id, SoftDeleteService $softDeleteService)
     {
-        $payment = WorkerPayment::findOrFail($id);
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($id, $softDeleteService) {
+            $payment = WorkerPayment::lockForUpdate()->findOrFail($id);
 
-        if ($payment->status !== 'pending') {
-            return response()->json(['message' => 'Only pending invoices can be deleted.'], 403);
-        }
+            if ($payment->status !== 'pending' || (float) $payment->paid_amount > 0) {
+                return response()->json(['message' => 'Only unpaid pending invoices can be deleted.'], 403);
+            }
 
-        return $this->softDeleteRecord($id, $softDeleteService);
+            return $this->softDeleteRecord($id, $softDeleteService);
+        });
     }
 }

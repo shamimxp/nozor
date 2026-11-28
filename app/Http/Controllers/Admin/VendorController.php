@@ -21,9 +21,7 @@ class VendorController extends Controller
 
     public function __construct()
     {
-        $this->authorizeAdminModule('vendor', [
-            'vendor.edit' => ['getStatus'],
-        ]);
+        $this->authorizeAdminModule('vendor');
     }
 
 

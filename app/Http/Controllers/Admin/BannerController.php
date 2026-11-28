@@ -66,16 +66,15 @@ class BannerController extends Controller
      */
     public function store(Request $request)
     {
-        
         $request->validate([
             'title'    => 'required|string|max:255',
             'sub_title'=> 'nullable|string|max:255',
-            'image'    => 'required|image|mimes:jpeg,png,jpg,gif,svg,webp|max:5120',
+            'image'    => 'required|image|mimes:jpeg,png,jpg,gif,webp|max:5120',
             'status'   => 'required|in:0,1',
         ]);
 
-
-         $banner = new Banner();
+        try {
+            $banner = new Banner();
             $banner->title = $request->title;
             $banner->sub_title = $request->sub_title;
             $banner->status = $request->status;
@@ -88,6 +87,9 @@ class BannerController extends Controller
             $banner->save();
 
             return response()->json(['success' => 'Banner created successfully.']);
+        } catch (\Exception $e) {
+            return response()->json(['error' => 'Something went wrong. ' . $e->getMessage()], 500);
+        }
     }
 
     /**
@@ -114,24 +116,26 @@ class BannerController extends Controller
         $request->validate([
             'title'    => 'required|string|max:255',
             'sub_title'=> 'nullable|string|max:255',
-            'image'    => 'nullable|image|mimes:jpeg,png,jpg,gif,svg,webp|max:5120',
+            'image'    => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:5120',
             'status'   => 'required|in:0,1',
         ]);
 
         try {
+            $oldImage = $banner->image;
             $banner->title = $request->title;
             $banner->sub_title = $request->sub_title;
             $banner->status = $request->status;
 
             if ($request->hasFile('image')) {
-                if ($banner->image) {
-                    $banner->deleteOne(config('imagepath.banner'), $banner->image);
-                }
                 $filename = $banner->uploadOne($request->image, 2378, 807, config('imagepath.banner'));
                 $banner->image = $filename;
             }
 
             $banner->save();
+
+            if ($request->hasFile('image') && $oldImage) {
+                $banner->deleteOne(config('imagepath.banner'), $oldImage);
+            }
 
             return response()->json(['success' => 'Banner updated successfully.']);
         } catch (\Exception $e) {
@@ -152,8 +156,13 @@ class BannerController extends Controller
      */
     public function getStatus(Request $request)
     {
-        $banner = Banner::findOrFail($request->id);
-        $banner->status = $request->status;
+        $validated = $request->validate([
+            'id'     => 'required|integer|exists:banners,id',
+            'status' => 'required|in:0,1',
+        ]);
+
+        $banner = Banner::findOrFail($validated['id']);
+        $banner->status = (int) $validated['status'];
         $banner->save();
         return response()->json(['success' => 'Status changed successfully.']);
     }

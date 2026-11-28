@@ -88,6 +88,7 @@
                     $.ajax({
                         type: "DELETE",
                         url: "{{ url('admin/coupon') }}/" + id,
+                        data: { _token: "{{ csrf_token() }}" },
                         success: function (data) {
                             $row.fadeOut(300, function () { $(this).remove(); });
                             Swal.fire({

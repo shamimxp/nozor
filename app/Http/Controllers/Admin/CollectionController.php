@@ -24,7 +24,10 @@ class CollectionController extends Controller
 
     public function __construct()
     {
-        $this->authorizeAdminModule('collection');
+        $this->authorizeAdminModule('collection', [
+            'collection.edit' => ['accept', 'reject'],
+            'collection.show' => ['customerHistory', 'dealerHistory'],
+        ]);
     }
 
     public function index(Request $request)
@@ -156,7 +159,7 @@ class CollectionController extends Controller
 
                     $actionBtns = $viewBtn;
                     if ($r->status === 'pending') {
-                        $actionBtns .= '<button type="button" class="btn btn-sm btn-success mr-50 acceptCollectionBtn"
+                        $pendingBtns = '<button type="button" class="btn btn-sm btn-success mr-50 acceptCollectionBtn"
                             data-id="' . $r->id . '"
                             data-no="' . e($r->collection_no) . '"
                             data-amount="৳ ' . number_format($r->amount, 2) . '"
@@ -164,15 +167,17 @@ class CollectionController extends Controller
                             <i data-feather="check"></i> Accept
                         </button>';
 
-                        $actionBtns .= '<button type="button" class="btn btn-sm btn-outline-danger rejectCollectionBtn"
+                        $pendingBtns .= '<button type="button" class="btn btn-sm btn-outline-danger rejectCollectionBtn"
                             data-id="' . $r->id . '"
                             data-no="' . e($r->collection_no) . '"
                             title="Reject Collection">
                             <i data-feather="x"></i>
                         </button>';
+
+                        $actionBtns .= perm_html('collection.edit', $pendingBtns);
                     }
 
-                    return perm_html('collection.delete', '<div class="d-flex align-items-center">' . $actionBtns . '</div>');
+                    return '<div class="d-flex align-items-center">' . $actionBtns . '</div>';
                 })
                 ->rawColumns(['collection_no', 'party_info', 'type_badge', 'amount', 'method_badge', 'status_badge', 'action'])
                 ->make(true);
@@ -389,7 +394,7 @@ class CollectionController extends Controller
                         remarks: "Due payment collected (Collection #{$collection->collection_no}).",
                         properties: [
                             'collection_no' => $collection->collection_no,
-                            'remaining_due' => (float)$order->due_amount
+                            'remaining_due' => (float)$order->due
                         ]
                     );
                 }
@@ -453,7 +458,7 @@ class CollectionController extends Controller
                         remarks: "Due payment collected (Collection #{$collection->collection_no}).",
                         properties: [
                             'collection_no' => $collection->collection_no,
-                            'remaining_due' => (float)$order->due_amount
+                            'remaining_due' => (float)$order->due
                         ]
                     );
                 }
@@ -620,11 +625,11 @@ class CollectionController extends Controller
             DB::beginTransaction();
             $collection = Collection::lockForUpdate()->findOrFail($id);
 
-            if ($collection->status === 'accepted') {
+            if ($collection->status !== 'pending') {
                 DB::rollBack();
                 return response()->json([
                     'success' => false,
-                    'message' => 'Collection #' . $collection->collection_no . ' has already been accepted.'
+                    'message' => 'Collection #' . $collection->collection_no . ' is already ' . $collection->status . ' and cannot be accepted.'
                 ], 422);
             }
 
@@ -733,14 +738,28 @@ class CollectionController extends Controller
             // 4. Custom Order Collection (Legacy)
             if ($collection->collection_type === 'custom_order') {
                 $order = CustomOrder::lockForUpdate()->find($collection->source_id);
-                if ($order) {
-                    $order->paid += $collection->amount;
-                    $order->due  -= $collection->amount;
-                    if ($order->due <= 0.001) {
-                        $order->due = 0.00;
-                    }
-                    $order->save();
+                if (! $order) {
+                    DB::rollBack();
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Linked Custom order not found.'
+                    ], 422);
                 }
+
+                if ((float) $collection->amount > ((float) $order->due + 0.01)) {
+                    DB::rollBack();
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Collection amount (৳ ' . number_format($collection->amount, 2) . ') exceeds remaining Custom order due (৳ ' . number_format($order->due, 2) . ').'
+                    ], 422);
+                }
+
+                $order->paid = round((float) $order->paid + (float) $collection->amount, 2);
+                $order->due  = max(0, round((float) $order->due - (float) $collection->amount, 2));
+                if ($order->due <= 0.001) {
+                    $order->due = 0.00;
+                }
+                $order->save();
 
                 $collection->update([
                     'status'      => 'accepted',
@@ -786,11 +805,11 @@ class CollectionController extends Controller
             DB::beginTransaction();
             $collection = Collection::lockForUpdate()->findOrFail($id);
 
-            if ($collection->status === 'accepted') {
+            if ($collection->status !== 'pending') {
                 DB::rollBack();
                 return response()->json([
                     'success' => false,
-                    'message' => 'Cannot reject an already accepted collection.'
+                    'message' => 'Collection #' . $collection->collection_no . ' is already ' . $collection->status . ' and cannot be rejected.'
                 ], 422);
             }
 

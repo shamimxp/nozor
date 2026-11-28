@@ -24,10 +24,7 @@ class DealerController extends Controller
 
     public function __construct()
     {
-        $this->authorizeAdminModule('dealer', [
-            'dealer.edit' => ['getStatus', 'loginAs'],
-            'dealer.show' => ['loginAs'],
-        ]);
+        $this->authorizeAdminModule('dealer');
     }
 
 
@@ -118,24 +115,25 @@ class DealerController extends Controller
             $data['status'] = $request->has('status') ? 1 : 0;
             $data['is_special'] = $request->has('is_special') ? 1 : 0;
 
+            $destinationPath = public_path('uploads/dealers');
+            if (($request->hasFile('profile_image') || $request->hasFile('nid_image') || $request->hasFile('trade_license')) && !is_dir($destinationPath)) {
+                @mkdir($destinationPath, 0755, true);
+            }
             if ($request->hasFile('profile_image')) {
                 $image = $request->file('profile_image');
-                $name = time().'_profile.'.$image->getClientOriginalExtension();
-                $destinationPath = public_path('/uploads/dealers');
+                $name = time().'_'.uniqid().'_profile.'.$image->getClientOriginalExtension();
                 $image->move($destinationPath, $name);
                 $data['profile_image'] = 'uploads/dealers/'.$name;
             }
             if ($request->hasFile('nid_image')) {
                 $image = $request->file('nid_image');
-                $name = time().'_nid.'.$image->getClientOriginalExtension();
-                $destinationPath = public_path('/uploads/dealers');
+                $name = time().'_'.uniqid().'_nid.'.$image->getClientOriginalExtension();
                 $image->move($destinationPath, $name);
                 $data['nid_image'] = 'uploads/dealers/'.$name;
             }
             if ($request->hasFile('trade_license')) {
                 $image = $request->file('trade_license');
-                $name = time().'_trade.'.$image->getClientOriginalExtension();
-                $destinationPath = public_path('/uploads/dealers');
+                $name = time().'_'.uniqid().'_trade.'.$image->getClientOriginalExtension();
                 $image->move($destinationPath, $name);
                 $data['trade_license'] = 'uploads/dealers/'.$name;
             }
@@ -160,7 +158,7 @@ class DealerController extends Controller
 
     public function edit($id)
     {
-        $dealer = Dealer::find($id);
+        $dealer = Dealer::findOrFail($id);
         return response()->json($dealer);
     }
 
@@ -190,13 +188,16 @@ class DealerController extends Controller
             $data['status'] = $request->has('status') ? 1 : 0;
             $data['is_special'] = $request->has('is_special') ? 1 : 0;
 
+            $destinationPath = public_path('uploads/dealers');
+            if (($request->hasFile('profile_image') || $request->hasFile('nid_image') || $request->hasFile('trade_license')) && !is_dir($destinationPath)) {
+                @mkdir($destinationPath, 0755, true);
+            }
             if ($request->hasFile('profile_image')) {
                 if ($dealer->profile_image && file_exists(public_path($dealer->profile_image))) {
                     unlink(public_path($dealer->profile_image));
                 }
                 $image = $request->file('profile_image');
-                $name = time().'_profile.'.$image->getClientOriginalExtension();
-                $destinationPath = public_path('/uploads/dealers');
+                $name = time().'_'.uniqid().'_profile.'.$image->getClientOriginalExtension();
                 $image->move($destinationPath, $name);
                 $data['profile_image'] = 'uploads/dealers/'.$name;
             }
@@ -205,8 +206,7 @@ class DealerController extends Controller
                     unlink(public_path($dealer->nid_image));
                 }
                 $image = $request->file('nid_image');
-                $name = time().'_nid.'.$image->getClientOriginalExtension();
-                $destinationPath = public_path('/uploads/dealers');
+                $name = time().'_'.uniqid().'_nid.'.$image->getClientOriginalExtension();
                 $image->move($destinationPath, $name);
                 $data['nid_image'] = 'uploads/dealers/'.$name;
             }
@@ -215,8 +215,7 @@ class DealerController extends Controller
                     unlink(public_path($dealer->trade_license));
                 }
                 $image = $request->file('trade_license');
-                $name = time().'_trade.'.$image->getClientOriginalExtension();
-                $destinationPath = public_path('/uploads/dealers');
+                $name = time().'_'.uniqid().'_trade.'.$image->getClientOriginalExtension();
                 $image->move($destinationPath, $name);
                 $data['trade_license'] = 'uploads/dealers/'.$name;
             }

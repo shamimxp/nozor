@@ -36,6 +36,7 @@ class DealerWalletTransaction extends Model
         $date = date('Ymd');
         $last = self::where('transaction_no', 'LIKE', "DWT-{$date}-%")
             ->latest('id')
+            ->lockForUpdate()
             ->first();
 
         $nextSeq = 1;

@@ -77,7 +77,7 @@ class WorkerController extends Controller
             'phone' => 'nullable',
             'email' => 'nullable|email|unique:workers,email',
             'type' => 'required|in:1,2',
-            'password' => 'required|confirmed',
+            'password' => 'required|confirmed|min:6',
             'status' => 'required|in:0,1',
             'profile_image' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
         ]);
@@ -271,8 +271,8 @@ class WorkerController extends Controller
         $pendingOrders = \App\Models\Manufacture::where('worker_id', $id)->whereNull('collected_by')->count();
 
         $totalAmount = \App\Models\WorkerPayment::where('worker_id', $id)->sum('total_amount');
-        $totalPaid = \App\Models\WorkerPayment::where('worker_id', $id)->where('status', 'paid')->sum('total_amount');
-        $totalDue = \App\Models\WorkerPayment::where('worker_id', $id)->where('status', 'pending')->sum('total_amount');
+        $totalPaid = \App\Models\WorkerPayment::where('worker_id', $id)->sum('paid_amount');
+        $totalDue = \App\Models\WorkerPayment::where('worker_id', $id)->sum('due_amount');
 
         return view('admin.worker.show', compact(
             'worker', 
@@ -296,7 +296,7 @@ class WorkerController extends Controller
             'phone' => 'nullable',
             'email' => 'nullable|email|unique:workers,email,' . $id,
             'type' => 'required|in:1,2',
-            'password' => 'nullable|confirmed',
+            'password' => 'nullable|confirmed|min:6',
             'status' => 'required|in:0,1',
             'profile_image' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
         ]);

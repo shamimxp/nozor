@@ -262,7 +262,7 @@
                                     <div class="input-group-prepend">
                                         <span class="input-group-text font-weight-bolder text-success" id="qtySignPrefix">+</span>
                                     </div>
-                                    <input type="number" name="quantity" id="quantity" class="form-control font-weight-bolder" step="0.01" min="0.01" placeholder="Enter quantity..." required>
+                                    <input type="number" name="quantity" id="quantity" class="form-control font-weight-bolder" step="1" min="1" placeholder="Enter quantity..." required>
                                     <div class="input-group-append">
                                         <span class="input-group-text font-small-2">Units</span>
                                     </div>

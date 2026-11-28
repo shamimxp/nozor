@@ -20,7 +20,9 @@ class DealerWalletController extends Controller
 
     public function __construct(DealerWalletService $walletService)
     {
-        $this->authorizeAdminModule('dealer_wallet');
+        $this->authorizeAdminModule('dealer_wallet', [
+            'dealer_wallet.create' => ['deposit'],
+        ]);
         $this->walletService = $walletService;
     }
 
@@ -65,8 +67,7 @@ class DealerWalletController extends Controller
                     $balance = (float) ($d->wallet_balance ?? 0.00);
                     $deliveredDue = (float) $d->orders->where('status', 'delivered')->sum('due');
 
-                    return perm_html('dealer_wallet.create', '<div class="btn-group btn-group-sm" role="group">
-                        <button type="button" class="btn btn-primary addDepositBtn"
+                    $depositBtn = perm_html('dealer_wallet.create', '<button type="button" class="btn btn-primary addDepositBtn"
                             data-id="' . $d->id . '"
                             data-name="' . e($d->name) . '"
                             data-shop="' . e($d->shop_name) . '"
@@ -74,11 +75,13 @@ class DealerWalletController extends Controller
                             data-due="' . $deliveredDue . '"
                             title="Add Deposit to Wallet">
                             <i data-feather="plus-circle" class="mr-25"></i> Deposit
-                        </button>
-                        <a href="' . route('admin.dealer-wallets.show', $d->id) . '" class="btn btn-outline-info" title="View Statement / Ledger">
+                        </button>');
+
+                    $statementBtn = perm_html('dealer_wallet.show', '<a href="' . route('admin.dealer-wallets.show', $d->id) . '" class="btn btn-outline-info" title="View Statement / Ledger">
                             <i data-feather="file-text" class="mr-25"></i> Statement
-                        </a>
-                    </div>');
+                        </a>');
+
+                    return '<div class="btn-group btn-group-sm" role="group">' . $depositBtn . $statementBtn . '</div>';
                 })
                 ->rawColumns(['dealer_info', 'wallet_balance', 'total_orders', 'total_paid', 'total_due', 'action'])
                 ->make(true);
@@ -213,6 +216,7 @@ class DealerWalletController extends Controller
                 (float) $request->amount,
                 $request->payment_method,
                 [
+                    'status'         => 'accepted',
                     'payment_date'   => $request->payment_date,
                     'transaction_id' => $request->transaction_id,
                     'bank_name'      => $request->bank_name,

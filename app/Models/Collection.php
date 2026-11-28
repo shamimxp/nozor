@@ -44,8 +44,10 @@ class Collection extends Model
     public static function generateCollectionNo(): string
     {
         $date = date('Ymd');
-        $last = self::where('collection_no', 'LIKE', "COL-{$date}-%")
+        $last = self::withTrashed()
+            ->where('collection_no', 'LIKE', "COL-{$date}-%")
             ->latest('id')
+            ->lockForUpdate()
             ->first();
 
         $nextSeq = 1;

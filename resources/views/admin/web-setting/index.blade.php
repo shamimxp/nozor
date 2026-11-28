@@ -154,9 +154,11 @@
 
                     </div>
 
+                    @can('web_setting.edit')
                     <div class="mt-2 text-right">
                         <button type="submit" class="btn btn-primary" id="saveBtn">Save Settings</button>
                     </div>
+                    @endcan
                 </form>
             </div>
         </div>

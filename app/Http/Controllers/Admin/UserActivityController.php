@@ -19,7 +19,9 @@ class UserActivityController extends Controller
 
     public function __construct()
     {
-        $this->authorizeAdminModule('user_activity');
+        $this->authorizeAdminModule('user_activity', [
+            'user_activity.list' => ['dailyLog'],
+        ]);
     }
 
     /**
@@ -220,6 +222,7 @@ class UserActivityController extends Controller
         // Summary KPI Metrics for the selected date (Staff only)
         $allDayActivities = UserActivity::where('date', $selectedDate)
             ->whereIn('user_role', ['admin', 'worker'])
+            ->orderBy('id', 'desc')
             ->get();
         $totalActivitiesCount = $allDayActivities->count();
 

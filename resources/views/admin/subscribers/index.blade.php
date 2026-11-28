@@ -66,6 +66,7 @@
                     $.ajax({
                         type: "DELETE",
                         url: "{{ url('admin/subscribers') }}/" + id,
+                        data: { _token: "{{ csrf_token() }}" },
                         success: function (data) {
                             table.draw();
                             Swal.fire({

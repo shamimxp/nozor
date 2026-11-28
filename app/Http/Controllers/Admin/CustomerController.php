@@ -107,18 +107,25 @@ class CustomerController extends Controller
 
     public function edit($id)
     {
-        $customer = Customer::with('addresses')->find($id);
+        $customer = Customer::with('addresses')->findOrFail($id);
         return response()->json($customer);
     }
 
     public function update(Request $request, $id)
     {
         $customer = Customer::findOrFail($id);
-        
+
+        $phoneRules = ['required', 'unique:customers,phone,' . $id];
+        $emailRules = ['nullable', 'email', 'unique:customers,email,' . $id];
+        if ($customer->user_id) {
+            $phoneRules[] = 'unique:users,phone,' . $customer->user_id;
+            $emailRules[] = 'unique:users,email,' . $customer->user_id;
+        }
+
         $request->validate([
             'name' => 'required',
-            'phone' => 'required|unique:customers,phone,' . $id . '|unique:users,phone,' . $customer->user_id,
-            'email' => 'nullable|email|unique:customers,email,' . $id . '|unique:users,email,' . $customer->user_id,
+            'phone' => $phoneRules,
+            'email' => $emailRules,
             'address' => 'nullable|array',
             'address.*' => 'nullable|string',
         ]);
@@ -126,12 +133,16 @@ class CustomerController extends Controller
         try {
             DB::beginTransaction();
 
-            $user = User::findOrFail($customer->user_id);
-            $user->update([
-                'name' => $request->name,
-                'email' => $request->email,
-                'phone' => $request->phone,
-            ]);
+            if ($customer->user_id) {
+                $user = User::find($customer->user_id);
+                if ($user) {
+                    $user->update([
+                        'name' => $request->name,
+                        'email' => $request->email,
+                        'phone' => $request->phone,
+                    ]);
+                }
+            }
 
             $customer->update([
                 'name' => $request->name,
