@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('run-migrate', function () {
     \Illuminate\Support\Facades\Artisan::call('migrate', ['--force' => true]);
     return \Illuminate\Support\Facades\Artisan::output();
-});
+})->middleware(['auth:admin', 'role:Super Admin']);
 
 Route::group(['middleware' => ['guest:admin']], function () {
     Route::get('register', [RegisteredUserController::class, 'create'])

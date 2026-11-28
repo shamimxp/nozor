@@ -25,6 +25,7 @@ class CostSettingController extends Controller
     public function __construct()
     {
         $this->authorizeAdminModule('cost_setting', [
+            'cost_setting.list' => ['checkTitle', 'getDetails'],
             'cost_setting.edit' => ['getStatus'],
         ]);
     }

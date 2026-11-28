@@ -34,7 +34,11 @@ class CustomOrderController extends Controller
 
     public function __construct()
     {
-        $this->authorizeAdminModule('custom_order');
+        $this->authorizeAdminModule('custom_order', [
+            'custom_order.list' => ['exportExcel', 'exportListPdf', 'dueList', 'getFabricPrices'],
+            'custom_order.show' => ['exportPdf'],
+            'custom_order.edit' => ['assignVendor', 'updateStatus'],
+        ]);
     }
 
     /**

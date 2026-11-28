@@ -77,7 +77,10 @@ class RoleController extends Controller
     public function edit($id)
     {
         try {
-            $role = Role::findById(decrypt($id));
+            $role = Role::findById(decrypt($id), 'admin');
+            if ($role->name === config('admin_permissions.super_admin_role', 'Super Admin')) {
+                abort(403, 'Super Admin role cannot be edited.');
+            }
             $permissions = $this->groupedAdminPermissions();
             return view('admin.access_control.role.edit', compact('role', 'permissions'));
         } catch (DecryptException $e) {
@@ -120,7 +123,10 @@ class RoleController extends Controller
                 'permissions' => 'required|array',
             ]);
 
-            $role = Role::findById($decrypt);
+            $role = Role::findById($decrypt, 'admin');
+            if ($role->name === config('admin_permissions.super_admin_role', 'Super Admin')) {
+                abort(403, 'Super Admin role cannot be modified.');
+            }
             $permissions = $request->input('permissions');
             if (!empty($permissions)) {
                 $role->syncPermissions($permissions);

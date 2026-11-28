@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Admin\Admin;
 use App\Services\DashboardAnalyticsService;
 use Brian2694\Toastr\Facades\Toastr;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Role;
@@ -24,6 +25,8 @@ class AdminController extends Controller
         $this->middleware('can:user.force-delete')->only(['adminUserDelete']);
         $this->middleware('can:user.delete')->only(['trashAdminUser']);
         $this->middleware('can:user.deleted-list')->only(['adminUserDeleted']);
+        $this->middleware('can:pos_order.create')->only(['pos', 'savePosCart', 'getPosProducts', 'getPosRecentOrders', 'getPosSubcategories']);
+        $this->middleware('can:stock_adjustment.create')->only(['updatePosStock']);
     }
 
     public function allUser()
@@ -80,7 +83,10 @@ class AdminController extends Controller
     {
         try {
             $admin = Admin::findOrFail(decrypt($id));
-            $roles = Role::where('guard_name', 'admin')->where('id', '!=', 2)->get();
+            if ($admin->hasRole(config('admin_permissions.super_admin_role', 'Super Admin')) || auth('admin')->id() === $admin->id) {
+                abort(403, 'Cannot edit this admin account.');
+            }
+            $roles = Role::where('guard_name', 'admin')->where('name', '!=', config('admin_permissions.super_admin_role', 'Super Admin'))->get();
             return view('admin.access_control.user.edit', compact('admin', 'roles'));
         } catch (DecryptException $e) {
             abort(404);
@@ -89,31 +95,36 @@ class AdminController extends Controller
 
     public function updateAdminUser(Request $request, $id)
     {
-        $decrypt = decrypt($id);
         try {
+            $decrypt = decrypt($id);
+            $admin = Admin::findOrFail($decrypt);
+            if ($admin->hasRole(config('admin_permissions.super_admin_role', 'Super Admin')) || auth('admin')->id() === $admin->id) {
+                abort(403, 'Cannot modify this admin account.');
+            }
+
             $request->validate([
                 'roles' => 'required',
                 'name' => 'required|string|max:64',
                 'phone_number' => "required|bail|numeric|digits:11|regex:/^(?:\+?88)?01[3-9]\d{8}$/|unique:admins,phone_number,$decrypt",
                 'email' =>  "required|string|max:32|unique:admins,email,$decrypt",
-                'password' => 'confirmed',
+                'password' => 'nullable|confirmed|string|min:8|max:32',
             ]);
 
-            $admin = Admin::findOrFail($decrypt);
-
-            $admin->update([
+            $payload = [
                 'name' => trim($request->input('name')),
                 'phone_number' => trim($request->input('phone_number')),
                 'email' => trim(strtolower($request->input('email'))),
-                'password' => Hash::make($request->input('password')),
-            ]);
+            ];
+            if ($request->filled('password')) {
+                $payload['password'] = Hash::make($request->input('password'));
+            }
+
+            $admin->update($payload);
             if ($request->roles) {
                 $admin->syncRoles($request->roles);
             }
             Toastr::success('User info updated successfully!','Success');
             return back();
-//            return redirect()->route('admin.user');
-//            return $data = $this->message('User info updated', 'Success', 'user.index');
         } catch (DecryptException $e) {
             abort(404);
         }
@@ -123,9 +134,12 @@ class AdminController extends Controller
     {
         try {
             $admin = Admin::findOrFail(decrypt($id));
+            if ($admin->hasRole(config('admin_permissions.super_admin_role', 'Super Admin')) || auth('admin')->id() === $admin->id) {
+                abort(403, 'Cannot delete this admin account.');
+            }
             $name = $admin->name;
             $admin->delete();
-            Toastr::success($name . 'info deleted successfully!','Success');
+            Toastr::success($name . ' info deleted successfully!','Success');
             return back();
         } catch (DecryptException $e) {
             abort(404);

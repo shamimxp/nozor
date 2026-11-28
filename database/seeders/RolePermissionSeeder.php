@@ -20,30 +20,27 @@ class RolePermissionSeeder extends Seeder
         $allActions = config('admin_permissions.actions', []);
         $modules = config('admin_permissions.modules', []);
 
-        // Keep roles; rebuild admin permissions cleanly.
-        $this->wipeAdminPermissions($guard);
-
+        // Non-destructive sync: preserve existing custom roles and their assigned permissions.
         Role::firstOrCreate(['name' => $superAdminName, 'guard_name' => $guard]);
         Role::firstOrCreate(['name' => $superAdminName, 'guard_name' => 'seller']);
 
-        $created = [];
+        $allPermissionNames = [];
         foreach ($modules as $moduleKey => $module) {
             $moduleName = $module['label'] ?? ucfirst(str_replace('_', ' ', $moduleKey));
             $actions = $module['actions'] ?? $allActions;
 
             foreach ($actions as $action) {
                 $name = $moduleKey . '.' . $action;
-                $permission = Permission::create([
-                    'name' => $name,
-                    'guard_name' => $guard,
-                    'module_name' => $moduleName,
-                ]);
-                $created[] = $permission;
+                Permission::updateOrCreate(
+                    ['name' => $name, 'guard_name' => $guard],
+                    ['module_name' => $moduleName]
+                );
+                $allPermissionNames[] = $name;
             }
         }
 
         $superAdmin = Role::findByName($superAdminName, $guard);
-        $superAdmin->syncPermissions(collect($created)->pluck('name')->all());
+        $superAdmin->syncPermissions($allPermissionNames);
 
         // Ensure every existing Super Admin user keeps full access.
         Admin::query()
@@ -64,25 +61,6 @@ class RolePermissionSeeder extends Seeder
 
         app()[PermissionRegistrar::class]->forgetCachedPermissions();
 
-        $this->command?->info('Admin permissions seeded: ' . count($created) . ' permissions → Super Admin.');
-    }
-
-    protected function wipeAdminPermissions(string $guard): void
-    {
-        $permissionIds = Permission::where('guard_name', $guard)->pluck('id');
-
-        if ($permissionIds->isEmpty()) {
-            return;
-        }
-
-        DB::table(config('permission.table_names.role_has_permissions'))
-            ->whereIn('permission_id', $permissionIds)
-            ->delete();
-
-        DB::table(config('permission.table_names.model_has_permissions'))
-            ->whereIn('permission_id', $permissionIds)
-            ->delete();
-
-        Permission::where('guard_name', $guard)->delete();
+        $this->command?->info('Admin permissions synced safely: ' . count($allPermissionNames) . ' permissions → Super Admin.');
     }
 }

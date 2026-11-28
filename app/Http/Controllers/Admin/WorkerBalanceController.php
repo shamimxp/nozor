@@ -28,16 +28,14 @@ class WorkerBalanceController extends Controller
 
     public function __construct()
     {
-        $this->authorizeAdminModule('worker_balance', [
-            'worker_balance.list' => ['balanceSheet'],
-            'worker_balance.create' => ['storePayout'],
-            'worker_payout.list' => ['paymentList'],
-            'worker_payout.show' => ['showPayout', 'downloadTokenPdf'],
-            'worker_payout.delete' => ['destroyPayout'],
-            'worker_payout.deleted-list' => ['trash'],
-            'worker_payout.restore' => ['restoreTrash', 'bulkRestoreTrash'],
-            'worker_payout.force-delete' => ['forceDeleteTrash', 'bulkForceDeleteTrash'],
-        ]);
+        $this->middleware('can:worker_balance.list')->only(['balanceSheet']);
+        $this->middleware('can:worker_balance.create')->only(['storePayout']);
+        $this->middleware('can:worker_payout.list')->only(['paymentList']);
+        $this->middleware('can:worker_payout.show')->only(['showPayout', 'downloadTokenPdf']);
+        $this->middleware('can:worker_payout.delete')->only(['destroyPayout']);
+        $this->middleware('can:worker_payout.deleted-list')->only(['trash']);
+        $this->middleware('can:worker_payout.restore')->only(['restoreTrash', 'bulkRestoreTrash']);
+        $this->middleware('can:worker_payout.force-delete')->only(['forceDeleteTrash', 'bulkForceDeleteTrash']);
     }
 
     /**

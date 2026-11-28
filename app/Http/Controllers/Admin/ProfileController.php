@@ -22,6 +22,10 @@ class ProfileController extends Controller
 
     public function update_general(Request $request, $id)
     {
+        if ((int) $id !== (int) Auth::guard('admin')->id()) {
+            abort(403, 'Unauthorized profile update.');
+        }
+
         $request->validate([
             'name' => 'required|min:4|max:32|regex:/^[a-zA-Z\s]+$/',
             'image' => 'image|mimes:jpg,png,jpeg|max:512',
@@ -29,10 +33,12 @@ class ProfileController extends Controller
             'dob' => 'nullable|date|date_format:Y-m-d',
         ]);
 
-        $admin = Admin::find($id);
+        $admin = Admin::findOrFail($id);
         if ($request->hasFile('image')) {
             $filename = $this->uploadOne($request->image, 300, 300, config('imagepath.profile'));
-            $this->deleteOne(config('imagepath.profile'), $admin->image);
+            if ($admin->image) {
+                $this->deleteOne(config('imagepath.profile'), $admin->image);
+            }
             $admin->update(['image' => $filename]);    //update new filename
         }
 //        $admin->dob = Carbon::parse($request->dob)->format('d-m-Y');
@@ -47,12 +53,16 @@ class ProfileController extends Controller
 
     public function update_password(Request $request, $id)
     {
+        if ((int) $id !== (int) Auth::guard('admin')->id()) {
+            abort(403, 'Unauthorized password update.');
+        }
+
         $request->validate([
             'password' => 'required',
             'new_password' => 'required|min:8',
             'confirm_new_password' => 'required|same:new_password',
         ]);
-        $admin = Admin::find($id);
+        $admin = Admin::findOrFail($id);
         if (!\Hash::check($request->password, $admin->password)) {
             Toastr::error("Old password doesn't match !", 'Error');
             return back();

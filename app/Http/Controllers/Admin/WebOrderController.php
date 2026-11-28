@@ -21,7 +21,11 @@ class WebOrderController extends Controller
 
     public function __construct()
     {
-        $this->authorizeAdminModule('web_order');
+        $this->authorizeAdminModule('web_order', [
+            'web_order.list' => ['notifications', 'exportExcel', 'exportListPdf'],
+            'web_order.show' => ['exportPdf'],
+            'web_order.edit' => ['updateStatus'],
+        ]);
     }
 
     public function index(Request $request)

@@ -32,7 +32,7 @@ class ManufactureController extends Controller
     public function __construct()
     {
         $this->authorizeAdminModule('manufacture', [
-            'manufacture.list' => ['export'],
+            'manufacture.list' => ['export', 'getPrices'],
             'manufacture.show' => ['print'],
             'manufacture.edit' => ['changeStatus', 'receiveUI', 'receiveProcess'],
         ]);

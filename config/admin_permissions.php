@@ -164,7 +164,12 @@ return [
         ],
         'worker_payout' => [
             'label' => 'Worker Payouts',
-            'actions' => ['list', 'create', 'edit', 'show', 'delete'],
+        ],
+        'fabric' => [
+            'label' => 'Fabrics',
+        ],
+        'fabric_price' => [
+            'label' => 'Fabric Prices',
         ],
         'report' => [
             'label' => 'Reports',

@@ -31,7 +31,11 @@ class PosOrderController extends Controller
 
     public function __construct()
     {
-        $this->authorizeAdminModule('pos_order');
+        $this->authorizeAdminModule('pos_order', [
+            'pos_order.list' => ['exportListExcel', 'exportListPdf', 'analysis', 'dueList'],
+            'pos_order.show' => ['exportPdf'],
+            'pos_order.edit' => ['cancel'],
+        ]);
     }
 
     /**
