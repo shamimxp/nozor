@@ -411,6 +411,30 @@
                     <li class="{{ Route::is('admin.report.manufacture-report') ? 'active' : '' }}">
                         <a class="d-flex align-items-center" href="{{route('admin.report.manufacture-report')}}"><i data-feather="circle"></i><span class="menu-item">Manufacture Report</span></a>
                     </li>
+                    <li class="{{ Route::is('admin.report.dealer-sales-profit') ? 'active' : '' }}">
+                        <a class="d-flex align-items-center" href="{{route('admin.report.dealer-sales-profit')}}"><i data-feather="circle"></i><span class="menu-item">Dealer Sales &amp; P/L</span></a>
+                    </li>
+                    <li class="{{ Route::is('admin.report.dealer-due-wallet') ? 'active' : '' }}">
+                        <a class="d-flex align-items-center" href="{{route('admin.report.dealer-due-wallet')}}"><i data-feather="circle"></i><span class="menu-item">Dealer Due &amp; Wallet</span></a>
+                    </li>
+                    <li class="{{ Route::is('admin.report.cashflow-collections') ? 'active' : '' }}">
+                        <a class="d-flex align-items-center" href="{{route('admin.report.cashflow-collections')}}"><i data-feather="circle"></i><span class="menu-item">Cashflow &amp; Collections</span></a>
+                    </li>
+                    <li class="{{ Route::is('admin.report.returns-refunds') ? 'active' : '' }}">
+                        <a class="d-flex align-items-center" href="{{route('admin.report.returns-refunds')}}"><i data-feather="circle"></i><span class="menu-item">Return &amp; Refund</span></a>
+                    </li>
+                    <li class="{{ Route::is('admin.report.purchases-vendors') ? 'active' : '' }}">
+                        <a class="d-flex align-items-center" href="{{route('admin.report.purchases-vendors')}}"><i data-feather="circle"></i><span class="menu-item">Purchase &amp; Vendor Due</span></a>
+                    </li>
+                    <li class="{{ Route::is('admin.report.worker-production-payout') ? 'active' : '' }}">
+                        <a class="d-flex align-items-center" href="{{route('admin.report.worker-production-payout')}}"><i data-feather="circle"></i><span class="menu-item">Worker Production &amp; Pay</span></a>
+                    </li>
+                    <li class="{{ Route::is('admin.report.web-order-sales') ? 'active' : '' }}">
+                        <a class="d-flex align-items-center" href="{{route('admin.report.web-order-sales')}}"><i data-feather="circle"></i><span class="menu-item">Web Order Sales</span></a>
+                    </li>
+                    <li class="{{ Route::is('admin.report.stock-valuation-adjustment') ? 'active' : '' }}">
+                        <a class="d-flex align-items-center" href="{{route('admin.report.stock-valuation-adjustment')}}"><i data-feather="circle"></i><span class="menu-item">Stock Valuation &amp; Adj</span></a>
+                    </li>
                 </ul>
             </li>
                         @endcan

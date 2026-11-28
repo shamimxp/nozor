@@ -304,6 +304,16 @@ Route::group(['middleware' => ['auth:admin']], function () {
     Route::get('/report/export-pos-sales-excel', [\App\Http\Controllers\Admin\ReportController::class, 'exportPosSalesExcel'])->name('admin.report.export-pos-sales-excel');
     Route::get('/report/export-pos-sales-pdf', [\App\Http\Controllers\Admin\ReportController::class, 'exportPosSalesPdf'])->name('admin.report.export-pos-sales-pdf');
 
+    // Extended Business Reports (with CSV & PDF export via ?export=csv|pdf)
+    Route::get('/report/dealer-sales-profit', [\App\Http\Controllers\Admin\BusinessReportController::class, 'dealerSalesProfit'])->name('admin.report.dealer-sales-profit');
+    Route::get('/report/dealer-due-wallet', [\App\Http\Controllers\Admin\BusinessReportController::class, 'dealerDueWallet'])->name('admin.report.dealer-due-wallet');
+    Route::get('/report/cashflow-collections', [\App\Http\Controllers\Admin\BusinessReportController::class, 'cashflowCollections'])->name('admin.report.cashflow-collections');
+    Route::get('/report/returns-refunds', [\App\Http\Controllers\Admin\BusinessReportController::class, 'returnsRefunds'])->name('admin.report.returns-refunds');
+    Route::get('/report/purchases-vendors', [\App\Http\Controllers\Admin\BusinessReportController::class, 'purchasesVendors'])->name('admin.report.purchases-vendors');
+    Route::get('/report/worker-production-payout', [\App\Http\Controllers\Admin\BusinessReportController::class, 'workerProductionPayout'])->name('admin.report.worker-production-payout');
+    Route::get('/report/web-order-sales', [\App\Http\Controllers\Admin\BusinessReportController::class, 'webOrderSales'])->name('admin.report.web-order-sales');
+    Route::get('/report/stock-valuation-adjustment', [\App\Http\Controllers\Admin\BusinessReportController::class, 'stockValuationAdjustment'])->name('admin.report.stock-valuation-adjustment');
+
     // Banner module
     \App\Support\TrashRoutes::register('banner', \App\Http\Controllers\Admin\BannerController::class, 'banner');
     Route::resource('banner', \App\Http\Controllers\Admin\BannerController::class, ['as' => 'admin']);

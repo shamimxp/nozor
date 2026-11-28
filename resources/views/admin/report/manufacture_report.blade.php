@@ -38,10 +38,11 @@
                         </div>
                         <div class="col-md-3 mt-1">
                             <label>Status</label>
-                            <select name="is_confirm" id="is_confirm" class="form-control">
+                            <select name="status" id="status" class="form-control">
                                 <option value="">All</option>
-                                <option value="1">Confirmed</option>
                                 <option value="0">Pending</option>
+                                <option value="1">Confirmed</option>
+                                <option value="2">Completed</option>
                             </select>
                         </div>
                         <div class="col-md-3 mt-1 align-self-end">
@@ -99,7 +100,7 @@
                     d.end_date = $('#end_date').val();
                     d.product_id = $('#product_id').val();
                     d.dealer_id = $('#dealer_id').val();
-                    d.is_confirm = $('#is_confirm').val();
+                    d.status = $('#status').val();
                 }
             },
             columns: [

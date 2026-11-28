@@ -12,6 +12,7 @@ use App\Models\Product;
 use App\Models\Category;
 use App\Models\SubCategory;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Yajra\DataTables\Facades\DataTables;
 use Barryvdh\DomPDF\Facade\Pdf;
 
@@ -43,7 +44,6 @@ class ReportController extends Controller
 
         $this->authorizeAdminModule('report', [
             'report.list' => $reportMethods,
-            'report.show' => $reportMethods,
         ]);
     }
 
@@ -55,8 +55,11 @@ class ReportController extends Controller
         if ($request->ajax()) {
             $query = CustomOrder::with('customer')->latest();
 
-            if ($request->start_date && $request->end_date) {
-                $query->whereBetween('order_date', [$request->start_date, $request->end_date]);
+            if ($request->filled('start_date')) {
+                $query->whereDate('order_date', '>=', $request->start_date);
+            }
+            if ($request->filled('end_date')) {
+                $query->whereDate('order_date', '<=', $request->end_date);
             }
 
             if ($request->order_number) {
@@ -70,7 +73,7 @@ class ReportController extends Controller
             return DataTables::of($query)
                 ->addIndexColumn()
                 ->addColumn('customer_info', function($r) {
-                    return $r->customer ? '<strong>'.$r->customer->name.'</strong><br><small>'.$r->customer->phone.'</small>' : '-';
+                    return $r->customer ? '<strong>'.e($r->customer->name).'</strong><br><small>'.e($r->customer->phone).'</small>' : '-';
                 })
                 ->addColumn('financials', function($r) {
                     return 'Total: ৳'.number_format($r->grand_total, 2).'<br>'.
@@ -84,9 +87,9 @@ class ReportController extends Controller
                         'delivered' => 'success',
                         'cancelled' => 'danger'
                     ][$r->status] ?? 'primary';
-                    return '<span class="badge badge-light-'.$class.' text-uppercase">'.str_replace('_', ' ', $r->status).'</span>';
+                    return '<span class="badge badge-light-'.$class.' text-uppercase">'.e(str_replace('_', ' ', $r->status)).'</span>';
                 })
-                ->addColumn('date', fn($r) => $r->order_date->format('d M, Y'))
+                ->addColumn('date', fn($r) => $r->order_date ? $r->order_date->format('d M, Y') : '-')
                 ->rawColumns(['customer_info', 'financials', 'status'])
                 ->make(true);
         }
@@ -133,8 +136,11 @@ class ReportController extends Controller
         if ($request->ajax()) {
             $query = PosOrder::with('customer')->select('pos_orders.*')->latest('pos_orders.id');
 
-            if ($request->start_date && $request->end_date) {
-                $query->whereBetween(DB::raw('DATE(pos_orders.order_date)'), [$request->start_date, $request->end_date]);
+            if ($request->filled('start_date')) {
+                $query->whereDate('pos_orders.order_date', '>=', $request->start_date);
+            }
+            if ($request->filled('end_date')) {
+                $query->whereDate('pos_orders.order_date', '<=', $request->end_date);
             }
 
             if ($request->order_number) {
@@ -269,8 +275,11 @@ class ReportController extends Controller
         if ($request->ajax()) {
             $query = PosOrder::with(['items.product'])->select('pos_orders.*')->latest('pos_orders.id');
 
-            if ($request->start_date && $request->end_date) {
-                $query->whereBetween(DB::raw('DATE(pos_orders.order_date)'), [$request->start_date, $request->end_date]);
+            if ($request->filled('start_date')) {
+                $query->whereDate('pos_orders.order_date', '>=', $request->start_date);
+            }
+            if ($request->filled('end_date')) {
+                $query->whereDate('pos_orders.order_date', '<=', $request->end_date);
             }
 
             $query->where('pos_orders.order_status', 'completed');
@@ -303,8 +312,11 @@ class ReportController extends Controller
     {
         $fileName = 'pos_profit_loss_' . date('Y-m-d') . '.csv';
         $query = PosOrder::with(['items.product'])->latest('id');
-        if ($request->start_date && $request->end_date) {
-            $query->whereBetween(DB::raw('DATE(order_date)'), [$request->start_date, $request->end_date]);
+        if ($request->filled('start_date')) {
+            $query->whereDate('order_date', '>=', $request->start_date);
+        }
+        if ($request->filled('end_date')) {
+            $query->whereDate('order_date', '<=', $request->end_date);
         }
         $query->where('order_status', 'completed');
         $orders = $query->get();
@@ -345,8 +357,11 @@ class ReportController extends Controller
     public function exportPosProfitLossPdf(Request $request)
     {
         $query = PosOrder::with(['items.product'])->latest('id');
-        if ($request->start_date && $request->end_date) {
-            $query->whereBetween(DB::raw('DATE(order_date)'), [$request->start_date, $request->end_date]);
+        if ($request->filled('start_date')) {
+            $query->whereDate('order_date', '>=', $request->start_date);
+        }
+        if ($request->filled('end_date')) {
+            $query->whereDate('order_date', '<=', $request->end_date);
         }
         $query->where('order_status', 'completed');
         $orders = $query->get();
@@ -438,8 +453,11 @@ class ReportController extends Controller
     {
         $fileName = 'pos_sales_' . date('Y-m-d') . '.csv';
         $query = PosOrder::with('customer')->latest('id');
-        if ($request->start_date && $request->end_date) {
-            $query->whereBetween(DB::raw('DATE(order_date)'), [$request->start_date, $request->end_date]);
+        if ($request->filled('start_date')) {
+            $query->whereDate('order_date', '>=', $request->start_date);
+        }
+        if ($request->filled('end_date')) {
+            $query->whereDate('order_date', '<=', $request->end_date);
         }
         if ($request->order_number) {
             $query->where('order_number', 'LIKE', '%' . $request->order_number . '%');
@@ -490,8 +508,11 @@ class ReportController extends Controller
     public function exportPosSalesPdf(Request $request)
     {
         $query = PosOrder::with('customer')->latest('id');
-        if ($request->start_date && $request->end_date) {
-            $query->whereBetween(DB::raw('DATE(order_date)'), [$request->start_date, $request->end_date]);
+        if ($request->filled('start_date')) {
+            $query->whereDate('order_date', '>=', $request->start_date);
+        }
+        if ($request->filled('end_date')) {
+            $query->whereDate('order_date', '<=', $request->end_date);
         }
         if ($request->order_number) {
             $query->where('order_number', 'LIKE', '%' . $request->order_number . '%');
@@ -528,15 +549,16 @@ class ReportController extends Controller
                 ->addColumn('category_name', fn($r) => $r->category->name ?? '-')
                 ->addColumn('sub_category_name', fn($r) => $r->subCategory->name ?? '-')
                 ->addColumn('stock_status', function($r) {
+                    $qty = (int) ($r->stock ?? 0);
                     if ($r->is_manufacturer) {
-                        return '<span class="badge badge-light-primary">Manufacture</span><br><small class="text-muted font-weight-bold">Stock: ' . (float)($r->stock ?? 0) . '</small>';
+                        return '<span class="badge badge-light-primary">Manufacture</span><br><small class="text-muted font-weight-bold">Stock: ' . $qty . '</small>';
                     }
-                    if ($r->stock <= 0) {
+                    if ($qty <= 0) {
                         return '<span class="badge badge-light-danger">Out of Stock (0)</span>';
-                    } elseif ($r->stock <= 10) {
-                        return '<span class="badge badge-light-warning">Low Stock (' . (float)$r->stock . ')</span>';
+                    } elseif ($qty <= 10) {
+                        return '<span class="badge badge-light-warning">Low Stock (' . $qty . ')</span>';
                     }
-                    return '<span class="badge badge-light-success">In Stock (' . (float)$r->stock . ')</span>';
+                    return '<span class="badge badge-light-success">In Stock (' . $qty . ')</span>';
                 })
                 ->rawColumns(['stock_status'])
                 ->make(true);
@@ -621,32 +643,50 @@ class ReportController extends Controller
     public function manufactureReport(Request $request)
     {
         if ($request->ajax()) {
-            $query = \App\Models\Manufacture::with(['product', 'dealer'])->latest();
+            $query = \App\Models\Manufacture::with(['product', 'dealer', 'items.product'])->latest();
 
-            if ($request->start_date && $request->end_date) {
-                $query->whereBetween('created_at', [$request->start_date . ' 00:00:00', $request->end_date . ' 23:59:59']);
+            if ($request->filled('start_date')) {
+                $query->whereDate('created_at', '>=', $request->start_date);
             }
-            if ($request->product_id) {
-                $query->where('product_id', $request->product_id);
+            if ($request->filled('end_date')) {
+                $query->whereDate('created_at', '<=', $request->end_date);
             }
-            if ($request->dealer_id) {
+            if ($request->filled('product_id')) {
+                $pid = (int) $request->product_id;
+                $query->where(function ($q) use ($pid) {
+                    $q->where('product_id', $pid)
+                      ->orWhereHas('items', fn($iq) => $iq->where('product_id', $pid));
+                });
+            }
+            if ($request->filled('dealer_id')) {
                 $query->where('dealer_id', $request->dealer_id);
             }
-            if ($request->is_confirm !== null && $request->is_confirm !== '') {
+            if ($request->status !== null && $request->status !== '') {
+                $query->where('status', (int) $request->status);
+            } elseif ($request->is_confirm !== null && $request->is_confirm !== '') {
                 $query->where('is_confirm', $request->is_confirm);
             }
 
             return DataTables::of($query)
                 ->addIndexColumn()
-                ->addColumn('product_name', fn($r) => $r->product->name ?? 'N/A')
-                ->addColumn('dealer_name', fn($r) => $r->dealer->name ?? 'N/A')
+                ->addColumn('product_name', function ($r) {
+                    if ($r->product) {
+                        return e($r->product->name);
+                    }
+                    $first = $r->items->first();
+                    return $first && $first->product ? e($first->product->name) : 'N/A';
+                })
+                ->addColumn('dealer_name', fn($r) => e($r->dealer->name ?? ($r->dealer_name ?: 'N/A')))
                 ->addColumn('status', function($r) {
-                    if ($r->is_confirm) {
+                    if ((int) $r->status === 2) {
+                        return '<span class="badge badge-light-info">Completed</span>';
+                    }
+                    if ((int) $r->status === 1 || $r->is_confirm) {
                         return '<span class="badge badge-light-success">Confirmed</span>';
                     }
                     return '<span class="badge badge-light-warning">Pending</span>';
                 })
-                ->addColumn('date', fn($r) => $r->created_at->format('d M, Y'))
+                ->addColumn('date', fn($r) => $r->created_at ? $r->created_at->format('d M, Y') : '-')
                 ->rawColumns(['status'])
                 ->make(true);
         }

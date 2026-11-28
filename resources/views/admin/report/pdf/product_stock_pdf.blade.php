@@ -80,9 +80,9 @@
                 <td>{{ $product->name }}</td>
                 <td>{{ $product->category->name ?? 'N/A' }}</td>
                 <td>{{ $product->subCategory->name ?? 'N/A' }}</td>
-                <td class="text-right">TK {{ number_format($product->cost_price, 2) }}</td>
-                <td class="text-right">TK {{ number_format($product->selling_price, 2) }}</td>
-                <td class="text-right">{{ $product->stock }}</td>
+                <td class="text-right">TK {{ number_format((float)($product->cost_price ?? 0), 2) }}</td>
+                <td class="text-right">TK {{ number_format((float)($product->selling_price ?? 0), 2) }}</td>
+                <td class="text-right">{{ (int)($product->stock ?? 0) }}</td>
                 <td>
                     @if($product->stock <= 0)
                         <span class="text-danger">Out of Stock</span>

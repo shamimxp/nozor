@@ -136,17 +136,17 @@
 
         $('#exportExcel').click(function(e) {
             e.preventDefault();
-            var name = $('#name').val();
-            var cat = $('#category_id').val();
-            var sub = $('#sub_category_id').val();
+            var name = encodeURIComponent($('#name').val() || '');
+            var cat = encodeURIComponent($('#category_id').val() || '');
+            var sub = encodeURIComponent($('#sub_category_id').val() || '');
             window.location.href = "{{ route('admin.report.export-product-stock-excel') }}?name=" + name + "&category_id=" + cat + "&sub_category_id=" + sub;
         });
 
         $('#exportPdf').click(function(e) {
             e.preventDefault();
-            var name = $('#name').val();
-            var cat = $('#category_id').val();
-            var sub = $('#sub_category_id').val();
+            var name = encodeURIComponent($('#name').val() || '');
+            var cat = encodeURIComponent($('#category_id').val() || '');
+            var sub = encodeURIComponent($('#sub_category_id').val() || '');
             window.location.href = "{{ route('admin.report.export-product-stock-pdf') }}?name=" + name + "&category_id=" + cat + "&sub_category_id=" + sub;
         });
     });
