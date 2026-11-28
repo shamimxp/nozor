@@ -506,7 +506,7 @@
         @endphp
         cart.push({
             id: {{ $item->product_id }},
-            name: "{!! addslashes($item->product ? $item->product->name : '-') !!}",
+            name: @json($item->product ? $item->product->name : '-'),
             price: {{ (float) $item->price }},
             qty: {{ (int) $item->qty }},
             image: "{!! $prodImg !!}",

@@ -185,7 +185,7 @@
                     <div class="row">
                         <div class="col-md-12">
                             <label class="font-weight-bold small  text-uppercase">Customer Note</label>
-                            <textarea name="customer_note" class="form-control" rows="3" placeholder="Enter customer requirements...">{!! $order->customer_note !!}</textarea>
+                            <textarea name="customer_note" class="form-control" rows="3" placeholder="Enter customer requirements...">{{ $order->customer_note }}</textarea>
                         </div>
                     </div>
                 </div>

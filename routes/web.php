@@ -27,7 +27,7 @@ Route::get('/run-migrations', function () {
     } catch (\Exception $e) {
         return $e->getMessage();
     }
-});
+})->middleware(['auth:admin', 'role:Super Admin']);
 
 Route::get('/',[\App\Http\Controllers\FrontendController::class,'index'])->name('index');
 Route::get('wishlist',[\App\Http\Controllers\FrontendController::class,'wishlist'])->name('wishlist');
@@ -70,7 +70,7 @@ Route::get('clear-cache', function () {
     Artisan::call('cache:clear');
     Artisan::call('config:cache');
     return redirect('/');
-});
+})->middleware(['auth:admin', 'role:Super Admin']);
 
 Route::get('/dashboard', function () {
     return view('dashboard');

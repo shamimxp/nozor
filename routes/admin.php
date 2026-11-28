@@ -17,10 +17,9 @@ Route::get('run-migrate', function () {
 })->middleware(['auth:admin', 'role:Super Admin']);
 
 Route::group(['middleware' => ['guest:admin']], function () {
-    Route::get('register', [RegisteredUserController::class, 'create'])
-        ->name('admin.register');
-
-    Route::post('register', [RegisteredUserController::class, 'store']);
+    // Public admin self-registration disabled for security; create admins via Access Control -> User List.
+    // Route::get('register', [RegisteredUserController::class, 'create'])->name('admin.register');
+    // Route::post('register', [RegisteredUserController::class, 'store']);
 
     Route::get('login', [AuthenticatedSessionController::class, 'create'])
         ->name('admin.login');
