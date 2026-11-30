@@ -610,20 +610,23 @@ class ProductController extends Controller
         $toolMaxH = 30.8;
 
         $mainWidth = 34.3;
-        $nameBoxH = 8.0;
+        $fitted = $this->fitStickerName($productName);
+        $nameBoxH = $fitted['nameBoxH'];
+        $nameRowH = $fitted['nameRowH'];
+        $headerH = $fitted['headerH'];
 
         $logoMaxW = $brand === 'tiger' ? 18.5 : 20.5;
-        $logoMaxH = $brand === 'tiger' ? 12.0 : 14.0;
+        $logoMaxH = min($brand === 'tiger' ? 12.0 : 14.0, max(8.0, $headerH - 3.0));
 
         $qrSize = 13.0;
-        $fontSize = 7.0;
-        $lineHeight = 8.2;
+        $fontSize = $fitted['fontSize'];
+        $lineHeight = $fitted['lineHeight'];
         $brandFontSize = 7.0;
 
         $pdf = Pdf::loadView('admin.product.sticker_pdf', compact(
             'product', 'brand', 'row', 'column', 'productName', 'qrSvg', 'toolImage', 'rctLogo', 'tigerShark',
             'cellWidth', 'cellHeight', 'marginH', 'marginV', 'scaleW', 'scaleH', 'toolWidth', 'toolMaxH',
-            'mainWidth', 'nameBoxH', 'logoMaxW', 'logoMaxH', 'qrSize', 'fontSize', 'lineHeight', 'brandFontSize',
+            'mainWidth', 'nameBoxH', 'nameRowH', 'headerH', 'logoMaxW', 'logoMaxH', 'qrSize', 'fontSize', 'lineHeight', 'brandFontSize',
             'orientation'
         ))
         ->setPaper('a4', $orientation)
@@ -632,6 +635,91 @@ class ProductController extends Controller
         $safe = trim(preg_replace('/[^A-Za-z0-9_-]+/', '-', $productName), '-') ?: $product->id;
 
         return $pdf->download('sticker-32x55-' . $brand . '-' . $safe . '.pdf');
+    }
+
+    /**
+     * Size the sticker name so the full product name stays inside the box.
+     */
+    protected function fitStickerName(string $name): array
+    {
+        $name = trim($name);
+        $innerW = 30.2;
+        $maxBox = 12.2;
+        $minBox = 8.0;
+        $pad = 1.1;
+        $font = 7.0;
+        $bestBox = $minBox;
+        $bestFont = $font;
+        $bestLine = round($font * 1.15, 2);
+
+        while ($font >= 4.6) {
+            $lineH = $font * 1.15;
+            $charW = $font * 0.352778 * 0.62;
+            $perLine = max(6, (int) floor($innerW / $charW));
+            $lines = $this->estimateWrappedLines(mb_strtoupper($name), $perLine);
+            $box = ($lines * $lineH * 0.352778) + $pad;
+            $bestBox = $box;
+            $bestFont = $font;
+            $bestLine = round($lineH, 2);
+            if ($box <= $maxBox) {
+                break;
+            }
+            $font = round($font - 0.2, 1);
+        }
+
+        $nameBoxH = round(min($maxBox, max($minBox, $bestBox)), 2);
+        $nameRowH = round($nameBoxH + 1.6, 2);
+        $headerH = round(29.6 - $nameRowH, 2);
+        if ($headerH < 14.8) {
+            $headerH = 14.8;
+            $nameRowH = round(29.6 - $headerH, 2);
+            $nameBoxH = round(max($minBox, $nameRowH - 1.6), 2);
+        }
+
+        return [
+            'fontSize' => $bestFont,
+            'lineHeight' => $bestLine,
+            'nameBoxH' => $nameBoxH,
+            'nameRowH' => $nameRowH,
+            'headerH' => $headerH,
+        ];
+    }
+
+    protected function estimateWrappedLines(string $name, int $perLine): int
+    {
+        $words = preg_split('/\s+/u', trim($name)) ?: [];
+        if ($words === [] || $words === ['']) {
+            return 1;
+        }
+
+        $lines = 1;
+        $used = 0;
+        foreach ($words as $word) {
+            $len = mb_strlen($word);
+            if ($len > $perLine) {
+                if ($used > 0) {
+                    $lines++;
+                    $used = 0;
+                }
+                $chunks = (int) ceil($len / $perLine);
+                $lines += $chunks - 1;
+                $used = $len % $perLine;
+                if ($used === 0) {
+                    $used = $perLine;
+                }
+                continue;
+            }
+
+            $need = $used === 0 ? $len : $len + 1;
+            if ($used + $need > $perLine) {
+                $lines++;
+                $used = $len;
+            } else {
+                $used += $need;
+            }
+        }
+
+        return max(1, $lines);
     }
 
     protected function generateQrSvg(string $url): string

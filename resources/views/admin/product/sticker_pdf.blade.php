@@ -95,18 +95,18 @@
                                     <td class="main-col">
                                         <table style="width: 100%; height: 29.6mm; border-collapse: collapse;">
                                             <tr>
-                                                <td style="height: 20.6mm; vertical-align: top; text-align: center; padding-top: 1.8mm; padding-right: 0.6mm;">
+                                                <td style="height: {{ $headerH }}mm; vertical-align: top; text-align: center; padding-top: 1.8mm; padding-right: 0.6mm;">
                                                     <img src="{{ $tigerShark }}" style="max-width: {{ $logoMaxW }}mm; max-height: {{ $logoMaxH }}mm; width: auto; height: auto; display: block; margin: 0 auto;">
                                                     <div style="font-size: {{ $brandFontSize }}pt; font-weight: bold; font-style: italic; color: #008568; margin-top: 0.5mm; letter-spacing: 0.25px;">
                                                         TIGER-BD
                                                     </div>
                                                 </td>
-                                                <td style="width: {{ $qrSize + 0.4 }}mm; height: 20.6mm; vertical-align: top; padding-top: 0.5mm; text-align: right;">
+                                                <td style="width: {{ $qrSize + 0.4 }}mm; height: {{ $headerH }}mm; vertical-align: top; padding-top: 0.5mm; text-align: right;">
                                                     <img src="{{ $qrSvg }}" style="width: {{ $qrSize }}mm; height: {{ $qrSize }}mm; display: block; margin-left: auto; background: transparent;">
                                                 </td>
                                             </tr>
                                             <tr>
-                                                <td colspan="2" style="height: {{ $nameBoxH + 1.0 }}mm; vertical-align: bottom;">
+                                                <td colspan="2" style="height: {{ $nameRowH }}mm; vertical-align: bottom; padding-bottom: 1.6mm;">
                                                     <table class="name-box-tiger">
                                                         <tr>
                                                             <td class="name-content">
@@ -133,15 +133,15 @@
                                     <td class="main-col">
                                         <table style="width: 100%; height: 29.6mm; border-collapse: collapse;">
                                             <tr>
-                                                <td style="height: 20.6mm; vertical-align: top; text-align: center; padding-top: 1.8mm; padding-right: 0.6mm;">
+                                                <td style="height: {{ $headerH }}mm; vertical-align: top; text-align: center; padding-top: 1.8mm; padding-right: 0.6mm;">
                                                     <img src="{{ $rctLogo }}" style="max-width: {{ $logoMaxW }}mm; max-height: {{ $logoMaxH }}mm; width: {{ $logoMaxW }}mm; height: auto; display: block; margin: 0 auto;">
                                                 </td>
-                                                <td style="width: {{ $qrSize + 0.4 }}mm; height: 20.6mm; vertical-align: top; padding-top: 0.5mm; text-align: right;">
+                                                <td style="width: {{ $qrSize + 0.4 }}mm; height: {{ $headerH }}mm; vertical-align: top; padding-top: 0.5mm; text-align: right;">
                                                     <img src="{{ $qrSvg }}" style="width: {{ $qrSize }}mm; height: {{ $qrSize }}mm; display: block; margin-left: auto; background: transparent;">
                                                 </td>
                                             </tr>
                                             <tr>
-                                                <td colspan="2" style="height: {{ $nameBoxH + 1.0 }}mm; vertical-align: bottom;">
+                                                <td colspan="2" style="height: {{ $nameRowH }}mm; vertical-align: bottom; padding-bottom: 1.6mm;">
                                                     <table class="name-box-rct">
                                                         <tr>
                                                             <td class="name-content">

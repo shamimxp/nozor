@@ -77,32 +77,74 @@
             margin: 6px 0;
             flex: 0 0 auto;
         }
+        .meta-row {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 6px;
+            flex: 0 0 auto;
+            min-height: 78px;
+        }
+        .info-center {
+            width: 100%;
+            text-align: center;
+            padding: 0 200px;
+            box-sizing: border-box;
+        }
         .details-section {
             text-align: center;
             font-size: 13px;
             line-height: 1.35;
-            margin-bottom: 4px;
-            flex: 0 0 auto;
         }
         .details-section strong {
             font-weight: bold;
         }
-        .barcode-wrapper {
-            margin: 4px 0;
+        .barcode-side {
+            position: absolute;
+            right: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 190px;
             text-align: center;
         }
         .barcode {
-            height: 28px;
+            height: 52px;
+            max-width: 180px;
+            cursor: zoom-in;
         }
         .barcode-text {
             font-size: 11px;
             display: block;
-            margin-top: 1px;
+            margin-top: 2px;
+        }
+        .qty-block {
+            text-align: center;
+            margin-top: 4px;
         }
         .qty-text {
             font-size: 14px;
             font-weight: bold;
             margin-bottom: 2px;
+            text-align: center;
+        }
+        .barcode-lightbox {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.78);
+            z-index: 50;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+        .barcode-lightbox.open { display: flex; }
+        .barcode-lightbox img {
+            background: #fff;
+            padding: 16px;
+            max-width: 92vw;
+            height: 240px;
+            width: auto;
         }
         .design-text {
             text-align: right;
@@ -185,7 +227,8 @@
                 page-break-before: always !important;
                 break-before: page !important;
             }
-            .no-print {
+            .no-print,
+            .barcode-lightbox {
                 display: none !important;
             }
         }
@@ -238,19 +281,27 @@
             
             <hr>
 
-            <!-- Details -->
-            <div class="details-section">
-                <div><strong>Order No:</strong> {{ $manufacture->invoice_no }} @if($refInvoice) (Ref: {{ $refInvoice }}) @endif</div>
-                <div><strong>Product:</strong> {{ $product->name ?? 'N/A' }}</div>
-                <div><strong>Cost Title:</strong> {{ $costTitle ?: 'Standard' }} | <strong>Type:</strong> {{ $partTypeLabel }}</div>
-                <div><strong>Assigned Worker:</strong> {{ $manufacture->worker->name ?? 'N/A' }} => {{ $manufacture->worker->phone ?? 'N/A' }}</div>
-                <div><strong>Customer:</strong> {{ $manufacture->dealer_name ?? ($manufacture->dealer->name ?? 'N/A') }}</div>
-                
-                <div class="barcode-wrapper">
-                    <img class="barcode" src="https://barcode.tec-it.com/barcode.ashx?data={{ $manufacture->id }}&code=Code128&dpi=96" alt="Barcode">
-                </div>
+            @php
+                $barcodeUrl = 'https://barcode.tec-it.com/barcode.ashx?data=' . $manufacture->id . '&code=Code128&dpi=150';
+            @endphp
 
-                <div class="qty-text">Manufacture Quantity: {{ $itemQty }} Units</div>
+            <!-- Details -->
+            <div class="meta-row">
+                <div class="info-center">
+                    <div class="details-section">
+                        <div><strong>Order No:</strong> {{ $manufacture->invoice_no }} @if($refInvoice) (Ref: {{ $refInvoice }}) @endif</div>
+                        <div><strong>Cost Title:</strong> {{ $costTitle ?: 'Standard' }} | <strong>Type:</strong> {{ $partTypeLabel }}</div>
+                        <div><strong>Assigned Worker:</strong> {{ $manufacture->worker->name ?? 'N/A' }} => {{ $manufacture->worker->phone ?? 'N/A' }}</div>
+                        <div><strong>Customer:</strong> {{ $manufacture->dealer_name ?? ($manufacture->dealer->name ?? 'N/A') }}</div>
+                    </div>
+                    <div class="qty-block">
+                        <div class="qty-text">{{ $product->name ?? 'N/A' }}</div>
+                        <div class="qty-text">Manufacture Quantity: {{ $itemQty }} Units</div>
+                    </div>
+                </div>
+                <div class="barcode-side">
+                    <img class="barcode js-barcode-zoom" src="{{ $barcodeUrl }}" data-zoom="{{ $barcodeUrl }}" alt="Barcode">
+                </div>
             </div>
 
             <div class="design-text">
@@ -274,5 +325,21 @@
             </div>
         </div>
     @endforeach
+
+    <div id="barcodeLightbox" class="barcode-lightbox no-print">
+        <img id="barcodeLightboxImg" src="" alt="Barcode zoom">
+    </div>
+    <script>
+        document.querySelectorAll('.js-barcode-zoom').forEach(function (img) {
+            img.addEventListener('click', function () {
+                var box = document.getElementById('barcodeLightbox');
+                document.getElementById('barcodeLightboxImg').src = img.getAttribute('data-zoom');
+                box.classList.add('open');
+            });
+        });
+        document.getElementById('barcodeLightbox').addEventListener('click', function () {
+            this.classList.remove('open');
+        });
+    </script>
 </body>
 </html>

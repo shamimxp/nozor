@@ -152,13 +152,17 @@
         background: transparent !important;
         border: 0.65px solid rgba(0, 0, 0, 0.68) !important;
         border-radius: 1.2mm;
-        height: var(--name-box-h, 8mm);
+        height: auto;
         min-height: var(--name-box-h, 8mm);
+        max-height: 12.6mm;
         display: flex;
         align-items: center;
         justify-content: center;
         text-align: center;
-        padding: 0.3mm 0.8mm;
+        padding: 0.2mm 0.8mm 0.6mm;
+        margin-bottom: 1.6mm;
+        box-sizing: border-box;
+        overflow: hidden;
     }
 
     /* Tiger BD Brand Design */
@@ -170,13 +174,17 @@
         background: transparent !important;
         border: 0.65px solid rgba(0, 0, 0, 0.68) !important;
         border-radius: 1.2mm;
-        height: var(--name-box-h, 8mm);
+        height: auto;
         min-height: var(--name-box-h, 8mm);
+        max-height: 12.6mm;
         display: flex;
         align-items: center;
         justify-content: center;
         text-align: center;
-        padding: 0.3mm 0.8mm;
+        padding: 0.2mm 0.8mm 0.6mm;
+        margin-bottom: 1.6mm;
+        box-sizing: border-box;
+        overflow: hidden;
     }
 
     /* Left Full-Height Product Image Column (Transparent bg, full-height crisp product) */
@@ -294,9 +302,7 @@
         text-transform: uppercase;
         word-break: break-word;
         letter-spacing: 0.15px;
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
+        display: block;
         overflow: hidden;
     }
 
@@ -380,6 +386,20 @@
             break-inside: avoid !important;
             page-break-after: avoid !important;
             break-after: avoid !important;
+        }
+        .sticker-name-box,
+        .sticker-name-text {
+            overflow: hidden !important;
+        }
+        .sticker-name-text {
+            display: block !important;
+            -webkit-line-clamp: unset !important;
+            line-clamp: unset !important;
+        }
+        .sticker-name-box {
+            height: auto !important;
+            max-height: 12.6mm !important;
+            margin-bottom: 1.6mm !important;
         }
         .sticker-label {
             width: var(--cell-w, 55mm) !important;
@@ -568,7 +588,56 @@
         html += '</div>';
 
         area.innerHTML = html;
+        fitStickerNames();
         return true;
+    }
+
+    function mmToPx(mm) {
+        const probe = document.createElement('div');
+        probe.style.cssText = 'position:absolute;left:-9999px;top:0;height:' + mm + 'mm;width:0;';
+        document.body.appendChild(probe);
+        const px = probe.getBoundingClientRect().height;
+        probe.remove();
+        return px;
+    }
+
+    function fitStickerNames() {
+        const boxes = document.querySelectorAll('#printableArea .sticker-name-box');
+        if (!boxes.length) return;
+
+        const maxPx = mmToPx(12.2);
+        const minPx = mmToPx(8);
+        let size = 7;
+
+        boxes.forEach(function (box) {
+            const text = box.querySelector('.sticker-name-text');
+            text.style.fontSize = size + 'pt';
+            text.style.lineHeight = '1.15';
+            text.style.display = 'block';
+            text.style.webkitLineClamp = 'unset';
+            text.style.overflow = 'visible';
+            box.style.height = 'auto';
+            box.style.maxHeight = 'none';
+            box.style.overflow = 'visible';
+        });
+
+        const sample = boxes[0].querySelector('.sticker-name-text');
+        const pad = mmToPx(1.0);
+        while (size > 4.6 && sample.scrollHeight + pad > maxPx) {
+            size = Math.round((size - 0.2) * 10) / 10;
+            boxes.forEach(function (box) {
+                box.querySelector('.sticker-name-text').style.fontSize = size + 'pt';
+            });
+        }
+
+        boxes.forEach(function (box) {
+            const text = box.querySelector('.sticker-name-text');
+            const h = Math.min(maxPx, Math.max(minPx, text.scrollHeight + pad));
+            box.style.height = h + 'px';
+            box.style.maxHeight = maxPx + 'px';
+            box.style.overflow = 'hidden';
+            text.style.overflow = 'hidden';
+        });
     }
 
     function escapeHtml(text) {

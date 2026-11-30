@@ -294,10 +294,8 @@
         word-break: break-word;
         overflow-wrap: anywhere;
         text-decoration: none;
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
+        display: block;
+        white-space: normal;
     }
 
     .product-name-link:hover {

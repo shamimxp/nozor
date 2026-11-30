@@ -36,6 +36,18 @@ class ManufactureOrderController extends Controller
                 ->addColumn('invoice_no', function ($row) {
                     return '<a href="' . route('mypanel.manufactures.show', $row->id) . '" class="badge badge-light-primary font-weight-bolder">' . e($row->invoice_no) . '</a>';
                 })
+                ->addColumn('manufacture_image', function ($row) {
+                    $firstItem = $row->items->first();
+                    $product = $firstItem ? $firstItem->product : $row->product;
+                    $recipe = $product ? $product->recipe : null;
+                    $imgs = $recipe && ! empty($recipe->manufacture_images) ? $recipe->manufacture_images : [];
+                    $img = ! empty($imgs) && isset($imgs[0]) ? asset($imgs[0]) : asset('images/no-image.png');
+                    $title = $product->name ?? 'Manufacture Image';
+
+                    return '<button type="button" class="btn-zoom-img" data-img="' . e($img) . '" data-title="' . e($title) . '" title="Zoom manufacture image">'
+                        . '<img src="' . e($img) . '" alt="' . e($title) . '">'
+                        . '</button>';
+                })
                 ->addColumn('product', function ($row) {
                     $firstItem = $row->items->first();
                     $p = $firstItem ? $firstItem->product : $row->product;
@@ -82,14 +94,16 @@ class ManufactureOrderController extends Controller
                     return '<span class="badge badge-light-warning font-weight-bold">Pending</span>';
                 })
                 ->addColumn('action', function ($row) {
-                    $html = '<a href="' . route('mypanel.manufactures.show', $row->id) . '" class="btn btn-sm btn-info" title="View"><i data-feather="eye"></i></a>';
+                    $html = '<div class="mfg-actions">'
+                        . '<a href="' . route('mypanel.manufactures.show', $row->id) . '" class="btn btn-sm btn-info" title="View"><i data-feather="eye"></i></a>';
                     if ($row->status >= 1) {
-                        $html .= ' <a href="' . route('mypanel.manufactures.print', $row->id) . '" target="_blank" class="btn btn-sm btn-outline-primary" title="Print"><i data-feather="printer"></i></a>';
+                        $html .= '<a href="' . route('mypanel.manufactures.print', $row->id) . '" target="_blank" class="btn btn-sm btn-mfg-print" title="Print"><i data-feather="printer"></i></a>';
                     }
+                    $html .= '</div>';
 
                     return $html;
                 })
-                ->rawColumns(['invoice_no', 'product', 'part_type', 'manufacture_qty', 'received_qty', 'total_price', 'collection_status', 'action'])
+                ->rawColumns(['invoice_no', 'manufacture_image', 'product', 'part_type', 'manufacture_qty', 'received_qty', 'total_price', 'collection_status', 'action'])
                 ->make(true);
         }
 

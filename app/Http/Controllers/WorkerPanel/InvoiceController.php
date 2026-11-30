@@ -16,7 +16,11 @@ class InvoiceController extends Controller
         $worker = Auth::guard('worker')->user();
 
         if ($request->ajax()) {
-            $payments = WorkerPayment::with(['manufacture.items.product', 'manufacture.product', 'creator'])
+            $payments = WorkerPayment::with([
+                'manufacture.items.product.recipe',
+                'manufacture.product.recipe',
+                'creator',
+            ])
                 ->where('worker_id', $worker->id)
                 ->latest();
 
@@ -29,6 +33,19 @@ class InvoiceController extends Controller
                     }
 
                     return '<a href="' . route('mypanel.manufactures.show', $row->manufacture->id) . '" class="badge badge-light-primary font-weight-bolder">' . e($row->manufacture->invoice_no) . '</a>';
+                })
+                ->addColumn('manufacture_image', function ($row) {
+                    $m = $row->manufacture;
+                    $firstItem = $m ? $m->items->first() : null;
+                    $product = $firstItem ? $firstItem->product : ($m ? $m->product : null);
+                    $recipe = $product ? $product->recipe : null;
+                    $imgs = $recipe && ! empty($recipe->manufacture_images) ? $recipe->manufacture_images : [];
+                    $img = ! empty($imgs) && isset($imgs[0]) ? asset($imgs[0]) : asset('images/no-image.png');
+                    $title = $product->name ?? 'Manufacture Image';
+
+                    return '<button type="button" class="btn-zoom-img" data-img="' . e($img) . '" data-title="' . e($title) . '" title="Zoom manufacture image">'
+                        . '<img src="' . e($img) . '" alt="' . e($title) . '">'
+                        . '</button>';
                 })
                 ->addColumn('product', function ($row) {
                     $m = $row->manufacture;
@@ -75,7 +92,7 @@ class InvoiceController extends Controller
                 ->addColumn('total_amount', fn ($row) => '৳ ' . number_format($row->total_amount, 2))
                 ->addColumn('paid_amount', fn ($row) => '৳ ' . number_format($row->paid_amount, 2))
                 ->addColumn('due_amount', fn ($row) => '৳ ' . number_format($row->due_amount, 2))
-                ->rawColumns(['status', 'invoice_no', 'product', 'part_type'])
+                ->rawColumns(['status', 'invoice_no', 'manufacture_image', 'product', 'part_type'])
                 ->make(true);
         }
 
