@@ -1512,3 +1512,17 @@ html {
         float: none !important;
     }
 }
+
+/* 15. Allow Pinch-to-Zoom on Mobile & Desktop Mode even when Sidebar/Overlay is visible */
+html,
+body,
+.app-content,
+.main-menu,
+.main-menu-content,
+.main-menu .navigation,
+.sidenav-overlay,
+.drag-target,
+.ps {
+    touch-action: pan-x pan-y pinch-zoom !important;
+    -ms-touch-action: pan-x pan-y pinch-zoom !important;
+}
