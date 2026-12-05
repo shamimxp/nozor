@@ -130,6 +130,11 @@
     .sticker-label {
         width: var(--cell-w, 55mm);
         height: var(--cell-h, 32mm);
+        min-width: var(--cell-w, 55mm);
+        max-width: var(--cell-w, 55mm);
+        min-height: var(--cell-h, 32mm);
+        max-height: var(--cell-h, 32mm);
+        flex: 0 0 auto;
         box-sizing: border-box;
         padding: var(--pad-v, 1.2mm) var(--pad-h, 1.3mm);
         position: relative;
@@ -152,9 +157,10 @@
         background: transparent !important;
         border: 0.65px solid rgba(0, 0, 0, 0.68) !important;
         border-radius: 1.2mm;
-        height: auto;
+        height: var(--name-box-h, 8mm);
         min-height: var(--name-box-h, 8mm);
-        max-height: 12.6mm;
+        max-height: var(--name-box-h, 8mm);
+        flex: 0 0 var(--name-box-h, 8mm);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -174,9 +180,10 @@
         background: transparent !important;
         border: 0.65px solid rgba(0, 0, 0, 0.68) !important;
         border-radius: 1.2mm;
-        height: auto;
+        height: var(--name-box-h, 8mm);
         min-height: var(--name-box-h, 8mm);
-        max-height: 12.6mm;
+        max-height: var(--name-box-h, 8mm);
+        flex: 0 0 var(--name-box-h, 8mm);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -397,13 +404,18 @@
             line-clamp: unset !important;
         }
         .sticker-name-box {
-            height: auto !important;
-            max-height: 12.6mm !important;
+            height: var(--name-box-h, 8mm) !important;
+            min-height: var(--name-box-h, 8mm) !important;
+            max-height: var(--name-box-h, 8mm) !important;
             margin-bottom: 1.6mm !important;
         }
         .sticker-label {
-            width: var(--cell-w, 55mm) !important;
-            height: var(--cell-h, 32mm) !important;
+            width: 55mm !important;
+            height: 32mm !important;
+            min-width: 55mm !important;
+            max-width: 55mm !important;
+            min-height: 32mm !important;
+            max-height: 32mm !important;
             box-shadow: none !important;
             margin: 0 !important;
             overflow: hidden !important;
@@ -592,52 +604,32 @@
         return true;
     }
 
-    function mmToPx(mm) {
-        const probe = document.createElement('div');
-        probe.style.cssText = 'position:absolute;left:-9999px;top:0;height:' + mm + 'mm;width:0;';
-        document.body.appendChild(probe);
-        const px = probe.getBoundingClientRect().height;
-        probe.remove();
-        return px;
-    }
-
     function fitStickerNames() {
         const boxes = document.querySelectorAll('#printableArea .sticker-name-box');
         if (!boxes.length) return;
 
-        const maxPx = mmToPx(12.2);
-        const minPx = mmToPx(8);
         let size = 7;
-
         boxes.forEach(function (box) {
             const text = box.querySelector('.sticker-name-text');
+            box.style.height = '';
+            box.style.maxHeight = '';
+            box.style.minHeight = '';
+            box.style.overflow = 'hidden';
             text.style.fontSize = size + 'pt';
             text.style.lineHeight = '1.15';
             text.style.display = 'block';
             text.style.webkitLineClamp = 'unset';
-            text.style.overflow = 'visible';
-            box.style.height = 'auto';
-            box.style.maxHeight = 'none';
-            box.style.overflow = 'visible';
+            text.style.overflow = 'hidden';
         });
 
-        const sample = boxes[0].querySelector('.sticker-name-text');
-        const pad = mmToPx(1.0);
-        while (size > 4.6 && sample.scrollHeight + pad > maxPx) {
+        const sample = boxes[0];
+        const sampleText = sample.querySelector('.sticker-name-text');
+        while (size > 4.6 && sampleText.scrollHeight > sample.clientHeight + 1) {
             size = Math.round((size - 0.2) * 10) / 10;
             boxes.forEach(function (box) {
                 box.querySelector('.sticker-name-text').style.fontSize = size + 'pt';
             });
         }
-
-        boxes.forEach(function (box) {
-            const text = box.querySelector('.sticker-name-text');
-            const h = Math.min(maxPx, Math.max(minPx, text.scrollHeight + pad));
-            box.style.height = h + 'px';
-            box.style.maxHeight = maxPx + 'px';
-            box.style.overflow = 'hidden';
-            text.style.overflow = 'hidden';
-        });
     }
 
     function escapeHtml(text) {

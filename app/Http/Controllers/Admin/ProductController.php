@@ -610,13 +610,13 @@ class ProductController extends Controller
         $toolMaxH = 30.8;
 
         $mainWidth = 34.3;
+        $nameBoxH = 8.0;
+        $nameRowH = 9.0;
+        $headerH = 20.6;
         $fitted = $this->fitStickerName($productName);
-        $nameBoxH = $fitted['nameBoxH'];
-        $nameRowH = $fitted['nameRowH'];
-        $headerH = $fitted['headerH'];
 
         $logoMaxW = $brand === 'tiger' ? 18.5 : 20.5;
-        $logoMaxH = min($brand === 'tiger' ? 12.0 : 14.0, max(8.0, $headerH - 3.0));
+        $logoMaxH = $brand === 'tiger' ? 12.0 : 14.0;
 
         $qrSize = 13.0;
         $fontSize = $fitted['fontSize'];
@@ -638,50 +638,31 @@ class ProductController extends Controller
     }
 
     /**
-     * Size the sticker name so the full product name stays inside the box.
+     * Shrink only the title font so a long name fits the fixed 8mm name box.
+     * The sticker itself stays 55mm x 32mm.
      */
     protected function fitStickerName(string $name): array
     {
         $name = trim($name);
         $innerW = 30.2;
-        $maxBox = 12.2;
-        $minBox = 8.0;
-        $pad = 1.1;
+        $maxTextH = 6.6;
         $font = 7.0;
-        $bestBox = $minBox;
-        $bestFont = $font;
-        $bestLine = round($font * 1.15, 2);
 
         while ($font >= 4.6) {
             $lineH = $font * 1.15;
             $charW = $font * 0.352778 * 0.62;
             $perLine = max(6, (int) floor($innerW / $charW));
             $lines = $this->estimateWrappedLines(mb_strtoupper($name), $perLine);
-            $box = ($lines * $lineH * 0.352778) + $pad;
-            $bestBox = $box;
-            $bestFont = $font;
-            $bestLine = round($lineH, 2);
-            if ($box <= $maxBox) {
+            $textH = $lines * $lineH * 0.352778;
+            if ($textH <= $maxTextH) {
                 break;
             }
             $font = round($font - 0.2, 1);
         }
 
-        $nameBoxH = round(min($maxBox, max($minBox, $bestBox)), 2);
-        $nameRowH = round($nameBoxH + 1.6, 2);
-        $headerH = round(29.6 - $nameRowH, 2);
-        if ($headerH < 14.8) {
-            $headerH = 14.8;
-            $nameRowH = round(29.6 - $headerH, 2);
-            $nameBoxH = round(max($minBox, $nameRowH - 1.6), 2);
-        }
-
         return [
-            'fontSize' => $bestFont,
-            'lineHeight' => $bestLine,
-            'nameBoxH' => $nameBoxH,
-            'nameRowH' => $nameRowH,
-            'headerH' => $headerH,
+            'fontSize' => $font,
+            'lineHeight' => round($font * 1.15, 2),
         ];
     }
 

@@ -15,7 +15,8 @@
         }
         td.sticker-cell {
             width: {{ $cellWidth }}mm;
-            height: {{ $cellHeight - 1 }}mm;
+            height: {{ $cellHeight }}mm;
+            max-height: {{ $cellHeight }}mm;
             vertical-align: top;
             padding: 0.5mm 1.0mm;
             box-sizing: border-box;
