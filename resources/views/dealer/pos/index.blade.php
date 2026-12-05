@@ -436,10 +436,61 @@
 @push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 <script>
+    const DEALER_CART_STORAGE_KEY = 'dealer_pos_cart_{{ auth("dealer")->id() }}';
+    const DEALER_CART_SESSION_TOKEN = @json($cartSessionToken ?? '');
+
     let cart = [];
     let currentOffset = 0;
     let currentLimit = 35;
     let isLoading = false;
+
+    function saveCartToStorage() {
+        try {
+            const notes = $('#cart-notes').val() || '';
+            if (cart.length === 0 && notes.trim() === '') {
+                localStorage.removeItem(DEALER_CART_STORAGE_KEY);
+                return;
+            }
+            localStorage.setItem(DEALER_CART_STORAGE_KEY, JSON.stringify({
+                token: DEALER_CART_SESSION_TOKEN,
+                items: cart,
+                notes: notes
+            }));
+        } catch (e) {
+            // Ignore storage errors (e.g., private mode / quota exceeded)
+        }
+    }
+
+    function loadCartFromStorage() {
+        try {
+            const raw = localStorage.getItem(DEALER_CART_STORAGE_KEY);
+            if (!raw) return;
+
+            const parsed = JSON.parse(raw);
+            if (!parsed || parsed.token !== DEALER_CART_SESSION_TOKEN || !Array.isArray(parsed.items)) {
+                localStorage.removeItem(DEALER_CART_STORAGE_KEY);
+                cart = [];
+                return;
+            }
+
+            cart = parsed.items
+                .filter(item => item && item.id != null && !isNaN(parseFloat(item.price)) && parseFloat(item.price) > 0)
+                .map(item => ({
+                    id: item.id,
+                    title: String(item.title || ''),
+                    price: parseFloat(item.price),
+                    image: String(item.image || ''),
+                    qty: Math.max(1, parseInt(item.qty, 10) || 1)
+                }));
+
+            if (typeof parsed.notes === 'string') {
+                $('#cart-notes').val(parsed.notes);
+            }
+        } catch (e) {
+            cart = [];
+            try { localStorage.removeItem(DEALER_CART_STORAGE_KEY); } catch (_) {}
+        }
+    }
 
     function loadProducts(append = false) {
         if (isLoading) return;
@@ -503,6 +554,15 @@
     $(document).ready(function() {
         // Initialize Select2
         $('.select2').select2();
+
+        // Restore persisted cart for current login session
+        loadCartFromStorage();
+        renderCart();
+
+        // Persist order notes on input
+        $('#cart-notes').on('input', function() {
+            saveCartToStorage();
+        });
 
         // Initial load
         loadProducts();
@@ -592,6 +652,7 @@
 
     function clearCart() {
         cart = [];
+        $('#cart-notes').val('');
         renderCart();
     }
 
@@ -657,6 +718,8 @@
 
         $('#cart-subtotal').text('৳ ' + subtotal.toFixed(2));
         $('#cart-total').text('৳ ' + subtotal.toFixed(2));
+
+        saveCartToStorage();
     }
 
     function setQty(id, value) {

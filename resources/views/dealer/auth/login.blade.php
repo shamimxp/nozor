@@ -114,11 +114,18 @@
                     </div>
                 </div>
 
-                <div class="wm-dealer__meta">
+                <div class="wm-dealer__meta" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
                     <label class="wm-check">
                         <input type="checkbox" name="remember" tabindex="3">
                         <span>Keep me signed in</span>
                     </label>
+                    <a href="javascript:void(0)" id="forgotPasswordToggle" style="font-size: 13px; font-weight: 600; color: #111c38; text-decoration: none;">
+                        Forgot password?
+                    </a>
+                </div>
+
+                <div id="forgotPasswordInfo" style="display: none; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; margin-bottom: 14px; font-size: 13px; color: #475569; line-height: 1.5;">
+                    Forgot your password? Please contact your <strong>Admin</strong> with your registered phone number to reset your dealer account password.
                 </div>
 
                 <button type="submit" class="wm-dealer__btn" tabindex="4">
@@ -149,5 +156,13 @@
             }
         });
     });
+
+    var forgotToggle = document.getElementById('forgotPasswordToggle');
+    var forgotInfo = document.getElementById('forgotPasswordInfo');
+    if (forgotToggle && forgotInfo) {
+        forgotToggle.addEventListener('click', function () {
+            forgotInfo.style.display = forgotInfo.style.display === 'none' ? 'block' : 'none';
+        });
+    }
 </script>
 @endsection

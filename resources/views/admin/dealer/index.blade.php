@@ -8,7 +8,7 @@
                 <div class="d-flex justify-content-between align-items-center w-100">
                     <div>
                         <h4 class="card-title mb-25" id="formTitle">Add Dealer</h4>
-                        <small class="text-muted">Default password will be dealer phone number.</small>
+                        <small class="text-muted" id="passwordHint">Leave password blank to use dealer phone number as default password.</small>
                     </div>
                     <button type="button" class="btn btn-outline-secondary" id="closeFormBtn">Close</button>
                 </div>
@@ -107,6 +107,23 @@
                         </div>
                     </div>
 
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group mb-1">
+                                <label for="password">Password <small class="text-muted" id="passwordFieldLabelHint">(Optional - defaults to phone number)</small></label>
+                                <input type="password" name="password" id="password" class="form-control" placeholder="Min 6 characters" autocomplete="new-password">
+                                <span class="text-danger error-text password_error"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group mb-1">
+                                <label for="password_confirmation">Confirm Password</label>
+                                <input type="password" name="password_confirmation" id="password_confirmation" class="form-control" placeholder="Confirm password" autocomplete="new-password">
+                                <span class="text-danger error-text password_confirmation_error"></span>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="row mt-1">
                         <div class="col-md-4">
                             <div class="custom-control custom-switch">
@@ -119,9 +136,6 @@
                                 <input type="checkbox" class="custom-control-input" id="is_special" name="is_special">
                                 <label class="custom-control-label" for="is_special">Is Special</label>
                             </div>
-                        </div>
-                        <div class="col-md-4">
-                            <!-- Removed password field to match requirement -->
                         </div>
                     </div>
 
@@ -206,6 +220,10 @@
     </div>
 
 </div>
+
+@can('dealer.edit')
+    @include('admin.dealer.partials.reset_password_modal')
+@endcan
 @endsection
 
 @push('scripts')
@@ -382,6 +400,13 @@
         function openDealerForm(mode) {
             $('#dealerFormSection').removeClass('d-none');
             $('#formTitle').text(mode === 'edit' ? 'Edit Dealer' : 'Add Dealer');
+            if (mode === 'edit') {
+                $('#passwordHint').text('Leave password blank to keep the current password unchanged.');
+                $('#passwordFieldLabelHint').text('(Optional - leave blank to keep unchanged)');
+            } else {
+                $('#passwordHint').text('Leave password blank to use dealer phone number as default password.');
+                $('#passwordFieldLabelHint').text('(Optional - defaults to phone number)');
+            }
             $('#saveBtn')
                 .text(mode === 'edit' ? 'Update Dealer' : 'Save Dealer')
                 .attr('disabled', false);

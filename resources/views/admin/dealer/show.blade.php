@@ -7,9 +7,20 @@
             <div class="card-header border-bottom p-1">
                 <div class="d-flex justify-content-between align-items-center w-100">
                     <h4 class="card-title mb-0">Dealer Details</h4>
-                    <a href="{{ route('admin.dealer.index') }}" class="btn btn-outline-secondary">
-                        <i data-feather="arrow-left"></i> Back to List
-                    </a>
+                    <div class="d-flex" style="gap: 8px;">
+                        @can('dealer.edit')
+                        <button type="button" class="btn btn-primary resetPasswordBtn"
+                            data-id="{{ $dealer->id }}"
+                            data-name="{{ $dealer->name }}"
+                            data-phone="{{ $dealer->phone }}"
+                            data-shop="{{ $dealer->shop_name }}">
+                            <i data-feather="key"></i> Reset Password
+                        </button>
+                        @endcan
+                        <a href="{{ route('admin.dealer.index') }}" class="btn btn-outline-secondary">
+                            <i data-feather="arrow-left"></i> Back to List
+                        </a>
+                    </div>
                 </div>
             </div>
             <div class="card-body pt-2">
@@ -115,6 +126,10 @@
         </div>
     </div>
 </div>
+
+@can('dealer.edit')
+    @include('admin.dealer.partials.reset_password_modal', ['dealer' => $dealer])
+@endcan
 @endsection
 
 @push('scripts')

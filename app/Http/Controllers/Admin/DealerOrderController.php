@@ -390,19 +390,62 @@ class DealerOrderController extends Controller
 
         $refNumber = trim($order->order_number ?? '');
         $refVariants = array_unique(array_filter([$refNumber, '#' . ltrim($refNumber, '#'), ltrim($refNumber, '#')]));
-        $assignedProductIds = !empty($refVariants) ? \App\Models\ManufactureOrderItem::whereIn('reff_invoice', $refVariants)
-            ->pluck('product_id')
-            ->merge(
-                \App\Models\Manufacture::whereIn('reff_invoice', $refVariants)
-                    ->whereNotNull('product_id')
-                    ->pluck('product_id')
-            )
-            ->filter()
-            ->unique()
-            ->values()
-            ->toArray() : [];
+        $assignedWorkersByProduct = [];
 
-        return view('admin.dealer-order.show', compact('order', 'workers', 'setting', 'assignedProductIds'));
+        if (!empty($refVariants)) {
+            $mfgItems = \App\Models\ManufactureOrderItem::with(['manufacture.worker'])
+                ->whereIn('reff_invoice', $refVariants)
+                ->whereHas('manufacture')
+                ->get();
+
+            foreach ($mfgItems as $mfgItem) {
+                $mfg = $mfgItem->manufacture;
+                if (!$mfg || !$mfgItem->product_id) {
+                    continue;
+                }
+                $rawPart = strtolower(trim($mfgItem->part_type ?? ''));
+                $partKey = in_array($rawPart, ['finishing', 'finishing part'], true)
+                    ? 'finishing'
+                    : (in_array($rawPart, ['body', 'body part'], true)
+                        ? 'body'
+                        : ((int) ($mfg->worker->type ?? 0) === 1 ? 'finishing' : 'body'));
+
+                $assignedWorkersByProduct[$mfgItem->product_id][$partKey] = [
+                    'manufacture_id' => $mfg->id,
+                    'invoice_no'     => $mfg->invoice_no,
+                    'worker_id'      => $mfg->worker_id,
+                    'worker_name'    => $mfg->worker->name ?? 'Unknown Worker',
+                    'part_type'      => $partKey,
+                ];
+            }
+
+            // Fallback for legacy manufactures without ManufactureOrderItem rows
+            $legacyMfgs = \App\Models\Manufacture::with('worker')
+                ->whereIn('reff_invoice', $refVariants)
+                ->whereNotNull('product_id')
+                ->doesntHave('items')
+                ->get();
+
+            foreach ($legacyMfgs as $mfg) {
+                $partKey = ((float) $mfg->finishing_total > 0 && (float) $mfg->body_total <= 0)
+                    ? 'finishing'
+                    : ((int) ($mfg->worker->type ?? 0) === 1 ? 'finishing' : 'body');
+
+                if (!isset($assignedWorkersByProduct[$mfg->product_id][$partKey])) {
+                    $assignedWorkersByProduct[$mfg->product_id][$partKey] = [
+                        'manufacture_id' => $mfg->id,
+                        'invoice_no'     => $mfg->invoice_no,
+                        'worker_id'      => $mfg->worker_id,
+                        'worker_name'    => $mfg->worker->name ?? 'Unknown Worker',
+                        'part_type'      => $partKey,
+                    ];
+                }
+            }
+        }
+
+        $assignedProductIds = array_keys($assignedWorkersByProduct);
+
+        return view('admin.dealer-order.show', compact('order', 'workers', 'setting', 'assignedProductIds', 'assignedWorkersByProduct'));
     }
 
     public function edit($id)

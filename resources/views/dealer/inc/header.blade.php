@@ -34,7 +34,7 @@
                 <div class="dropdown-menu dropdown-menu-right" aria-labelledby="dropdown-user">
                     <a class="dropdown-item" href="{{route('dealer.profile')}}"><i class="mr-50" data-feather="user"></i> Profile</a>
                     <a class="dropdown-item" href="#"
-                       onclick="event.preventDefault();document.getElementById('logout-form').submit();"><i
+                       onclick="event.preventDefault(); try { localStorage.removeItem('dealer_pos_cart_{{ auth('dealer')->id() }}'); } catch(e) {} document.getElementById('logout-form').submit();"><i
                             class="mr-50" data-feather="power"></i> {{__('Logout')}}</a>
                     <form id="logout-form" action="{{ route('dealer.logout') }}" method="POST" class="d-none">
                         @csrf

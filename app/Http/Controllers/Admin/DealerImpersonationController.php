@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Dealer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 
 class DealerImpersonationController extends Controller
 {
@@ -23,6 +24,7 @@ class DealerImpersonationController extends Controller
 
         // Login as dealer
         Auth::guard('dealer')->login($dealer);
+        session()->put('dealer_pos_cart_token', (string) Str::uuid());
 
         return redirect()->route('dealer.dashboard');
     }
@@ -36,6 +38,7 @@ class DealerImpersonationController extends Controller
         $adminId = session('admin_id');
 
         Auth::guard('dealer')->logout();
+        session()->forget('dealer_pos_cart_token');
 
         Auth::guard('admin')->loginUsingId($adminId);
         

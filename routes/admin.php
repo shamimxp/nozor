@@ -133,6 +133,7 @@ Route::group(['middleware' => ['auth:admin']], function () {
     //Dealer module
     \App\Support\TrashRoutes::register('dealer', \App\Http\Controllers\Admin\DealerController::class, 'dealer');
     Route::get('dealer/{id}/login-as', [\App\Http\Controllers\Admin\DealerImpersonationController::class, 'loginAs'])->name('admin.dealer.loginAs');
+    Route::post('dealer/{id}/reset-password', [\App\Http\Controllers\Admin\DealerController::class, 'resetPassword'])->name('admin.dealer.reset-password');
     Route::resource('dealer', \App\Http\Controllers\Admin\DealerController::class, ['as' => 'admin']);
 
     //Vendor module

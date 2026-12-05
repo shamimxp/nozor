@@ -99,6 +99,7 @@
                                 <th class="py-1 text-center">Qty</th>
                                 <th class="py-1 text-right">Total</th>
                                 <th class="py-1">Note</th>
+                                <th class="py-1">Worker</th>
                                 <th class="py-1 text-center">Action</th>
                             </tr>
                             </thead>
@@ -181,11 +182,44 @@
                                 <td class="py-1">
                                     {{ $item->note }}
                                 </td>
+                                <td class="py-1" style="min-width: 210px;">
+                                    @php
+                                        $productAssignments = ($assignedWorkersByProduct ?? [])[$item->product_id] ?? [];
+                                        $bodyAssign = $productAssignments['body'] ?? null;
+                                        $finishingAssign = $productAssignments['finishing'] ?? null;
+                                    @endphp
+                                    @if($bodyAssign || $finishingAssign)
+                                        <div class="d-flex flex-column" style="gap: 6px;">
+                                            @if($bodyAssign)
+                                                <a href="{{ route('admin.manufacture.show', $bodyAssign['manufacture_id']) }}"
+                                                   class="d-inline-flex align-items-center text-decoration-none"
+                                                   style="gap: 6px; padding: 4px 9px; border-radius: 7px; background: #ffffff; border: 1px solid #99f6e4; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);"
+                                                   title="View Body Part Order ({{ $bodyAssign['invoice_no'] }})">
+                                                    <span style="background: #0f766e; color: #ffffff; font-size: 10.5px; font-weight: 700; padding: 2px 6px; border-radius: 4px; letter-spacing: 0.3px; flex-shrink: 0;">BODY</span>
+                                                    <span style="color: #0f172a; font-size: 13px; font-weight: 700; line-height: 1.25;">{{ $bodyAssign['worker_name'] }}</span>
+                                                </a>
+                                            @endif
+                                            @if($finishingAssign)
+                                                <a href="{{ route('admin.manufacture.show', $finishingAssign['manufacture_id']) }}"
+                                                   class="d-inline-flex align-items-center text-decoration-none"
+                                                   style="gap: 6px; padding: 4px 9px; border-radius: 7px; background: #ffffff; border: 1px solid #bfdbfe; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);"
+                                                   title="View Finishing Part Order ({{ $finishingAssign['invoice_no'] }})">
+                                                    <span style="background: #1d4ed8; color: #ffffff; font-size: 10.5px; font-weight: 700; padding: 2px 6px; border-radius: 4px; letter-spacing: 0.3px; flex-shrink: 0;">FINISHING</span>
+                                                    <span style="color: #0f172a; font-size: 13px; font-weight: 700; line-height: 1.25;">{{ $finishingAssign['worker_name'] }}</span>
+                                                </a>
+                                            @endif
+                                        </div>
+                                    @else
+                                        <span class="text-muted">-</span>
+                                    @endif
+                                </td>
                                 <td class="py-1 text-center">
                                     @php
-                                        $isAssigned = in_array($item->product_id, $assignedProductIds ?? []);
+                                        $hasBodyAssigned = !empty($bodyAssign);
+                                        $hasFinishingAssigned = !empty($finishingAssign);
+                                        $allPartsAssigned = $hasBodyAssigned && $hasFinishingAssigned;
                                     @endphp
-                                    @if($item->product && $item->product->is_manufacturer == 1 && !$isAssigned)
+                                    @if($item->product && $item->product->is_manufacturer == 1 && !$allPartsAssigned)
                                         @php
                                             $imgs = [];
                                             if ($item->product->recipe && !empty($item->product->recipe->manufacture_images)) {
@@ -222,7 +256,9 @@
                                             data-body-price="{{ $bodyPartPrice }}"
                                             data-finishing-price="{{ $finishingPartPrice }}"
                                             data-cost-setting-id="{{ $costSettingId }}"
-                                            data-cost-title="{{ $costTitle }}">
+                                            data-cost-title="{{ $costTitle }}"
+                                            data-body-assigned="{{ $hasBodyAssigned ? 1 : 0 }}"
+                                            data-finishing-assigned="{{ $hasFinishingAssigned ? 1 : 0 }}">
                                             Manufac. order
                                         </button>
                                     @endif
@@ -735,14 +771,10 @@
                     </div>
                     <div class="form-group">
                         <label class="font-weight-bold">Select Worker <span class="text-danger">*</span></label>
-                        <select name="worker_id" class="form-control" required>
+                        <select name="worker_id" id="manufac_worker_id" class="form-control" required>
                             <option value="">Select Worker</option>
-                            @if(isset($workers))
-                            @foreach($workers as $worker)
-                                <option value="{{ $worker->id }}">{{ $worker->name }}</option>
-                            @endforeach
-                            @endif
                         </select>
+                        <small class="text-muted" id="manufac_worker_hint">Only workers matching the selected manufacture part are listed.</small>
                     </div>
                     <div class="form-group">
                         <label class="font-weight-bold">Manufacture Price (per pc):</label>
@@ -824,6 +856,39 @@
         // Manufacture Modal
         let bodyPrice = 0;
         let finishingPrice = 0;
+        @php
+            $manufacWorkersData = ($workers ?? collect())->map(function ($w) {
+                return [
+                    'id' => $w->id,
+                    'name' => $w->name,
+                    'part_type' => ((int) $w->type === 1) ? 'finishing' : 'body',
+                    'type_label' => ((int) $w->type === 1) ? 'Finishing Part' : 'Body Part',
+                ];
+            })->values();
+        @endphp
+        const allManufacWorkers = @json($manufacWorkersData);
+
+        function filterWorkersByPart() {
+            let part = $('#manufac_part').val();
+            let $workerSelect = $('#manufac_worker_id');
+            let matched = allManufacWorkers.filter(function(w) {
+                return w.part_type === part;
+            });
+
+            $workerSelect.empty();
+            if (matched.length === 0) {
+                let label = part === 'finishing' ? 'Finishing Part' : 'Body Part';
+                $workerSelect.append('<option value="">No ' + label + ' worker available</option>');
+                $('#manufac_worker_hint').text('No active ' + label + ' worker found. Please add or activate one first.');
+            } else {
+                let label = part === 'finishing' ? 'Finishing Part' : 'Body Part';
+                $workerSelect.append('<option value="">Select ' + label + ' Worker</option>');
+                matched.forEach(function(w) {
+                    $workerSelect.append('<option value="' + w.id + '">' + w.name + ' (' + w.type_label + ')</option>');
+                });
+                $('#manufac_worker_hint').text('Showing ' + matched.length + ' ' + label + ' worker(s) only.');
+            }
+        }
 
         function calculateManufacTotal() {
             let qty = parseFloat($('#manufac_qty').val()) || 0;
@@ -847,6 +912,8 @@
             let prodId = $(this).data('product_id');
             bodyPrice = parseFloat($(this).data('body-price')) || 0;
             finishingPrice = parseFloat($(this).data('finishing-price')) || 0;
+            let bodyAssigned = Number($(this).data('body-assigned')) === 1;
+            let finishingAssigned = Number($(this).data('finishing-assigned')) === 1;
 
             $('#manufac_product_id').val(prodId);
             $('#manufac_product_name').text($(this).data('product_name'));
@@ -855,6 +922,19 @@
             $('#manufac_body_price').val(bodyPrice);
             $('#manufac_finishing_price').val(finishingPrice);
             $('#manufac_qty').val($(this).data('qty'));
+            $('#manufac_note').val('');
+
+            // Enable/disable parts based on existing assignments for this product
+            let $bodyOpt = $('#manufac_part option[value="body"]');
+            let $finOpt = $('#manufac_part option[value="finishing"]');
+            $bodyOpt.prop('disabled', bodyAssigned).text(bodyAssigned ? 'body-part (Already Assigned)' : 'body-part');
+            $finOpt.prop('disabled', finishingAssigned).text(finishingAssigned ? 'finishing-part (Already Assigned)' : 'finishing-part');
+
+            if (!bodyAssigned) {
+                $('#manufac_part').val('body');
+            } else if (!finishingAssigned) {
+                $('#manufac_part').val('finishing');
+            }
 
             let images = $(this).data('images');
             let imagesHtml = '';
@@ -880,11 +960,16 @@
                 });
             }
 
+            filterWorkersByPart();
             calculateManufacTotal();
             $('#manufactureModal').modal('show');
         });
 
-        $('#manufac_qty, #manufac_part').on('change keyup input', calculateManufacTotal);
+        $('#manufac_part').on('change', function() {
+            filterWorkersByPart();
+            calculateManufacTotal();
+        });
+        $('#manufac_qty').on('change keyup input', calculateManufacTotal);
 
         $('#manufactureForm').on('submit', function(e) {
             e.preventDefault();

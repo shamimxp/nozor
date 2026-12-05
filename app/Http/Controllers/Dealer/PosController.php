@@ -8,14 +8,20 @@ use App\Models\Product;
 use App\Models\Category;
 use App\Models\SubCategory;
 use App\Services\ProductPriceCalculator;
+use Illuminate\Support\Str;
 
 class PosController extends Controller
 {
     public function index()
     {
+        if (!session()->has('dealer_pos_cart_token')) {
+            session()->put('dealer_pos_cart_token', (string) Str::uuid());
+        }
+        $cartSessionToken = session('dealer_pos_cart_token');
+
         $categories = Category::all();
         $subCategories = SubCategory::all();
-        return view('dealer.pos.index', compact('categories', 'subCategories'));
+        return view('dealer.pos.index', compact('categories', 'subCategories', 'cartSessionToken'));
     }
 
     public function getProducts(Request $request, ProductPriceCalculator $calculator)

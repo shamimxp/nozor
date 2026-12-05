@@ -24,7 +24,9 @@ class DealerController extends Controller
 
     public function __construct()
     {
-        $this->authorizeAdminModule('dealer');
+        $this->authorizeAdminModule('dealer', [
+            'dealer.edit' => ['resetPassword'],
+        ]);
     }
 
 
@@ -79,6 +81,7 @@ class DealerController extends Controller
                 ->addColumn('action', function ($row) {
                     $btn = perm_html('dealer.show', '<a href="'.route('admin.dealer.show', $row->id).'" class="btn btn-info btn-sm mr-1 viewDealer" title="View"><i data-feather="eye"></i></a>');
                     $btn .= perm_html('dealer.edit', '<a href="javascript:void(0)" data-id="' . $row->id . '" class="btn btn-primary btn-sm mr-1 editDealer" title="Edit"><i data-feather="edit"></i></a>');
+                    $btn .= perm_html('dealer.edit', '<a href="javascript:void(0)" data-id="' . $row->id . '" data-name="' . e($row->name) . '" data-phone="' . e($row->phone) . '" data-shop="' . e($row->shop_name) . '" class="btn btn-outline-secondary btn-sm mr-1 resetPasswordBtn" title="Reset Password"><i data-feather="key"></i></a>');
                     $btn .= perm_html('dealer.edit', '<a href="'.route('admin.dealer.loginAs', $row->id).'" class="btn btn-success btn-sm mr-1" title="Login As Dealer"><i data-feather="log-in"></i></a>');
                     $btn .= perm_html('dealer.delete', '<a href="javascript:void(0)" data-id="' . $row->id . '" class="btn btn-danger btn-sm deleteDealer" title="Delete"><i data-feather="trash"></i></a>');
                     return $btn;
@@ -228,6 +231,31 @@ class DealerController extends Controller
             DB::rollBack();
             return response()->json(['error' => 'Something went wrong. ' . $e->getMessage()], 500);
         }
+    }
+
+    public function resetPassword(Request $request, $id)
+    {
+        $dealer = Dealer::findOrFail($id);
+
+        if ($request->input('mode') === 'default') {
+            $dealer->password = $dealer->phone;
+            $dealer->save();
+
+            return response()->json([
+                'success' => 'Password reset to dealer phone number (' . $dealer->phone . ') successfully.',
+            ]);
+        }
+
+        $request->validate([
+            'password' => 'required|string|min:6|confirmed',
+        ]);
+
+        $dealer->password = $request->password;
+        $dealer->save();
+
+        return response()->json([
+            'success' => 'Dealer password updated successfully.',
+        ]);
     }
 
     public function destroy($id, SoftDeleteService $softDeleteService)

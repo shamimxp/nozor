@@ -7,6 +7,7 @@ use App\Models\Dealer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
@@ -46,6 +47,7 @@ class AuthController extends Controller
             }
 
             Auth::guard('dealer')->login($dealer);
+            $request->session()->put('dealer_pos_cart_token', (string) Str::uuid());
             return redirect()->route('dealer.dashboard');
         }
 
@@ -56,6 +58,7 @@ class AuthController extends Controller
 
     public function logout(Request $request)
     {
+        $request->session()->forget('dealer_pos_cart_token');
         Auth::guard('dealer')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

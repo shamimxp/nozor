@@ -345,11 +345,75 @@ class ManufactureController extends Controller
         return response()->json(['body_part_price' => 0, 'finishing_part_price' => 0]);
     }
 
+    private function validateWorkerPartAssignment(?Worker $worker, array $items, ?int $ignoreManufactureId = null): ?string
+    {
+        if (!$worker) {
+            return 'Selected worker not found.';
+        }
+
+        $expectedPartType = (int) $worker->type === 1 ? 'finishing' : 'body';
+        $workerTypeLabel = (int) $worker->type === 1 ? 'Finishing Part Worker' : 'Body Part Worker';
+        $expectedPartLabel = $expectedPartType === 'finishing' ? 'Finishing Part' : 'Body Part';
+
+        foreach ($items as $item) {
+            $rawPartType = strtolower(trim($item['part_type'] ?? ''));
+            $partType = match ($rawPartType) {
+                'body', 'body part' => 'body',
+                'finishing', 'finishing part' => 'finishing',
+                default => $rawPartType,
+            };
+
+            if ($partType !== $expectedPartType) {
+                return "{$worker->name} is a {$workerTypeLabel} and can only be assigned to {$expectedPartLabel} work.";
+            }
+
+            $reffInvoice = trim($item['reff_invoice'] ?? '');
+            $productId = $item['product_id'] ?? null;
+
+            if ($reffInvoice !== '' && !empty($productId)) {
+                $refVariants = array_unique(array_filter([
+                    $reffInvoice,
+                    '#' . ltrim($reffInvoice, '#'),
+                    ltrim($reffInvoice, '#'),
+                ]));
+
+                $partVariants = $partType === 'finishing'
+                    ? ['finishing', 'finishing part']
+                    : ['body', 'body part'];
+
+                $duplicateExists = ManufactureOrderItem::whereIn('reff_invoice', $refVariants)
+                    ->where('product_id', $productId)
+                    ->whereIn(DB::raw('LOWER(part_type)'), $partVariants)
+                    ->whereHas('manufacture', function ($q) use ($ignoreManufactureId) {
+                        if ($ignoreManufactureId) {
+                            $q->where('id', '!=', $ignoreManufactureId);
+                        }
+                    })
+                    ->exists();
+
+                if ($duplicateExists) {
+                    return "This product already has a {$expectedPartLabel} manufacture order assigned for invoice {$reffInvoice}.";
+                }
+            }
+        }
+
+        return null;
+    }
+
     public function store(StoreManufactureRequest $request)
     {
         $validated = $request->validated();
         $dealer = Dealer::find($validated['dealer_id']);
         $items = array_values($validated['items']);
+        $worker = Worker::find($validated['worker_id']);
+
+        if ($assignmentError = $this->validateWorkerPartAssignment($worker, $items)) {
+            return response()->json([
+                'error' => $assignmentError,
+                'errors' => ['worker_id' => [$assignmentError]],
+            ], 422);
+        }
+
         $isConfirm = $request->has('is_confirm') && $request->is_confirm ? 1 : 0;
 
         DB::beginTransaction();
@@ -513,6 +577,14 @@ class ManufactureController extends Controller
 
         $validated = $request->validated();
         $dealer = Dealer::find($validated['dealer_id']);
+        $worker = Worker::find($validated['worker_id']);
+
+        if ($assignmentError = $this->validateWorkerPartAssignment($worker, array_values($validated['items']), $manufacture->id)) {
+            return response()->json([
+                'error' => $assignmentError,
+                'errors' => ['worker_id' => [$assignmentError]],
+            ], 422);
+        }
 
         DB::beginTransaction();
         try {
