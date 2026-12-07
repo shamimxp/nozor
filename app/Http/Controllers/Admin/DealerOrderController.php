@@ -61,9 +61,30 @@ class DealerOrderController extends Controller
                            '<strong>Date:</strong> ' . $r->order_date->format('d M, Y');
                 })
                 ->addColumn('dealer_name', function($r) {
-                    return '<strong>Shop Name:</strong> ' . e($r->dealer?->shop_name ?? 'N/A') . '<br>' .
-                           '<strong>Name:</strong> ' . e($r->dealer?->name ?? 'N/A') . '<br>' .
-                           '<strong>Phone:</strong> ' . e($r->dealer?->phone ?? 'N/A');
+                    $dealer = $r->dealer;
+                    $shop = e($dealer?->shop_name ?? 'N/A');
+                    $name = e($dealer?->name ?? 'N/A');
+                    $phone = e($dealer?->phone ?? 'N/A');
+
+                    $initials = strtoupper(mb_substr(trim($dealer?->name ?? $dealer?->shop_name ?? 'D'), 0, 2));
+                    if ($dealer && !empty($dealer->profile_image) && file_exists(public_path($dealer->profile_image))) {
+                        $imgUrl = asset($dealer->profile_image);
+                        $avatarHtml = '<img src="' . $imgUrl . '" alt="' . $name . '" ' .
+                            'class="img-preview-trigger" data-preview-url="' . $imgUrl . '" data-preview-title="' . $name . '" ' .
+                            'title="Click to zoom" ' .
+                            'style="width:44px;height:44px;min-width:44px;border-radius:50%;object-fit:cover;border:2px solid #e2e8f0;cursor:pointer;flex-shrink:0;">';
+                    } else {
+                        $avatarHtml = '<div style="width:44px;height:44px;min-width:44px;border-radius:50%;background:#eef2f7;border:1px solid #cbd5e1;color:#111c38;font-weight:700;font-size:13px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">' . e($initials) . '</div>';
+                    }
+
+                    return '<div class="d-flex align-items-center" style="gap: 10px;">' .
+                                $avatarHtml .
+                                '<div style="min-width: 0; line-height: 1.4; font-size: 13.5px; color: #1e293b; font-weight: 600;">' .
+                                    '<div>' . $shop . '</div>' .
+                                    '<div>Name: ' . $name . '</div>' .
+                                    '<div>Phone: ' . $phone . '</div>' .
+                                '</div>' .
+                            '</div>';
                 })
                 ->addColumn('totals', function($r) {
                     return 'Total: ৳' . number_format($r->grand_total, 2) . '<br>' .

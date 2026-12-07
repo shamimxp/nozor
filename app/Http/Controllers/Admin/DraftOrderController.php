@@ -75,12 +75,30 @@ class DraftOrderController extends Controller
                     return $num . $date . $ref;
                 })
                 ->addColumn('dealer_info', function ($r) {
-                    $shop = $r->dealer->shop_name ?? 'N/A';
-                    $name = $r->dealer->name ?? 'N/A';
-                    $phone = $r->dealer->phone ?? 'N/A';
-                    return '<strong>' . e($shop) . '</strong><br>' .
-                           '<span class="text-dark">' . e($name) . '</span><br>' .
-                           '<small class="text-muted"><i data-feather="phone" style="width:11px;height:11px;"></i> ' . e($phone) . '</small>';
+                    $dealer = $r->dealer;
+                    $shop = e($dealer->shop_name ?? 'N/A');
+                    $name = e($dealer->name ?? 'N/A');
+                    $phone = e($dealer->phone ?? 'N/A');
+
+                    $initials = strtoupper(mb_substr(trim($dealer->name ?? $dealer->shop_name ?? 'D'), 0, 2));
+                    if ($dealer && !empty($dealer->profile_image) && file_exists(public_path($dealer->profile_image))) {
+                        $imgUrl = asset($dealer->profile_image);
+                        $avatarHtml = '<img src="' . $imgUrl . '" alt="' . $name . '" ' .
+                            'class="img-preview-trigger" data-preview-url="' . $imgUrl . '" data-preview-title="' . $name . '" ' .
+                            'title="Click to zoom" ' .
+                            'style="width:44px;height:44px;min-width:44px;border-radius:50%;object-fit:cover;border:2px solid #e2e8f0;cursor:pointer;flex-shrink:0;">';
+                    } else {
+                        $avatarHtml = '<div style="width:44px;height:44px;min-width:44px;border-radius:50%;background:#eef2f7;border:1px solid #cbd5e1;color:#111c38;font-weight:700;font-size:13px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">' . e($initials) . '</div>';
+                    }
+
+                    return '<div class="d-flex align-items-center" style="gap: 10px;">' .
+                                $avatarHtml .
+                                '<div style="min-width: 0; line-height: 1.4; font-size: 13.5px; color: #1e293b; font-weight: 600;">' .
+                                    '<div>' . $shop . '</div>' .
+                                    '<div>' . $name . '</div>' .
+                                    '<div><i data-feather="phone" style="width:13px;height:13px;margin-right:3px;"></i>' . $phone . '</div>' .
+                                '</div>' .
+                            '</div>';
                 })
                 ->addColumn('total_items', function ($r) {
                     $totalQty = $r->items->sum('qty');

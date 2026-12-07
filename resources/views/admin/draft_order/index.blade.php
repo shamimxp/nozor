@@ -9,6 +9,7 @@
         <li class="breadcrumb-item active">Draft Orders</li>
     </ol>
 </div>
+@include('admin.partials.image-preview-modal')
 @endsection
 
 @section('content-header-right')
@@ -58,10 +59,10 @@
                 <thead class="bg-light">
                     <tr>
                         <th width="5%">#</th>
-                        <th width="20%">Draft Info</th>
-                        <th width="20%">Dealer</th>
-                        <th width="15%">Products</th>
-                        <th width="15%">Total Amount</th>
+                        <th width="18%">Draft Info</th>
+                        <th width="25%">Dealer</th>
+                        <th width="14%">Products</th>
+                        <th width="13%">Total Amount</th>
                         <th width="10%">Status</th>
                         <th width="15%" class="text-center">Action</th>
                     </tr>
@@ -71,6 +72,7 @@
         </div>
     </div>
 </div>
+@include('admin.partials.image-preview-modal')
 @endsection
 
 @push('scripts')

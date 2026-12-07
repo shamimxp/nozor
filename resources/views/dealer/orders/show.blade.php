@@ -100,7 +100,6 @@
                             <thead class="thead-light">
                                 <tr>
                                     <th class="py-1" style="width: 75px;">Product Image</th>
-                                    <th class="py-1" style="width: 75px;">Manufacture Image</th>
                                     <th class="py-1">Product</th>
                                     <th class="py-1">Rate</th>
                                     <th class="py-1 text-center">Qty</th>
@@ -123,31 +122,6 @@
                                                 onerror="this.src='{{ asset('images/no-image.png') }}'">
                                         @else
                                             <img src="{{ asset('images/no-image.png') }}" alt="No Image" width="45" height="45" style="border-radius: 6px; object-fit: cover;">
-                                        @endif
-                                    </td>
-                                    <td class="py-1">
-                                        @php
-                                            $mfgImg = null;
-                                            if ($item->product && $item->product->is_manufacturer == 1 && $item->product->recipe) {
-                                                $mImages = $item->product->recipe->manufacture_images;
-                                                if (is_string($mImages)) {
-                                                    $mImages = json_decode($mImages, true);
-                                                }
-                                                if (is_array($mImages) && count($mImages) > 0 && !empty($mImages[0])) {
-                                                    $mfgImg = asset($mImages[0]);
-                                                }
-                                            }
-                                        @endphp
-                                        @if($mfgImg)
-                                            <img src="{{ $mfgImg }}" alt="Manufacture Image" width="45" height="45" 
-                                                class="img-preview-trigger shadow-sm"
-                                                data-preview-url="{{ $mfgImg }}"
-                                                data-preview-title="{{ $item->product->name ?? 'Product' }} (Manufacture Image)"
-                                                title="Click to zoom image"
-                                                style="border-radius: 6px; object-fit: cover; border: 1px solid #e2e8f0;" 
-                                                onerror="this.src='{{ asset('images/no-image.png') }}'">
-                                        @else
-                                            <span class="badge badge-light-secondary font-weight-normal" style="font-size:0.75rem;">N/A</span>
                                         @endif
                                     </td>
                                     <td class="py-1">

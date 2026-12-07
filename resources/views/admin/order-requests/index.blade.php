@@ -9,6 +9,7 @@
         <li class="breadcrumb-item active">Dealer Order Requests</li>
     </ol>
 </div>
+@include('admin.partials.image-preview-modal')
 @endsection
 
 @section('content')
@@ -38,9 +39,9 @@
                     <tr>
                         <th width="5%">#</th>
                         <th width="15%">Request Info</th>
-                        <th width="20%">Dealer Info</th>
-                        <th width="15%">Total Items</th>
-                        <th width="15%">Total Amount</th>
+                        <th width="24%">Dealer Info</th>
+                        <th width="13%">Total Items</th>
+                        <th width="13%">Total Amount</th>
                         <th width="15%">Status</th>
                         <th width="15%" class="text-center">Action</th>
                     </tr>
@@ -50,6 +51,7 @@
         </div>
     </div>
 </div>
+@include('admin.partials.image-preview-modal')
 @endsection
 
 @push('scripts')

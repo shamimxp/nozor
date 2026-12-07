@@ -52,12 +52,30 @@ class OrderRequestController extends Controller
                     return "<div class='font-weight-bold text-primary'>{$num}</div><div class='small text-dark'>{$date}</div>";
                 })
                 ->addColumn('dealer_info', function ($row) {
-                    $name = $row->dealer->name ?? 'N/A';
-                    $shop = $row->dealer->shop_name ?? 'N/A';
-                    $phone = $row->dealer->phone ?? 'N/A';
-                    return "<div class='font-weight-bold'>{$name}</div>
-                            <div class='small text-dark'><i data-feather='shopping-bag' style='width:12px;height:12px;'></i> {$shop}</div>
-                            <div class='small text-dark'><i data-feather='phone' style='width:12px;height:12px;'></i> {$phone}</div>";
+                    $dealer = $row->dealer;
+                    $name = e($dealer->name ?? 'N/A');
+                    $shop = e($dealer->shop_name ?? 'N/A');
+                    $phone = e($dealer->phone ?? 'N/A');
+
+                    $initials = strtoupper(mb_substr(trim($dealer->name ?? $dealer->shop_name ?? 'D'), 0, 2));
+                    if ($dealer && !empty($dealer->profile_image) && file_exists(public_path($dealer->profile_image))) {
+                        $imgUrl = asset($dealer->profile_image);
+                        $avatarHtml = '<img src="' . $imgUrl . '" alt="' . $name . '" ' .
+                            'class="img-preview-trigger" data-preview-url="' . $imgUrl . '" data-preview-title="' . $name . '" ' .
+                            'title="Click to zoom" ' .
+                            'style="width:44px;height:44px;min-width:44px;border-radius:50%;object-fit:cover;border:2px solid #e2e8f0;cursor:pointer;flex-shrink:0;">';
+                    } else {
+                        $avatarHtml = '<div style="width:44px;height:44px;min-width:44px;border-radius:50%;background:#eef2f7;border:1px solid #cbd5e1;color:#111c38;font-weight:700;font-size:13px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">' . e($initials) . '</div>';
+                    }
+
+                    return '<div class="d-flex align-items-center" style="gap: 10px;">' .
+                                $avatarHtml .
+                                '<div style="min-width: 0; line-height: 1.4; font-size: 13.5px; color: #1e293b; font-weight: 600;">' .
+                                    '<div>' . $name . '</div>' .
+                                    '<div><i data-feather="shopping-bag" style="width:13px;height:13px;margin-right:3px;"></i>' . $shop . '</div>' .
+                                    '<div><i data-feather="phone" style="width:13px;height:13px;margin-right:3px;"></i>' . $phone . '</div>' .
+                                '</div>' .
+                            '</div>';
                 })
                 ->addColumn('total_items', function ($row) {
                     $pendingCount = $row->items->filter(fn($i) => ($i->requested_qty - $i->confirmed_qty) > 0)->count();
