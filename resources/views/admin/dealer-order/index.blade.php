@@ -1,15 +1,19 @@
 @extends('layouts.admin')
-@section('title', 'Dealer Orders')
+@section('title', $pageTitle ?? 'Dealer Orders')
 
 @section('breadcrumb')
-<h2 class="content-header-title float-left mb-0">Dealer Orders</h2>
+<h2 class="content-header-title float-left mb-0">{{ $pageTitle ?? 'Dealer Orders' }}</h2>
 <div class="breadcrumb-wrapper">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Home</a></li>
-        <li class="breadcrumb-item active">Dealer Orders</li>
+        @if(!empty($fixedStatus))
+            <li class="breadcrumb-item"><a href="{{ route('admin.dealer-order.index') }}">Dealer Orders</a></li>
+            <li class="breadcrumb-item active">{{ $pageTitle }}</li>
+        @else
+            <li class="breadcrumb-item active">Dealer Orders</li>
+        @endif
     </ol>
 </div>
-@include('admin.partials.image-preview-modal')
 @endsection
 
 @section('content-header-right')
@@ -40,16 +44,21 @@
                 <label class="small font-weight-bold">End Date</label>
                 <input type="date" id="filterEndDate" class="form-control form-control-sm">
             </div>
+            @if(empty($fixedStatus))
             <div class="col-md-2">
                 <label class="small font-weight-bold">Status</label>
                 <select id="filterStatus" class="form-control form-control-sm">
                     <option value="">All Status</option>
                     <option value="pending">Pending</option>
                     <option value="confirm">Confirm</option>
+                    <option value="intransit">Intransit</option>
                     <option value="delivered">Delivered</option>
                     <option value="cancelled">Cancelled</option>
                 </select>
             </div>
+            @else
+                <input type="hidden" id="filterStatus" value="{{ $fixedStatus }}">
+            @endif
             <div class="col-md-3 text-right">
                 <button type="button" id="filterBtn" class="btn btn-sm btn-info shadow-sm mr-1"><i data-feather="filter"></i> Filter</button>
                 <button type="button" id="resetBtn" class="btn btn-sm btn-secondary shadow-sm mr-1"><i data-feather="refresh-ccw"></i></button>
@@ -87,16 +96,18 @@
 @push('scripts')
 <script>
     $(document).ready(function() {
+        const fixedStatus = @json($fixedStatus ?? '');
+
         let table = $('#dealerOrderTable').DataTable({
             processing: true,
             serverSide: true,
             ajax: {
-                url: "{{ route('admin.dealer-order.index') }}",
+                url: "{{ !empty($fixedStatus) ? route('admin.dealer-order.by-status', $fixedStatus) : route('admin.dealer-order.index') }}",
                 data: function (d) {
                     d.order_number = $('#filterOrderNumber').val();
                     d.start_date   = $('#filterStartDate').val();
                     d.end_date     = $('#filterEndDate').val();
-                    d.status       = $('#filterStatus').val();
+                    d.status       = fixedStatus || $('#filterStatus').val();
                 }
             },
             columns: [
@@ -115,7 +126,10 @@
 
         $('#filterBtn').click(function() { table.draw(); });
         $('#resetBtn').click(function() {
-            $('#filterOrderNumber, #filterStartDate, #filterEndDate, #filterStatus').val('');
+            $('#filterOrderNumber, #filterStartDate, #filterEndDate').val('');
+            if (!fixedStatus) {
+                $('#filterStatus').val('');
+            }
             table.draw();
         });
 
@@ -187,7 +201,7 @@
                 order_number: $('#filterOrderNumber').val(),
                 start_date: $('#filterStartDate').val(),
                 end_date: $('#filterEndDate').val(),
-                status: $('#filterStatus').val(),
+                status: fixedStatus || $('#filterStatus').val(),
             });
             window.location.href = "{{ route('admin.dealer-order.export-list-excel') }}?" + qs;
         });
@@ -198,7 +212,7 @@
                 order_number: $('#filterOrderNumber').val(),
                 start_date: $('#filterStartDate').val(),
                 end_date: $('#filterEndDate').val(),
-                status: $('#filterStatus').val(),
+                status: fixedStatus || $('#filterStatus').val(),
             });
             window.location.href = "{{ route('admin.dealer-order.export-list-pdf') }}?" + qs;
         });

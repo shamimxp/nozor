@@ -72,6 +72,21 @@
                     <li class="{{ Route::is('admin.dealer-order.index') ? 'active' : '' }}">
                         <a class="d-flex align-items-center" href="{{route('admin.dealer-order.index')}}"><i data-feather="circle"></i><span class="menu-item">Order List</span></a>
                     </li>
+                    <li class="{{ Route::is('admin.dealer-order.by-status') && request()->route('status') === 'pending' ? 'active' : '' }}">
+                        <a class="d-flex align-items-center" href="{{route('admin.dealer-order.by-status', 'pending')}}"><i data-feather="circle"></i><span class="menu-item">Pending Orders</span></a>
+                    </li>
+                    <li class="{{ Route::is('admin.dealer-order.by-status') && request()->route('status') === 'confirm' ? 'active' : '' }}">
+                        <a class="d-flex align-items-center" href="{{route('admin.dealer-order.by-status', 'confirm')}}"><i data-feather="circle"></i><span class="menu-item">Confirm Orders</span></a>
+                    </li>
+                    <li class="{{ Route::is('admin.dealer-order.by-status') && request()->route('status') === 'intransit' ? 'active' : '' }}">
+                        <a class="d-flex align-items-center" href="{{route('admin.dealer-order.by-status', 'intransit')}}"><i data-feather="circle"></i><span class="menu-item">Intransit Orders</span></a>
+                    </li>
+                    <li class="{{ Route::is('admin.dealer-order.by-status') && request()->route('status') === 'delivered' ? 'active' : '' }}">
+                        <a class="d-flex align-items-center" href="{{route('admin.dealer-order.by-status', 'delivered')}}"><i data-feather="circle"></i><span class="menu-item">Delivered Orders</span></a>
+                    </li>
+                    <li class="{{ Route::is('admin.dealer-order.by-status') && request()->route('status') === 'cancelled' ? 'active' : '' }}">
+                        <a class="d-flex align-items-center" href="{{route('admin.dealer-order.by-status', 'cancelled')}}"><i data-feather="circle"></i><span class="menu-item">Cancelled Orders</span></a>
+                    </li>
                     @endcan
                     @can('dealer_order.create')
                     <li class="{{ Route::is('admin.dealer-order.create') ? 'active' : '' }}">

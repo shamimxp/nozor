@@ -102,6 +102,7 @@
                                 <select name="status" id="orderStatus" class="form-control form-control-sm select2" style="width: 140px;">
                                     <option value="pending" {{ $order->status == 'pending' ? 'selected' : '' }}>Pending</option>
                                     <option value="confirm" {{ $order->status == 'confirm' ? 'selected' : '' }}>Confirm</option>
+                                    <option value="intransit" {{ $order->status == 'intransit' ? 'selected' : '' }}>Intransit</option>
                                     <option value="delivered" {{ $order->status == 'delivered' ? 'selected' : '' }}>Delivered</option>
                                     <option value="cancelled" {{ $order->status == 'cancelled' ? 'selected' : '' }}>Cancelled</option>
                                 </select>

@@ -113,6 +113,7 @@
                     <option value="">All</option>
                     <option value="pending">Pending</option>
                     <option value="confirm">Confirm</option>
+                    <option value="intransit">Intransit</option>
                     <option value="delivered">Delivered</option>
                     <option value="cancelled">Cancelled</option>
                 </select>

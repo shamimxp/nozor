@@ -97,14 +97,16 @@
 
                 $badgeClass = match($order->status) {
                     'pending'       => 'badge-pending',
-                    'order_confirm' => 'badge-confirm',
+                    'confirm', 'order_confirm' => 'badge-confirm',
+                    'intransit'     => 'badge-confirm',
                     'delivered'     => 'badge-delivered',
                     'cancelled'     => 'badge-cancelled',
                     default         => 'badge-pending',
                 };
                 $statusLabel = match($order->status) {
                     'pending'       => 'Pending',
-                    'order_confirm' => 'Confirmed',
+                    'confirm', 'order_confirm' => 'Confirmed',
+                    'intransit'     => 'Intransit',
                     'delivered'     => 'Delivered',
                     'cancelled'     => 'Cancelled',
                     default         => ucfirst($order->status),

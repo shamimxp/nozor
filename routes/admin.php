@@ -216,6 +216,9 @@ Route::group(['middleware' => ['auth:admin']], function () {
     Route::get('/dealer-order/export-list-pdf', [\App\Http\Controllers\Admin\DealerOrderController::class, 'exportListPdf'])->name('admin.dealer-order.export-list-pdf');
     Route::get('/dealer-order/export-pdf/{id}', [\App\Http\Controllers\Admin\DealerOrderController::class, 'exportPdf'])->name('admin.dealer-order.export-pdf');
     Route::post('/dealer-order/status', [\App\Http\Controllers\Admin\DealerOrderController::class, 'updateStatus'])->name('admin.dealer-order.status');
+    Route::get('/dealer-order/status/{status}', [\App\Http\Controllers\Admin\DealerOrderController::class, 'indexByStatus'])
+        ->where('status', 'pending|confirm|intransit|delivered|cancelled')
+        ->name('admin.dealer-order.by-status');
     Route::get('/dealer-order/due-list', [\App\Http\Controllers\Admin\DealerOrderController::class, 'dueList'])->name('admin.dealer-order.due-list');
     Route::post('/dealer-order/item/update', [\App\Http\Controllers\Admin\DealerOrderController::class, 'updateItem'])->name('admin.dealer-order.item.update');
     \App\Support\TrashRoutes::register('dealer-order', \App\Http\Controllers\Admin\DealerOrderController::class, 'dealer-order');

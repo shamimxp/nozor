@@ -9,7 +9,6 @@
         <li class="breadcrumb-item active">Draft Orders</li>
     </ol>
 </div>
-@include('admin.partials.image-preview-modal')
 @endsection
 
 @section('content-header-right')

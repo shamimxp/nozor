@@ -1735,8 +1735,9 @@
                              </div>
 
                             <div class="d-flex gap-2 mt-3 mb-2">
-                                <button type="button" id="cancel_order" class="btn btn-outline-danger w-50 py-2 rounded-0">Cancel Order</button>
-                                <button type="button" id="place_order" class="btn btn-navy w-50 py-2 text-white rounded-0" style="background-color: #001f3f;">Place Order</button>
+                                <button type="button" id="cancel_order" class="btn btn-outline-danger flex-fill py-2 rounded-0">Cancel Order</button>
+                                <button type="button" id="save_and_print_order" class="btn flex-fill py-2 text-white rounded-0" style="background-color: #0f766e;"><i class="fas fa-print me-1"></i> Save &amp; Print</button>
+                                <button type="button" id="place_order" class="btn btn-navy flex-fill py-2 text-white rounded-0" style="background-color: #001f3f;">Place Order</button>
                             </div>
                         </div>
                     </div>
@@ -3275,8 +3276,33 @@ function updateDynamicChange() {
         });
     });
 
-    // Place Order
-    $('#place_order').on('click', function() {
+    function printPosOrderInvoice(orderId) {
+        if (!orderId) return;
+        $('#pos_print_iframe').remove();
+        const iframe = document.createElement('iframe');
+        iframe.id = 'pos_print_iframe';
+        iframe.style.position = 'fixed';
+        iframe.style.right = '0';
+        iframe.style.bottom = '0';
+        iframe.style.width = '0';
+        iframe.style.height = '0';
+        iframe.style.border = '0';
+        iframe.style.visibility = 'hidden';
+        iframe.src = "{{ url('admin/pos-order') }}/" + orderId;
+        iframe.onload = function() {
+            setTimeout(function() {
+                try {
+                    iframe.contentWindow.focus();
+                    iframe.contentWindow.print();
+                } catch (e) {
+                    window.open(iframe.src, '_blank');
+                }
+            }, 300);
+        };
+        document.body.appendChild(iframe);
+    }
+
+    function submitPosOrder(shouldPrint) {
         const items = Object.values(cart);
         if (items.length === 0) {
             toastr.error('Cart is empty!');
@@ -3316,17 +3342,21 @@ function updateDynamicChange() {
         const staffNote = $('#staff_note').val();
         const paymentMethod = selectedPaymentMethod;
 
+        const $triggerBtn = shouldPrint ? $('#save_and_print_order') : $('#place_order');
+        const originalBtnHtml = $triggerBtn.html();
+
         Swal.fire({
             title: 'Are you sure?',
             text: "Total Payable: ৳" + payableAmount.toLocaleString(),
             icon: 'question',
             showCancelButton: true,
-            confirmButtonColor: '#001f3f',
+            confirmButtonColor: shouldPrint ? '#0f766e' : '#001f3f',
             cancelButtonColor: '#d33',
-            confirmButtonText: 'Yes, place order!'
+            confirmButtonText: shouldPrint ? 'Yes, save & print!' : 'Yes, place order!'
         }).then((result) => {
             if (result.isConfirmed) {
-                $(this).prop('disabled', true).html('<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Processing...');
+                $('#place_order, #save_and_print_order').prop('disabled', true);
+                $triggerBtn.html('<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Processing...');
 
                 $.ajax({
                     url: "{{ route('admin.pos-order.store') }}",
@@ -3348,12 +3378,17 @@ function updateDynamicChange() {
                     },
                     success: function(response) {
                         if (response.success) {
-                            Swal.fire({
-                                icon: 'success',
-                                title: 'Success!',
-                                text: response.message,
-                                confirmButtonColor: '#001f3f'
-                            });
+                            if (shouldPrint) {
+                                toastr.success(response.message || 'Order placed successfully!');
+                                printPosOrderInvoice(response.order_id);
+                            } else {
+                                Swal.fire({
+                                    icon: 'success',
+                                    title: 'Success!',
+                                    text: response.message,
+                                    confirmButtonColor: '#001f3f'
+                                });
+                            }
                             // Reset POS
                             cart = {};
                             extraDiscount = { amount: 0, type: 'amount' };
@@ -3380,10 +3415,21 @@ function updateDynamicChange() {
                     },
                     complete: function() {
                         $('#place_order').prop('disabled', false).text('Place Order');
+                        $('#save_and_print_order').prop('disabled', false).html('<i class="fas fa-print me-1"></i> Save &amp; Print');
                     }
                 });
             }
         });
+    }
+
+    // Place Order
+    $('#place_order').on('click', function() {
+        submitPosOrder(false);
+    });
+
+    // Save & Print Order
+    $('#save_and_print_order').on('click', function() {
+        submitPosOrder(true);
     });
     // Quick Cash Payment
     $('#cash_payment_btn').on('click', function() {

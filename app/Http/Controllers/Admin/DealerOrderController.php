@@ -31,13 +31,18 @@ class DealerOrderController extends Controller
     public function __construct()
     {
         $this->authorizeAdminModule('dealer_order', [
-            'dealer_order.list' => ['dueList', 'exportExcel', 'exportListPdf'],
+            'dealer_order.list' => ['dueList', 'exportExcel', 'exportListPdf', 'indexByStatus'],
             'dealer_order.show' => ['exportPdf'],
             'dealer_order.edit' => ['updateStatus', 'updateItem'],
         ]);
     }
 
-    public function index(Request $request)
+    public function indexByStatus(Request $request, string $status)
+    {
+        return $this->index($request, $status);
+    }
+
+    public function index(Request $request, ?string $fixedStatus = null)
     {
         if ($request->ajax()) {
             $query = DealerOrder::with('dealer')->latest();
@@ -48,8 +53,9 @@ class DealerOrderController extends Controller
             if ($request->start_date && $request->end_date) {
                 $query->whereBetween('order_date', [$request->start_date, $request->end_date]);
             }
-            if ($request->status) {
-                $query->where('status', $request->status);
+            $effectiveStatus = $fixedStatus ?: $request->status;
+            if ($effectiveStatus) {
+                $query->where('status', $effectiveStatus);
             }
 
             $orders = $query->get();
@@ -57,7 +63,7 @@ class DealerOrderController extends Controller
                 ->addIndexColumn()
                 ->addColumn('order_info', function($r) {
                     return '<strong>Order Num:</strong> ' . $r->order_number . '<br>' .
-                             '<strong>Order Status:</strong> ' . $r->status . '<br>' .
+                             '<strong>Order Status:</strong> ' . ucfirst($r->status) . '<br>' .
                            '<strong>Date:</strong> ' . $r->order_date->format('d M, Y');
                 })
                 ->addColumn('dealer_name', function($r) {
@@ -95,6 +101,7 @@ class DealerOrderController extends Controller
                     $statuses = [
                         'pending'        => 'Pending',
                         'confirm'        => 'Confirm',
+                        'intransit'      => 'Intransit',
                         'delivered'      => 'Delivered',
                         'cancelled'      => 'Cancelled',
                     ];
@@ -113,7 +120,7 @@ class DealerOrderController extends Controller
                     $btn = '<div class="d-inline-flex align-items-center" style="gap: 4px;">';
                     $btn .= perm_html('dealer_order.show', '<a href="' . route('admin.dealer-order.show', $r->id) . '" class="btn btn-info btn-sm" title="View"><i data-feather="eye"></i></a>');
                     $btn .= perm_html('dealer_order.show', '<button type="button" class="btn btn-outline-primary btn-sm view-order-history" data-order-id="' . $r->id . '" data-order-type="dealer_order" data-order-number="' . $r->order_number . '" title="View History"><i data-feather="clock"></i></button>');
-                    if (in_array($r->status, ['pending', 'confirm'])) {
+                    if (in_array($r->status, ['pending', 'confirm', 'intransit'])) {
                         $btn .= perm_html('dealer_order.edit', '<a href="' . route('admin.dealer-order.edit', $r->id) . '" class="btn btn-primary btn-sm" title="Edit"><i data-feather="edit"></i></a>');
                     }
                     $btn .= perm_html('dealer_order.show', '<a href="' . route('admin.dealer-order.export-pdf', $r->id) . '" class="btn btn-secondary btn-sm" title="Download PDF"><i data-feather="download"></i></a>');
@@ -124,7 +131,17 @@ class DealerOrderController extends Controller
                 ->rawColumns(['order_info', 'dealer_name', 'totals', 'status_badge', 'action'])
                 ->make(true);
         }
-        return view('admin.dealer-order.index');
+
+        $statusTitles = [
+            'pending'   => 'Pending Dealer Orders',
+            'confirm'   => 'Confirm Dealer Orders',
+            'intransit' => 'Intransit Dealer Orders',
+            'delivered' => 'Delivered Dealer Orders',
+            'cancelled' => 'Cancelled Dealer Orders',
+        ];
+        $pageTitle = $fixedStatus ? ($statusTitles[$fixedStatus] ?? 'Dealer Orders') : 'Dealer Orders';
+
+        return view('admin.dealer-order.index', compact('fixedStatus', 'pageTitle'));
     }
 
     public function dueList(Request $request)
@@ -261,7 +278,7 @@ class DealerOrderController extends Controller
         $request->validate([
             'order_date'      => 'required|date',
             'dealer_id'       => 'required|exists:dealers,id',
-            'status'          => 'nullable|in:pending,confirm,delivered,cancelled',
+            'status'          => 'nullable|in:pending,confirm,intransit,delivered,cancelled',
             'carrying_charge' => 'nullable|numeric|min:0',
             'discount'        => 'nullable|numeric|min:0',
             'paid'            => 'nullable|numeric|min:0',
@@ -331,7 +348,7 @@ class DealerOrderController extends Controller
                 DealerOrderItem::create($item);
             }
 
-            if (in_array($order->status, ['confirm', 'delivered'])) {
+            if (in_array($order->status, ['confirm', 'intransit', 'delivered'])) {
                 $order->load('items');
                 $this->deductOrderStock($order);
             }
@@ -473,7 +490,7 @@ class DealerOrderController extends Controller
     {
         $order = DealerOrder::with(['items.product.recipe', 'dealer'])->findOrFail($id);
 
-        if (!in_array($order->status, ['pending', 'confirm'])) {
+        if (!in_array($order->status, ['pending', 'confirm', 'intransit'])) {
             toastr()->warning('Delivered or cancelled orders cannot be edited.');
             return redirect()->route('admin.dealer-order.index');
         }
@@ -563,7 +580,7 @@ class DealerOrderController extends Controller
     {
         $order = DealerOrder::with('items')->findOrFail($id);
 
-        if (!in_array($order->status, ['pending', 'confirm'])) {
+        if (!in_array($order->status, ['pending', 'confirm', 'intransit'])) {
             toastr()->error('Delivered or cancelled orders cannot be edited.');
             return back();
         }
@@ -571,7 +588,7 @@ class DealerOrderController extends Controller
         $request->validate([
             'order_date'          => 'required|date',
             'dealer_id'           => 'required|exists:dealers,id',
-            'status'              => 'nullable|in:pending,confirm,delivered,cancelled',
+            'status'              => 'nullable|in:pending,confirm,intransit,delivered,cancelled',
             'carrying_charge'     => 'nullable|numeric|min:0',
             'discount'            => 'nullable|numeric|min:0',
             'paid'                => 'nullable|numeric|min:0',
@@ -612,11 +629,11 @@ class DealerOrderController extends Controller
             DB::beginTransaction();
 
             // If old status had deducted stock, restore old items first so availability check reflects real stock
-            if (in_array($oldStatus, ['confirm', 'delivered'])) {
+            if (in_array($oldStatus, ['confirm', 'intransit', 'delivered'])) {
                 $this->restoreOrderStock($order);
             }
 
-            if (in_array($newStatus, ['confirm', 'delivered'])) {
+            if (in_array($newStatus, ['confirm', 'intransit', 'delivered'])) {
                 $stockErrors = $stockService->validateAvailability($request->items);
                 if (!empty($stockErrors)) {
                     DB::rollBack();
@@ -674,7 +691,7 @@ class DealerOrderController extends Controller
                 DealerOrderItem::create($item);
             }
 
-            if (in_array($newStatus, ['confirm', 'delivered'])) {
+            if (in_array($newStatus, ['confirm', 'intransit', 'delivered'])) {
                 $order->load('items');
                 $this->deductOrderStock($order);
             }
@@ -793,7 +810,7 @@ class DealerOrderController extends Controller
             $qty = $request->confirm_qty !== null ? (int) $request->confirm_qty : $oldQty;
             $diff = $qty - $oldQty;
 
-            if ($order->status === 'confirm' && $diff !== 0) {
+            if (in_array($order->status, ['confirm', 'intransit']) && $diff !== 0) {
                 $stockService = app(\App\Services\StockService::class);
                 if ($diff > 0) {
                     $stockErrors = $stockService->validateAvailability([
@@ -888,7 +905,7 @@ class DealerOrderController extends Controller
                 return response()->json(['message' => 'Delivered orders cannot be deleted.'], 403);
             }
 
-            if (in_array($order->status, ['confirm', 'delivered'])) {
+            if (in_array($order->status, ['confirm', 'intransit', 'delivered'])) {
                 $this->restoreOrderStock($order);
             }
 
@@ -910,7 +927,7 @@ class DealerOrderController extends Controller
     {
         $request->validate([
             'order_id' => 'required|exists:dealer_orders,id',
-            'status'   => 'required|in:pending,confirm,delivered,cancelled',
+            'status'   => 'required|in:pending,confirm,intransit,delivered,cancelled',
         ]);
         $order = DealerOrder::with('items.product')->findOrFail($request->order_id);
 
@@ -928,8 +945,8 @@ class DealerOrderController extends Controller
         try {
             DB::beginTransaction();
 
-            // Moving to confirm or delivered -> check non-mfg availability and deduct
-            if (!in_array($oldStatus, ['confirm', 'delivered']) && in_array($newStatus, ['confirm', 'delivered'])) {
+            // Moving to confirm, intransit, or delivered -> check non-mfg availability and deduct
+            if (!in_array($oldStatus, ['confirm', 'intransit', 'delivered']) && in_array($newStatus, ['confirm', 'intransit', 'delivered'])) {
                 $items = $order->items->map(fn($it) => ['product_id' => $it->product_id, 'qty' => $it->qty])->toArray();
                 $stockErrors = $stockService->validateAvailability($items);
                 if (!empty($stockErrors)) {
@@ -939,8 +956,8 @@ class DealerOrderController extends Controller
                 $this->deductOrderStock($order);
             }
 
-            // Moving to pending or cancelled from confirmed/delivered -> restore stock
-            if (in_array($oldStatus, ['confirm', 'delivered']) && in_array($newStatus, ['pending', 'cancelled'])) {
+            // Moving to pending or cancelled from confirmed/intransit/delivered -> restore stock
+            if (in_array($oldStatus, ['confirm', 'intransit', 'delivered']) && in_array($newStatus, ['pending', 'cancelled'])) {
                 $this->restoreOrderStock($order);
             }
 
