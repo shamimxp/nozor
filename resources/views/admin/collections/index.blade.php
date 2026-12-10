@@ -98,9 +98,14 @@
                 <!-- Filter Bar -->
                 <div class="border rounded bg-light p-1 mb-2">
                     <div class="row align-items-end">
-                        <div class="col-lg-2 col-md-4 col-12 mb-1 mb-lg-0">
-                            <label class="font-small-2 font-weight-bold">Status</label>
-                            <select id="filterStatus" class="form-control form-control-sm">
+                        <div class="col-xl-4 col-md-6 col-12 mb-1">
+                            <label class="font-small-2 font-weight-bold mb-25">Party / Dealer Phone or Name</label>
+                            <input type="text" id="filterPartySearch" class="form-control" style="height: 38px;" placeholder="Search phone, name, shop...">
+                        </div>
+
+                        <div class="col-xl-2 col-md-3 col-6 mb-1">
+                            <label class="font-small-2 font-weight-bold mb-25">Status</label>
+                            <select id="filterStatus" class="form-control" style="height: 38px;">
                                 <option value="" selected>All Statuses</option>
                                 <option value="pending">Pending</option>
                                 <option value="accepted">Accepted</option>
@@ -108,9 +113,9 @@
                             </select>
                         </div>
 
-                        <div class="col-lg-2 col-md-4 col-12 mb-1 mb-lg-0">
-                            <label class="font-small-2 font-weight-bold">Collection Type</label>
-                            <select id="filterType" class="form-control form-control-sm">
+                        <div class="col-xl-3 col-md-3 col-6 mb-1">
+                            <label class="font-small-2 font-weight-bold mb-25">Collection Type</label>
+                            <select id="filterType" class="form-control" style="height: 38px;">
                                 <option value="">All Types</option>
                                 <option value="dealer">Dealer Wallet Deposit</option>
                                 <option value="pos_order">POS Order Due</option>
@@ -119,9 +124,9 @@
                             </select>
                         </div>
 
-                        <div class="col-lg-2 col-md-4 col-12 mb-1 mb-lg-0">
-                            <label class="font-small-2 font-weight-bold">Payment Method</label>
-                            <select id="filterMethod" class="form-control form-control-sm">
+                        <div class="col-xl-3 col-md-4 col-12 mb-1">
+                            <label class="font-small-2 font-weight-bold mb-25">Payment Method</label>
+                            <select id="filterMethod" class="form-control" style="height: 38px;">
                                 <option value="">All Methods</option>
                                 <option value="Cash">Cash</option>
                                 <option value="Bank">Bank Transfer</option>
@@ -131,19 +136,19 @@
                             </select>
                         </div>
 
-                        <div class="col-lg-2 col-md-4 col-12 mb-1 mb-lg-0">
-                            <label class="font-small-2 font-weight-bold">From Date</label>
-                            <input type="date" id="filterFrom" class="form-control form-control-sm">
+                        <div class="col-xl-3 col-md-4 col-6 mb-1">
+                            <label class="font-small-2 font-weight-bold mb-25">From Date</label>
+                            <input type="date" id="filterFrom" class="form-control" style="height: 38px;">
                         </div>
 
-                        <div class="col-lg-2 col-md-4 col-12 mb-1 mb-lg-0">
-                            <label class="font-small-2 font-weight-bold">To Date</label>
-                            <input type="date" id="filterTo" class="form-control form-control-sm">
+                        <div class="col-xl-3 col-md-4 col-6 mb-1">
+                            <label class="font-small-2 font-weight-bold mb-25">To Date</label>
+                            <input type="date" id="filterTo" class="form-control" style="height: 38px;">
                         </div>
 
-                        <div class="col-lg-2 col-md-4 col-12 text-md-right mt-1 mt-lg-0">
-                            <button type="button" id="resetFilterBtn" class="btn btn-outline-secondary btn-sm btn-block" title="Reset Filters">
-                                <i data-feather="refresh-cw" class="mr-25"></i> Reset
+                        <div class="col-xl-6 col-md-12 col-12 d-flex justify-content-xl-end align-items-end mb-1">
+                            <button type="button" id="resetFilterBtn" class="btn btn-secondary m-0" title="Reset Filters">
+                                <i data-feather="rotate-ccw" class="mr-50"></i> Reset Filters
                             </button>
                         </div>
                     </div>
@@ -175,53 +180,217 @@
 
 <!-- View Details Modal -->
 <div class="modal fade" id="viewCollectionModal" tabindex="-1" role="dialog" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered" role="document">
-        <div class="modal-content">
-            <div class="modal-header bg-primary text-white">
-                <h5 class="modal-title text-white"><i data-feather="file-text" class="mr-50"></i> Collection Receipt Details</h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+    <div class="modal-dialog modal-dialog-centered" role="document" style="max-width: 500px;">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 14px; overflow: hidden;">
+            <div class="modal-header col-modal-header">
+                <div class="d-flex align-items-center" style="gap: 10px;">
+                    <span class="col-modal-icon">
+                        <i data-feather="file-text"></i>
+                    </span>
+                    <div>
+                        <h5 class="modal-title mb-0 text-white font-weight-bold" style="font-size: 15.5px;">Collection Receipt Details</h5>
+                        <small style="color: rgba(255,255,255,0.72); font-size: 12px;" id="modalNoHeader">#COL-000</small>
+                    </div>
+                </div>
+                <button type="button" class="close col-modal-close" data-dismiss="modal" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
                 </button>
             </div>
-            <div class="modal-body p-2">
-                <div class="text-center mb-2">
-                    <span class="badge badge-pill badge-light-success font-medium-3 px-2 py-50" id="modalAmount">৳ 0.00</span>
-                    <h6 class="font-weight-bolder text-muted mt-50" id="modalNo">#COL-000</h6>
-                    <div id="modalStatusBadge" class="mt-25"></div>
+            <div class="modal-body" style="background: #FDFAF5; padding: 20px 22px;">
+                <div class="col-amount-hero mb-2">
+                    <div>
+                        <div class="col-hero-label">Received Amount</div>
+                        <div class="col-hero-amount" id="modalAmount">৳ 0.00</div>
+                        <div class="col-hero-no" id="modalNo">#COL-000</div>
+                    </div>
+                    <div id="modalStatusBadge"></div>
                 </div>
-                <table class="table table-sm table-striped">
-                    <tr>
-                        <th class="text-muted">Payment Date:</th>
-                        <td id="modalDate" class="font-weight-bold text-dark">--</td>
-                    </tr>
-                    <tr>
-                        <th class="text-muted">Payment Method:</th>
-                        <td id="modalMethod" class="font-weight-bold">--</td>
-                    </tr>
-                    <tr id="modalTrxRow">
-                        <th class="text-muted">Transaction ID:</th>
-                        <td id="modalTrx">--</td>
-                    </tr>
-                    <tr id="modalBankRow">
-                        <th class="text-muted">Bank Name:</th>
-                        <td id="modalBank">--</td>
-                    </tr>
-                    <tr id="modalAccRow">
-                        <th class="text-muted">Account No:</th>
-                        <td id="modalAcc">--</td>
-                    </tr>
-                    <tr>
-                        <th class="text-muted">Notes:</th>
-                        <td id="modalNote" class="text-break">--</td>
-                    </tr>
-                </table>
+
+                <div class="col-details-card">
+                    <div class="col-detail-row">
+                        <span class="col-detail-label">Party / Dealer</span>
+                        <span class="col-detail-val" id="modalParty">--</span>
+                    </div>
+                    <div class="col-detail-row">
+                        <span class="col-detail-label">Collection Type</span>
+                        <span class="col-detail-val" id="modalType">--</span>
+                    </div>
+                    <div class="col-detail-row">
+                        <span class="col-detail-label">Payment Date</span>
+                        <span class="col-detail-val" id="modalDate">--</span>
+                    </div>
+                    <div class="col-detail-row">
+                        <span class="col-detail-label">Payment Method</span>
+                        <span class="col-detail-val" id="modalMethod">--</span>
+                    </div>
+                    <div class="col-detail-row" id="modalTrxRow">
+                        <span class="col-detail-label">Transaction ID</span>
+                        <span class="col-detail-val" id="modalTrx">--</span>
+                    </div>
+                    <div class="col-detail-row" id="modalBankRow">
+                        <span class="col-detail-label">Bank Name</span>
+                        <span class="col-detail-val" id="modalBank">--</span>
+                    </div>
+                    <div class="col-detail-row" id="modalAccRow">
+                        <span class="col-detail-label">Account No</span>
+                        <span class="col-detail-val" id="modalAcc">--</span>
+                    </div>
+                    <div class="col-detail-row">
+                        <span class="col-detail-label">Received By</span>
+                        <span class="col-detail-val" id="modalCreator">--</span>
+                    </div>
+                    <div class="col-detail-row col-detail-row-last">
+                        <span class="col-detail-label">Notes</span>
+                        <span class="col-detail-val text-break" id="modalNote">--</span>
+                    </div>
+                </div>
             </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">Close</button>
+            <div class="modal-footer border-top d-flex justify-content-between align-items-center flex-wrap" style="background: #ffffff; border-color: #efeae2 !important; padding: 14px 22px; gap: 8px;">
+                <div id="modalReceiptActions" class="d-none align-items-center" style="gap: 8px;">
+                    <a href="#" target="_blank" id="modalPrintReceiptBtn" class="btn btn-primary btn-sm col-footer-btn">
+                        <i data-feather="printer" class="mr-50"></i> Print Receipt
+                    </a>
+                    <a href="#" id="modalPdfReceiptBtn" class="btn btn-outline-secondary btn-sm col-footer-btn">
+                        <i data-feather="download" class="mr-50"></i> PDF
+                    </a>
+                </div>
+                <button type="button" class="btn btn-outline-secondary btn-sm col-footer-btn ml-auto" data-dismiss="modal">Close</button>
             </div>
         </div>
     </div>
 </div>
+
+@push('styles')
+<style>
+    #viewCollectionModal .col-modal-header {
+        background: #111c38 !important;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+        padding: 15px 22px !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+    }
+    #viewCollectionModal .col-modal-icon {
+        width: 36px;
+        height: 36px;
+        min-width: 36px;
+        border-radius: 9px;
+        background: rgba(255, 255, 255, 0.12);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: #ffffff;
+    }
+    #viewCollectionModal .col-modal-icon svg {
+        width: 17px;
+        height: 17px;
+        stroke: #ffffff;
+    }
+    #viewCollectionModal .col-modal-close {
+        position: static !important;
+        background: rgba(255, 255, 255, 0.12) !important;
+        border: 1px solid rgba(255, 255, 255, 0.2) !important;
+        border-radius: 8px !important;
+        width: 32px !important;
+        height: 32px !important;
+        color: #ffffff !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        opacity: 0.9 !important;
+        transform: none !important;
+        box-shadow: none !important;
+        text-shadow: none !important;
+        cursor: pointer !important;
+        transition: all 0.2s ease !important;
+    }
+    #viewCollectionModal .col-modal-close:hover {
+        background: #ea5455 !important;
+        border-color: #ea5455 !important;
+        opacity: 1 !important;
+    }
+    #viewCollectionModal .col-modal-close span {
+        font-size: 20px !important;
+        line-height: 1 !important;
+        color: #ffffff !important;
+        margin-top: -2px;
+    }
+    #viewCollectionModal .col-amount-hero {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+        background: #ecfdf5;
+        border: 1px solid #a7f3d0;
+        border-radius: 10px;
+        padding: 14px 16px;
+    }
+    #viewCollectionModal .col-hero-label {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.6px;
+        color: #047857;
+    }
+    #viewCollectionModal .col-hero-amount {
+        font-size: 24px;
+        font-weight: 800;
+        color: #065f46;
+        line-height: 1.2;
+        margin-top: 2px;
+    }
+    #viewCollectionModal .col-hero-no {
+        font-size: 12px;
+        font-weight: 600;
+        color: #475569;
+        margin-top: 2px;
+    }
+    #viewCollectionModal .col-details-card {
+        background: #ffffff;
+        border: 1px solid #e7e0d5;
+        border-radius: 10px;
+        overflow: hidden;
+    }
+    #viewCollectionModal .col-detail-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 14px;
+        padding: 10px 14px;
+        border-bottom: 1px solid #f1ece3;
+        font-size: 13px;
+    }
+    #viewCollectionModal .col-detail-row-last {
+        border-bottom: none;
+    }
+    #viewCollectionModal .col-detail-label {
+        color: #64748b;
+        font-weight: 600;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+    #viewCollectionModal .col-detail-val {
+        color: #111c38;
+        font-weight: 600;
+        text-align: right;
+    }
+    #viewCollectionModal .col-footer-btn {
+        height: 36px !important;
+        padding: 0 14px !important;
+        border-radius: 7px !important;
+        font-size: 12.5px !important;
+        font-weight: 600 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        margin: 0 !important;
+    }
+</style>
+@endpush
 @endsection
 
 @push('scripts')
@@ -243,6 +412,7 @@
                     d.payment_method = $('#filterMethod').val();
                     d.date_from = $('#filterFrom').val();
                     d.date_to = $('#filterTo').val();
+                    d.party_search = $('#filterPartySearch').val();
                 }
             },
             columns: [
@@ -268,8 +438,16 @@
             table.ajax.reload();
         });
 
+        var partySearchTimer = null;
+        $('#filterPartySearch').on('keyup input', function() {
+            clearTimeout(partySearchTimer);
+            partySearchTimer = setTimeout(function() {
+                table.ajax.reload();
+            }, 300);
+        });
+
         $('#resetFilterBtn').on('click', function() {
-            $('#filterStatus, #filterType, #filterMethod, #filterFrom, #filterTo').val('');
+            $('#filterStatus, #filterType, #filterMethod, #filterFrom, #filterTo, #filterPartySearch').val('');
             table.ajax.reload();
         });
 
@@ -367,23 +545,32 @@
             });
         });
 
+        if ($('#viewCollectionModal').length && !$('#viewCollectionModal').parent().is('body')) {
+            $('#viewCollectionModal').appendTo('body');
+        }
+
         // View Details Modal
         $(document).on('click', '.viewCollectionBtn', function() {
             var btn = $(this);
-            $('#modalNo').text(btn.data('no'));
+            var no = btn.data('no') || '-';
+            $('#modalNo').text('#' + no);
+            $('#modalNoHeader').text('#' + no);
+            $('#modalParty').text(btn.data('party') || 'N/A');
+            $('#modalType').text(btn.data('type') || '-');
+            $('#modalCreator').text(btn.data('creator') || 'Admin');
             $('#modalAmount').text(btn.data('amount'));
             $('#modalDate').text(btn.data('date'));
             $('#modalMethod').text(btn.data('method'));
-            $('#modalNote').text(btn.data('note'));
+            $('#modalNote').text(btn.data('note') || '-');
 
             var status = btn.data('status');
             var statusBadge = '';
             if (status === 'pending') {
-                statusBadge = '<span class="badge badge-light-warning font-weight-bold"><i data-feather="clock" class="mr-25"></i> Status: Pending</span>';
+                statusBadge = '<span class="badge badge-light-warning font-weight-bold"><i data-feather="clock" class="mr-25"></i> Pending</span>';
             } else if (status === 'accepted') {
-                statusBadge = '<span class="badge badge-light-success font-weight-bold"><i data-feather="check-circle" class="mr-25"></i> Status: Accepted</span>';
+                statusBadge = '<span class="badge badge-light-success font-weight-bold"><i data-feather="check-circle" class="mr-25"></i> Accepted</span>';
             } else if (status === 'rejected') {
-                statusBadge = '<span class="badge badge-light-danger font-weight-bold"><i data-feather="x-circle" class="mr-25"></i> Status: Rejected</span>';
+                statusBadge = '<span class="badge badge-light-danger font-weight-bold"><i data-feather="x-circle" class="mr-25"></i> Rejected</span>';
             }
             $('#modalStatusBadge').html(statusBadge);
 
@@ -410,6 +597,16 @@
                 $('#modalAccRow').show();
             } else {
                 $('#modalAccRow').hide();
+            }
+
+            var receiptUrl = btn.data('receipt-url');
+            var pdfUrl = btn.data('pdf-url');
+            if (receiptUrl && pdfUrl) {
+                $('#modalPrintReceiptBtn').attr('href', receiptUrl);
+                $('#modalPdfReceiptBtn').attr('href', pdfUrl);
+                $('#modalReceiptActions').removeClass('d-none').addClass('d-flex');
+            } else {
+                $('#modalReceiptActions').removeClass('d-flex').addClass('d-none');
             }
 
             $('#viewCollectionModal').modal('show');

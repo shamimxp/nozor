@@ -109,8 +109,11 @@ class DealerWalletService
             // 4. Auto-settle delivered orders in FIFO order (1, 2, 3...)
             $settledOrders = $this->settleDeliveredOrders($dealer->id, $userId);
 
+            // 5. Record post-settlement receipt snapshot on the accepted collection
+            $this->recordCollectionReceiptSnapshot($collection, $dealer->id);
+
             return [
-                'collection'     => $collection,
+                'collection'     => $collection->fresh(),
                 'status'         => 'accepted',
                 'transaction'    => $transaction,
                 'settled_orders' => $settledOrders,
@@ -166,6 +169,9 @@ class DealerWalletService
             // 4. Auto-settle delivered orders in FIFO order
             $settledOrders = $this->settleDeliveredOrders($dealer->id, $userId);
 
+            // 5. Record post-settlement receipt snapshot on the accepted collection
+            $this->recordCollectionReceiptSnapshot($collection, $dealer->id);
+
             return [
                 'collection'     => $collection->fresh(),
                 'status'         => 'accepted',
@@ -174,6 +180,98 @@ class DealerWalletService
                 'dealer'         => $dealer->fresh(),
             ];
         });
+    }
+
+    /**
+     * Save audit-proof post-settlement financial snapshot on an accepted dealer collection.
+     */
+    public function recordCollectionReceiptSnapshot(Collection $collection, int $dealerId): void
+    {
+        $freshDealer = Dealer::find($dealerId);
+        if (!$freshDealer) {
+            return;
+        }
+
+        $deliveredDue = (float) DealerOrder::where('dealer_id', $dealerId)
+            ->where('status', 'delivered')
+            ->sum('due');
+
+        $totalDue = (float) DealerOrder::where('dealer_id', $dealerId)
+            ->where('status', '!=', 'cancelled')
+            ->sum('due');
+
+        $collection->update([
+            'delivered_due_after'  => $deliveredDue,
+            'total_due_after'      => $totalDue,
+            'wallet_balance_after' => (float) ($freshDealer->wallet_balance ?? 0.00),
+        ]);
+    }
+
+    /**
+     * Build view data for an accepted dealer collection Money Receipt.
+     */
+    public function buildDealerReceiptData(Collection $collection, ?string $pdfUrl = null): array
+    {
+        if ($collection->collection_type !== 'dealer' || $collection->status !== 'accepted') {
+            abort(403, 'Money receipt is only available for accepted dealer collections.');
+        }
+
+        $collection->loadMissing(['creator', 'acceptedByAdmin']);
+        $dealer = Dealer::findOrFail($collection->party_id);
+
+        $isHistoricalSnapshot = $collection->delivered_due_after !== null
+            && $collection->wallet_balance_after !== null;
+
+        if ($isHistoricalSnapshot) {
+            $deliveredDue  = (float) $collection->delivered_due_after;
+            $totalDue      = (float) ($collection->total_due_after ?? $deliveredDue);
+            $walletBalance = (float) $collection->wallet_balance_after;
+        } else {
+            $summary       = $this->getDealerSummary($dealer->id);
+            $deliveredDue  = (float) $summary['delivered_due'];
+            $totalDue      = (float) $summary['total_due'];
+            $walletBalance = (float) $summary['wallet_balance'];
+        }
+
+        $linkedOrder = null;
+        if ($collection->source_id && in_array($collection->source_type, [DealerOrder::class, 'dealer_order'], true)) {
+            $linkedOrder = DealerOrder::find($collection->source_id);
+        }
+
+        $amount = (float) $collection->amount;
+        $amountInWords = number_format($amount, 2) . ' Taka Only';
+        if (class_exists(\NumberFormatter::class)) {
+            try {
+                $formatter = new \NumberFormatter('en', \NumberFormatter::SPELLOUT);
+                $parts = explode('.', number_format($amount, 2, '.', ''));
+                $taka = (int) $parts[0];
+                $poysa = (int) $parts[1];
+                $words = $formatter->format($taka) . ' taka';
+                if ($poysa > 0) {
+                    $words .= ' and ' . $formatter->format($poysa) . ' poysa';
+                }
+                $amountInWords = ucwords($words) . ' Only';
+            } catch (\Throwable $e) {
+                // Keep numeric fallback
+            }
+        }
+
+        $receivedByName = $collection->acceptedByAdmin->name
+            ?? $collection->creator->name
+            ?? 'Admin';
+
+        return [
+            'collection'           => $collection,
+            'dealer'               => $dealer,
+            'linkedOrder'          => $linkedOrder,
+            'deliveredDue'         => $deliveredDue,
+            'totalDue'             => $totalDue,
+            'walletBalance'        => $walletBalance,
+            'isHistoricalSnapshot' => $isHistoricalSnapshot,
+            'amountInWords'        => $amountInWords,
+            'receivedByName'       => $receivedByName,
+            'pdfUrl'               => $pdfUrl,
+        ];
     }
 
     /**

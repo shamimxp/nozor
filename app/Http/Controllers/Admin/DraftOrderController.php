@@ -141,6 +141,13 @@ class DraftOrderController extends Controller
                     $btn .= '</div>';
                     return $btn;
                 })
+                ->filterColumn('dealer.name', function ($q, $keyword) {
+                    $q->whereHas('dealer', function ($sub) use ($keyword) {
+                        $sub->where('name', 'like', "%{$keyword}%")
+                            ->orWhere('shop_name', 'like', "%{$keyword}%")
+                            ->orWhere('phone', 'like', "%{$keyword}%");
+                    });
+                })
                 ->rawColumns(['draft_info', 'dealer_info', 'total_items', 'totals', 'status_badge', 'action'])
                 ->make(true);
         }

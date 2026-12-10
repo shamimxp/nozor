@@ -143,6 +143,12 @@ class WorkerPaymentController extends Controller
                     }
                     return '<span class="text-muted font-weight-bold" title="Cannot delete paid or partially paid invoice">—</span>';
                 })
+                ->filterColumn('worker.name', function ($q, $keyword) {
+                    $q->whereHas('worker', function ($sub) use ($keyword) {
+                        $sub->where('name', 'like', "%{$keyword}%")
+                            ->orWhere('phone', 'like', "%{$keyword}%");
+                    });
+                })
                 ->rawColumns(['worker_name', 'manufacture_image', 'invoice_no', 'product', 'part_type', 'quantity', 'total_amount', 'status', 'action'])
                 ->make(true);
         }

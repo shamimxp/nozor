@@ -396,7 +396,7 @@
                         <img src="{{ asset('admin/app-assets/images/logo/edited_red_letters.svg') }}" alt="Logo">
                     </td>
                     <td class="header-content">
-                        <div class="header-title">Wood Machinery and Hardware</div>
+                        <div class="header-title">Wood Machinery</div>
                         <div class="header-address">
                             Purbo Padardiya (Shahabuddin Road Shonglogno) Shatarkul Road, Badda, Dhaka-1212<br>
                             Phone Number 01674-088383<br>

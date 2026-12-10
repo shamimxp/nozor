@@ -243,6 +243,8 @@ Route::group(['middleware' => ['auth:admin']], function () {
     Route::post('/collections/store', [\App\Http\Controllers\Admin\CollectionController::class, 'store'])->name('admin.collections.store');
     Route::post('/collections/{id}/accept', [\App\Http\Controllers\Admin\CollectionController::class, 'accept'])->name('admin.collections.accept');
     Route::post('/collections/{id}/reject', [\App\Http\Controllers\Admin\CollectionController::class, 'reject'])->name('admin.collections.reject');
+    Route::get('/collections/{id}/receipt', [\App\Http\Controllers\Admin\CollectionController::class, 'receipt'])->name('admin.collections.receipt');
+    Route::get('/collections/{id}/receipt-pdf', [\App\Http\Controllers\Admin\CollectionController::class, 'receiptPdf'])->name('admin.collections.receipt-pdf');
     Route::get('/collections/customer-history/{id}', [\App\Http\Controllers\Admin\CollectionController::class, 'customerHistory'])->name('admin.collections.customer-history');
     Route::get('/collections/dealer-history/{id}', [\App\Http\Controllers\Admin\CollectionController::class, 'dealerHistory'])->name('admin.collections.dealer-history');
 

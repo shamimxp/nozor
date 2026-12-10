@@ -257,7 +257,9 @@ class ManufactureController extends Controller
                         $q->where('dealer_name', 'like', "%{$keyword}%")
                           ->orWhere('dealer_phone', 'like', "%{$keyword}%")
                           ->orWhereHas('dealer', function ($sub) use ($keyword) {
-                              $sub->where('name', 'like', "%{$keyword}%")->orWhere('phone', 'like', "%{$keyword}%");
+                              $sub->where('name', 'like', "%{$keyword}%")
+                                  ->orWhere('shop_name', 'like', "%{$keyword}%")
+                                  ->orWhere('phone', 'like', "%{$keyword}%");
                           });
                     });
                 })

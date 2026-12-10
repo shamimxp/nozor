@@ -112,6 +112,8 @@ Route::prefix('dealer')->name('dealer.')->group(function () {
 
         // Dealer Wallet & Payments
         Route::get('/wallet', [\App\Http\Controllers\Dealer\WalletController::class, 'index'])->name('wallet.index');
+        Route::get('/wallet/receipt/{id}', [\App\Http\Controllers\Dealer\WalletController::class, 'receipt'])->name('wallet.receipt');
+        Route::get('/wallet/receipt/{id}/pdf', [\App\Http\Controllers\Dealer\WalletController::class, 'receiptPdf'])->name('wallet.receipt-pdf');
         Route::get('/payments', [\App\Http\Controllers\Dealer\WalletController::class, 'payments'])->name('payments.index');
 
         Route::get('/back-to-admin', [\App\Http\Controllers\Admin\DealerImpersonationController::class, 'backToAdmin'])->name('back');

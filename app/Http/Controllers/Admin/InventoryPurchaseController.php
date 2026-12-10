@@ -143,6 +143,12 @@ class InventoryPurchaseController extends Controller
                     $btn .= '</div>';
                     return $btn;
                 })
+                ->filterColumn('vendor.name', function ($q, $keyword) {
+                    $q->whereHas('vendor', function ($sub) use ($keyword) {
+                        $sub->where('name', 'like', "%{$keyword}%")
+                            ->orWhere('phone', 'like', "%{$keyword}%");
+                    });
+                })
                 ->rawColumns(['vendor_name', 'status_badge', 'action'])
                 ->with('summary', $summary)
                 ->make(true);

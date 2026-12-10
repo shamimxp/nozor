@@ -150,6 +150,7 @@
                         <th style="min-width: 120px;">Reference</th>
                         <th style="min-width: 95px;">Status</th>
                         <th style="min-width: 180px;">Note</th>
+                        <th style="min-width: 95px;" class="text-center">Receipt</th>
                     </tr>
                 </thead>
                 <tbody></tbody>
@@ -230,7 +231,8 @@
                 { data: 'method', name: 'payment_method' },
                 { data: 'reference', name: 'reference_no' },
                 { data: 'status_badge', name: 'status_badge', orderable: false, searchable: false },
-                { data: 'note', name: 'note' }
+                { data: 'note', name: 'note' },
+                { data: 'receipt', name: 'receipt', orderable: false, searchable: false, className: 'text-center' }
             ],
             order: [],
             pageLength: 10,

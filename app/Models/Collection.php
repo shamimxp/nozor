@@ -19,6 +19,9 @@ class Collection extends Model
         'source_type',
         'source_id',
         'amount',
+        'delivered_due_after',
+        'total_due_after',
+        'wallet_balance_after',
         'payment_method',
         'status',
         'accepted_at',
@@ -35,10 +38,13 @@ class Collection extends Model
     ];
 
     protected $casts = [
-        'amount'       => 'decimal:2',
-        'payment_date' => 'date',
-        'accepted_at'  => 'datetime',
-        'rejected_at'  => 'datetime',
+        'amount'               => 'decimal:2',
+        'delivered_due_after'  => 'decimal:2',
+        'total_due_after'      => 'decimal:2',
+        'wallet_balance_after' => 'decimal:2',
+        'payment_date'         => 'date',
+        'accepted_at'          => 'datetime',
+        'rejected_at'          => 'datetime',
     ];
 
     public static function generateCollectionNo(): string

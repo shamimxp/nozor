@@ -191,7 +191,16 @@ class DealerWalletController extends Controller
                         </button>
                     </div>';
                 })
-                ->rawColumns(['transaction_no', 'type_badge', 'amount', 'balance', 'method', 'reference', 'status_badge', 'note'])
+                ->addColumn('receipt', function ($r) {
+                    if ($r->type === 'credit' && $r->collection && $r->collection->status === 'accepted') {
+                        return '<div class="d-inline-flex align-items-center" style="gap: 4px;">' .
+                            '<a href="' . route('admin.collections.receipt', $r->collection->id) . '" target="_blank" class="btn btn-sm btn-outline-secondary" title="Print Money Receipt"><i data-feather="printer"></i></a>' .
+                            '<a href="' . route('admin.collections.receipt-pdf', $r->collection->id) . '" class="btn btn-sm btn-outline-secondary" title="Download PDF Receipt"><i data-feather="download"></i></a>' .
+                            '</div>';
+                    }
+                    return '<span class="text-muted">-</span>';
+                })
+                ->rawColumns(['transaction_no', 'type_badge', 'amount', 'balance', 'method', 'reference', 'status_badge', 'note', 'receipt'])
                 ->make(true);
         }
 

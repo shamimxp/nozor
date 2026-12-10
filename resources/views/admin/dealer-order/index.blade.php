@@ -31,40 +31,65 @@
 
 <div class="card shadow-sm border-0">
     <div class="card-body">
-        <div class="row align-items-end mb-3">
-            <div class="col-md-3">
-                <label class="small font-weight-bold">Order Number</label>
-                <input type="text" id="filterOrderNumber" class="form-control form-control-sm" placeholder="Search by order #...">
-            </div>
-            <div class="col-md-2">
-                <label class="small font-weight-bold">Start Date</label>
-                <input type="date" id="filterStartDate" class="form-control form-control-sm">
-            </div>
-            <div class="col-md-2">
-                <label class="small font-weight-bold">End Date</label>
-                <input type="date" id="filterEndDate" class="form-control form-control-sm">
-            </div>
+        <div class="row align-items-end mb-2">
             @if(empty($fixedStatus))
-            <div class="col-md-2">
-                <label class="small font-weight-bold">Status</label>
-                <select id="filterStatus" class="form-control form-control-sm">
-                    <option value="">All Status</option>
-                    <option value="pending">Pending</option>
-                    <option value="confirm">Confirm</option>
-                    <option value="intransit">Intransit</option>
-                    <option value="delivered">Delivered</option>
-                    <option value="cancelled">Cancelled</option>
-                </select>
-            </div>
+                <div class="col-xl-2 col-md-4 col-sm-6 mb-1">
+                    <label class="small font-weight-bold mb-25">Order Number</label>
+                    <input type="text" id="filterOrderNumber" class="form-control" style="height: 38px;" placeholder="Order #...">
+                </div>
+                <div class="col-xl-3 col-md-4 col-sm-6 mb-1">
+                    <label class="small font-weight-bold mb-25">Dealer Phone / Name</label>
+                    <input type="text" id="filterDealerSearch" class="form-control" style="height: 38px;" placeholder="Search phone, name, shop...">
+                </div>
+                <div class="col-xl-2 col-md-4 col-sm-6 mb-1">
+                    <label class="small font-weight-bold mb-25">Start Date</label>
+                    <input type="date" id="filterStartDate" class="form-control" style="height: 38px;">
+                </div>
+                <div class="col-xl-2 col-md-6 col-sm-6 mb-1">
+                    <label class="small font-weight-bold mb-25">End Date</label>
+                    <input type="date" id="filterEndDate" class="form-control" style="height: 38px;">
+                </div>
+                <div class="col-xl-3 col-md-6 col-sm-12 mb-1">
+                    <label class="small font-weight-bold mb-25">Status</label>
+                    <select id="filterStatus" class="form-control" style="height: 38px;">
+                        <option value="">All Status</option>
+                        <option value="pending">Pending</option>
+                        <option value="confirm">Confirm</option>
+                        <option value="intransit">Intransit</option>
+                        <option value="delivered">Delivered</option>
+                        <option value="cancelled">Cancelled</option>
+                    </select>
+                </div>
             @else
+                <div class="col-xl-3 col-md-6 col-sm-6 mb-1">
+                    <label class="small font-weight-bold mb-25">Order Number</label>
+                    <input type="text" id="filterOrderNumber" class="form-control" style="height: 38px;" placeholder="Order #...">
+                </div>
+                <div class="col-xl-3 col-md-6 col-sm-6 mb-1">
+                    <label class="small font-weight-bold mb-25">Dealer Phone / Name</label>
+                    <input type="text" id="filterDealerSearch" class="form-control" style="height: 38px;" placeholder="Search phone, name, shop...">
+                </div>
+                <div class="col-xl-3 col-md-6 col-sm-6 mb-1">
+                    <label class="small font-weight-bold mb-25">Start Date</label>
+                    <input type="date" id="filterStartDate" class="form-control" style="height: 38px;">
+                </div>
+                <div class="col-xl-3 col-md-6 col-sm-6 mb-1">
+                    <label class="small font-weight-bold mb-25">End Date</label>
+                    <input type="date" id="filterEndDate" class="form-control" style="height: 38px;">
+                </div>
                 <input type="hidden" id="filterStatus" value="{{ $fixedStatus }}">
             @endif
-            <div class="col-md-3 text-right">
-                <button type="button" id="filterBtn" class="btn btn-sm btn-info shadow-sm mr-1"><i data-feather="filter"></i> Filter</button>
-                <button type="button" id="resetBtn" class="btn btn-sm btn-secondary shadow-sm mr-1"><i data-feather="refresh-ccw"></i></button>
+
+            <div class="col-12 d-flex justify-content-end align-items-center flex-wrap mt-50" style="gap: 8px;">
+                <button type="button" id="filterBtn" class="btn btn-primary m-0">
+                    <i data-feather="filter" class="mr-50"></i> Filter
+                </button>
+                <button type="button" id="resetBtn" class="btn btn-secondary m-0">
+                    <i data-feather="rotate-ccw" class="mr-50"></i> Reset
+                </button>
                 <div class="btn-group">
-                    <button type="button" class="btn btn-sm btn-outline-success dropdown-toggle shadow-sm" data-toggle="dropdown">
-                        <i data-feather="download"></i> Export
+                    <button type="button" class="btn btn-outline-success dropdown-toggle d-inline-flex align-items-center" style="height: 38px; border-radius: 6px; font-weight: 600; font-size: 13px; padding: 0 14px;" data-toggle="dropdown">
+                        <i data-feather="download" class="mr-50"></i> Export
                     </button>
                     <div class="dropdown-menu dropdown-menu-right">
                         <a class="dropdown-item" href="#" id="exportExcel"><i data-feather="file-text" class="mr-1"></i> Excel</a>
@@ -104,9 +129,10 @@
             ajax: {
                 url: "{{ !empty($fixedStatus) ? route('admin.dealer-order.by-status', $fixedStatus) : route('admin.dealer-order.index') }}",
                 data: function (d) {
-                    d.order_number = $('#filterOrderNumber').val();
-                    d.start_date   = $('#filterStartDate').val();
-                    d.end_date     = $('#filterEndDate').val();
+                    d.order_number  = $('#filterOrderNumber').val();
+                    d.dealer_search = $('#filterDealerSearch').val();
+                    d.start_date    = $('#filterStartDate').val();
+                    d.end_date      = $('#filterEndDate').val();
                     d.status       = fixedStatus || $('#filterStatus').val();
                 }
             },
@@ -126,7 +152,7 @@
 
         $('#filterBtn').click(function() { table.draw(); });
         $('#resetBtn').click(function() {
-            $('#filterOrderNumber, #filterStartDate, #filterEndDate').val('');
+            $('#filterOrderNumber, #filterDealerSearch, #filterStartDate, #filterEndDate').val('');
             if (!fixedStatus) {
                 $('#filterStatus').val('');
             }

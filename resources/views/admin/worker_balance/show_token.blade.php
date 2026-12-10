@@ -198,7 +198,7 @@
                     <div class="d-flex align-items-center">
                         <img src="{{ asset('admin/app-assets/images/logo/edited_red_letters.svg') }}" style="max-height: 44px; margin-right: 12px;" alt="Logo" onerror="this.style.display='none'">
                         <div>
-                            <h5 class="font-weight-bolder text-dark mb-0" style="letter-spacing: 0.5px;">WOOD MACHINERY &amp; HARDWARE</h5>
+                            <h5 class="font-weight-bolder text-dark mb-0" style="letter-spacing: 0.5px;">WOOD MACHINERY</h5>
                             <span class="small text-muted font-weight-bold text-uppercase" style="font-size: 10px; letter-spacing: 1px;">Industrial Worker Payout Token / Voucher</span>
                         </div>
                     </div>

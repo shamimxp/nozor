@@ -102,6 +102,7 @@
                         <th>Order / Ref</th>
                         <th>Status</th>
                         <th>Note</th>
+                        <th class="text-center">Receipt</th>
                     </tr>
                 </thead>
             </table>
@@ -258,6 +259,7 @@
                 {data: 'reference', name: 'reference_no'},
                 {data: 'status_badge', name: 'status_badge', orderable: false, searchable: false},
                 {data: 'note', name: 'note'},
+                {data: 'receipt', name: 'receipt', orderable: false, searchable: false, className: 'text-center'},
             ],
             drawCallback: function() {
                 if (feather) {

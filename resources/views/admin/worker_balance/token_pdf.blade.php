@@ -272,7 +272,7 @@
                                         </td>
                                     @endif
                                     <td style="vertical-align: middle;">
-                                        <div class="company-name">WOOD MACHINERY &amp; HARDWARE</div>
+                                        <div class="company-name">WOOD MACHINERY</div>
                                         <div class="company-sub">INDUSTRIAL WORKER PAYOUT TOKEN / VOUCHER</div>
                                     </td>
                                 </tr>

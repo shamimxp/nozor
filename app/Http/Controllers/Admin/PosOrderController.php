@@ -102,6 +102,12 @@ class PosOrderController extends Controller
                     $btn .= '</div>';
                     return $btn;
                 })
+                ->filterColumn('customer.name', function ($q, $keyword) {
+                    $q->whereHas('customer', function ($sub) use ($keyword) {
+                        $sub->where('name', 'like', "%{$keyword}%")
+                            ->orWhere('phone', 'like', "%{$keyword}%");
+                    });
+                })
                 ->rawColumns(['order_info', 'customer_info', 'payment_summary', 'status', 'action'])
                 ->make(true);
         }
@@ -144,6 +150,12 @@ class PosOrderController extends Controller
                                 data-type="POSOrder">Pay</button>');
                     $btn .= '</div>';
                     return $btn;
+                })
+                ->filterColumn('customer.name', function ($q, $keyword) {
+                    $q->whereHas('customer', function ($sub) use ($keyword) {
+                        $sub->where('name', 'like', "%{$keyword}%")
+                            ->orWhere('phone', 'like', "%{$keyword}%");
+                    });
                 })
                 ->rawColumns(['order_info', 'customer_info', 'financials', 'action'])
                 ->make(true);

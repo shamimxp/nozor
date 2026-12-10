@@ -43,6 +43,14 @@ class OrderRequestController extends Controller
             if ($request->filled('end_date')) {
                 $query->whereDate('created_at', '<=', $request->end_date);
             }
+            if ($request->filled('dealer_search')) {
+                $kw = trim($request->dealer_search);
+                $query->whereHas('dealer', function ($q) use ($kw) {
+                    $q->where('name', 'like', "%{$kw}%")
+                      ->orWhere('shop_name', 'like', "%{$kw}%")
+                      ->orWhere('phone', 'like', "%{$kw}%");
+                });
+            }
 
             return datatables()->of($query)
                 ->addIndexColumn()
@@ -122,6 +130,13 @@ class OrderRequestController extends Controller
                                     <i data-feather="clock" style="width: 14px; height: 14px; margin-right: 4px;"></i> History
                                 </button>
                             </div>';
+                })
+                ->filterColumn('dealer.name', function ($q, $keyword) {
+                    $q->whereHas('dealer', function ($sub) use ($keyword) {
+                        $sub->where('name', 'like', "%{$keyword}%")
+                            ->orWhere('shop_name', 'like', "%{$keyword}%")
+                            ->orWhere('phone', 'like', "%{$keyword}%");
+                    });
                 })
                 ->rawColumns(['request_info', 'dealer_info', 'total_items', 'total_amount', 'status_badge', 'action'])
                 ->make(true);

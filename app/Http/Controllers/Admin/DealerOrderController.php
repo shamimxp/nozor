@@ -50,6 +50,14 @@ class DealerOrderController extends Controller
             if ($request->order_number) {
                 $query->where('order_number', 'LIKE', '%' . $request->order_number . '%');
             }
+            if ($request->filled('dealer_search')) {
+                $kw = trim($request->dealer_search);
+                $query->whereHas('dealer', function ($q) use ($kw) {
+                    $q->where('name', 'LIKE', "%{$kw}%")
+                      ->orWhere('shop_name', 'LIKE', "%{$kw}%")
+                      ->orWhere('phone', 'LIKE', "%{$kw}%");
+                });
+            }
             if ($request->start_date && $request->end_date) {
                 $query->whereBetween('order_date', [$request->start_date, $request->end_date]);
             }
@@ -151,6 +159,14 @@ class DealerOrderController extends Controller
 
             if ($request->order_number) {
                 $query->where('order_number', 'LIKE', '%' . $request->order_number . '%');
+            }
+            if ($request->filled('dealer_search')) {
+                $kw = trim($request->dealer_search);
+                $query->whereHas('dealer', function ($q) use ($kw) {
+                    $q->where('name', 'LIKE', "%{$kw}%")
+                      ->orWhere('shop_name', 'LIKE', "%{$kw}%")
+                      ->orWhere('phone', 'LIKE', "%{$kw}%");
+                });
             }
             if ($request->shop_name) {
                 $query->whereHas('dealer', function ($q) use ($request) {

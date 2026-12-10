@@ -14,22 +14,30 @@
 @section('content')
 <div class="card shadow-sm border-0">
     <div class="card-body">
-        <div class="row align-items-end mb-3">
-            <div class="col-md-3">
-                <label class="small font-weight-bold">Request Number</label>
-                <input type="text" id="filterRequestNumber" class="form-control form-control-sm" placeholder="Search by request #...">
+        <div class="row align-items-end mb-2">
+            <div class="col-xl-3 col-md-6 col-sm-6 mb-1">
+                <label class="small font-weight-bold mb-25">Request Number</label>
+                <input type="text" id="filterRequestNumber" class="form-control" style="height: 38px;" placeholder="Request #...">
             </div>
-            <div class="col-md-3">
-                <label class="small font-weight-bold">Start Date</label>
-                <input type="date" id="filterStartDate" class="form-control form-control-sm">
+            <div class="col-xl-3 col-md-6 col-sm-6 mb-1">
+                <label class="small font-weight-bold mb-25">Dealer Phone / Name</label>
+                <input type="text" id="filterDealerSearch" class="form-control" style="height: 38px;" placeholder="Search phone, name, shop...">
             </div>
-            <div class="col-md-3">
-                <label class="small font-weight-bold">End Date</label>
-                <input type="date" id="filterEndDate" class="form-control form-control-sm">
+            <div class="col-xl-3 col-md-6 col-sm-6 mb-1">
+                <label class="small font-weight-bold mb-25">Start Date</label>
+                <input type="date" id="filterStartDate" class="form-control" style="height: 38px;">
             </div>
-            <div class="col-md-3 text-right">
-                <button type="button" id="filterBtn" class="btn btn-sm btn-info shadow-sm mr-1"><i data-feather="filter"></i> Filter</button>
-                <button type="button" id="resetBtn" class="btn btn-sm btn-secondary shadow-sm mr-1"><i data-feather="refresh-ccw"></i></button>
+            <div class="col-xl-3 col-md-6 col-sm-6 mb-1">
+                <label class="small font-weight-bold mb-25">End Date</label>
+                <input type="date" id="filterEndDate" class="form-control" style="height: 38px;">
+            </div>
+            <div class="col-12 d-flex justify-content-end align-items-center flex-wrap mt-50" style="gap: 8px;">
+                <button type="button" id="filterBtn" class="btn btn-primary m-0">
+                    <i data-feather="filter" class="mr-50"></i> Filter
+                </button>
+                <button type="button" id="resetBtn" class="btn btn-secondary m-0">
+                    <i data-feather="rotate-ccw" class="mr-50"></i> Reset
+                </button>
             </div>
         </div>
         <div class="table-responsive">
@@ -79,6 +87,7 @@
                 url: '{{ route('admin.order-requests.index') }}',
                 data: function (d) {
                     d.request_number = $('#filterRequestNumber').val();
+                    d.dealer_search  = $('#filterDealerSearch').val();
                     d.start_date   = $('#filterStartDate').val();
                     d.end_date     = $('#filterEndDate').val();
                 }
@@ -101,7 +110,7 @@
 
         $('#filterBtn').click(function() { table.draw(); });
         $('#resetBtn').click(function() {
-            $('#filterRequestNumber, #filterStartDate, #filterEndDate').val('');
+            $('#filterRequestNumber, #filterDealerSearch, #filterStartDate, #filterEndDate').val('');
             table.draw();
         });
     });

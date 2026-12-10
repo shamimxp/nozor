@@ -135,7 +135,7 @@
     </table>
 
     <div class="footer">
-        Wood Machinery and Hardware — Computer Generated Business Report
+        Wood Machinery — Computer Generated Business Report
     </div>
 </body>
 </html>

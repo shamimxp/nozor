@@ -14,6 +14,7 @@ use App\Models\WebOrder;
 use App\Models\CustomOrder;
 use App\Services\DealerWalletService;
 use App\Services\OrderActivityService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Yajra\DataTables\Facades\DataTables;
@@ -26,7 +27,7 @@ class CollectionController extends Controller
     {
         $this->authorizeAdminModule('collection', [
             'collection.edit' => ['accept', 'reject'],
-            'collection.show' => ['customerHistory', 'dealerHistory'],
+            'collection.show' => ['customerHistory', 'dealerHistory', 'receipt', 'receiptPdf'],
         ]);
     }
 
@@ -53,6 +54,32 @@ class CollectionController extends Controller
 
             if ($request->filled('date_to')) {
                 $query->whereDate('payment_date', '<=', $request->date_to);
+            }
+
+            if ($request->filled('party_search')) {
+                $kw = trim($request->party_search);
+                $dealerIds = Dealer::where('name', 'like', "%{$kw}%")
+                    ->orWhere('shop_name', 'like', "%{$kw}%")
+                    ->orWhere('phone', 'like', "%{$kw}%")
+                    ->pluck('id');
+                $customerIds = Customer::where('name', 'like', "%{$kw}%")
+                    ->orWhere('phone', 'like', "%{$kw}%")
+                    ->pluck('id');
+                $webOrderIds = WebOrder::where('invoice_no', 'like', "%{$kw}%")
+                    ->orWhereHas('address', function ($q) use ($kw) {
+                        $q->where('name', 'like', "%{$kw}%")->orWhere('phone', 'like', "%{$kw}%");
+                    })
+                    ->pluck('id');
+
+                $query->where(function ($q) use ($dealerIds, $customerIds, $webOrderIds) {
+                    $q->where(function ($sub) use ($dealerIds) {
+                        $sub->where('collection_type', 'dealer')->whereIn('party_id', $dealerIds);
+                    })->orWhere(function ($sub) use ($customerIds) {
+                        $sub->whereIn('collection_type', ['pos_order', 'custom_order', 'customer'])->whereIn('party_id', $customerIds);
+                    })->orWhere(function ($sub) use ($webOrderIds) {
+                        $sub->where('collection_type', 'web_order')->whereIn('source_id', $webOrderIds);
+                    });
+                });
             }
 
             return DataTables::of($query)
@@ -142,9 +169,42 @@ class CollectionController extends Controller
                 ->addColumn('date', fn($r) => $r->payment_date ? $r->payment_date->format('d M, Y') : '-')
                 ->addColumn('creator', fn($r) => $r->creator->name ?? 'Admin')
                 ->addColumn('action', function ($r) {
+                    $partyLabel = 'N/A';
+                    if ($r->collection_type === 'dealer') {
+                        $dealer = Dealer::find($r->party_id);
+                        if ($dealer) {
+                            $partyLabel = trim(($dealer->shop_name ?: $dealer->name) . ($dealer->phone ? ' (' . $dealer->phone . ')' : ''));
+                        }
+                    } elseif (in_array($r->collection_type, ['pos_order', 'custom_order', 'customer'])) {
+                        $customer = Customer::find($r->party_id);
+                        if ($customer) {
+                            $partyLabel = trim($customer->name . ($customer->phone ? ' (' . $customer->phone . ')' : ''));
+                        }
+                    } elseif ($r->collection_type === 'web_order') {
+                        $order = WebOrder::find($r->source_id);
+                        if ($order) {
+                            $partyLabel = 'Web Order #' . $order->invoice_no;
+                        }
+                    }
+
+                    $typeLabel = match ($r->collection_type) {
+                        'dealer'       => 'Dealer Wallet',
+                        'pos_order'    => 'POS Order Due',
+                        'web_order'    => 'Web Order',
+                        'custom_order' => 'Custom Order',
+                        default        => ucfirst(str_replace('_', ' ', (string) $r->collection_type)),
+                    };
+
+                    $canReceipt = ($r->collection_type === 'dealer' && $r->status === 'accepted');
+                    $receiptUrl = $canReceipt ? route('admin.collections.receipt', $r->id) : '';
+                    $pdfUrl = $canReceipt ? route('admin.collections.receipt-pdf', $r->id) : '';
+
                     $viewBtn = '<button type="button" class="btn btn-sm btn-outline-info mr-50 viewCollectionBtn"
                         data-id="' . $r->id . '"
                         data-no="' . e($r->collection_no) . '"
+                        data-party="' . e($partyLabel) . '"
+                        data-type="' . e($typeLabel) . '"
+                        data-creator="' . e($r->creator->name ?? 'Admin') . '"
                         data-amount="৳ ' . number_format($r->amount, 2) . '"
                         data-method="' . e($r->payment_method) . '"
                         data-status="' . e($r->status) . '"
@@ -153,11 +213,22 @@ class CollectionController extends Controller
                         data-trx="' . e($r->transaction_id ?? '-') . '"
                         data-bank="' . e($r->bank_name ?? '-') . '"
                         data-acc="' . e($r->account_no ?? '-') . '"
+                        data-receipt-url="' . e($receiptUrl) . '"
+                        data-pdf-url="' . e($pdfUrl) . '"
                         title="View Details">
                         <i data-feather="eye"></i>
                     </button>';
 
                     $actionBtns = $viewBtn;
+                    if ($r->collection_type === 'dealer' && $r->status === 'accepted') {
+                        $receiptBtns = '<a href="' . route('admin.collections.receipt', $r->id) . '" target="_blank" class="btn btn-sm btn-outline-secondary mr-50" title="Print Money Receipt">' .
+                            '<i data-feather="printer"></i>' .
+                            '</a>' .
+                            '<a href="' . route('admin.collections.receipt-pdf', $r->id) . '" class="btn btn-sm btn-outline-secondary mr-50" title="Download Money Receipt PDF">' .
+                            '<i data-feather="download"></i>' .
+                            '</a>';
+                        $actionBtns .= perm_html('collection.show', $receiptBtns);
+                    }
                     if ($r->status === 'pending') {
                         $pendingBtns = '<button type="button" class="btn btn-sm btn-success mr-50 acceptCollectionBtn"
                             data-id="' . $r->id . '"
@@ -178,6 +249,31 @@ class CollectionController extends Controller
                     }
 
                     return '<div class="d-flex align-items-center">' . $actionBtns . '</div>';
+                })
+                ->filterColumn('party_id', function ($q, $keyword) {
+                    $kw = trim($keyword);
+                    $dealerIds = Dealer::where('name', 'like', "%{$kw}%")
+                        ->orWhere('shop_name', 'like', "%{$kw}%")
+                        ->orWhere('phone', 'like', "%{$kw}%")
+                        ->pluck('id');
+                    $customerIds = Customer::where('name', 'like', "%{$kw}%")
+                        ->orWhere('phone', 'like', "%{$kw}%")
+                        ->pluck('id');
+                    $webOrderIds = WebOrder::where('invoice_no', 'like', "%{$kw}%")
+                        ->orWhereHas('address', function ($sub) use ($kw) {
+                            $sub->where('name', 'like', "%{$kw}%")->orWhere('phone', 'like', "%{$kw}%");
+                        })
+                        ->pluck('id');
+
+                    $q->where(function ($w) use ($dealerIds, $customerIds, $webOrderIds) {
+                        $w->where(function ($sub) use ($dealerIds) {
+                            $sub->where('collection_type', 'dealer')->whereIn('party_id', $dealerIds);
+                        })->orWhere(function ($sub) use ($customerIds) {
+                            $sub->whereIn('collection_type', ['pos_order', 'custom_order', 'customer'])->whereIn('party_id', $customerIds);
+                        })->orWhere(function ($sub) use ($webOrderIds) {
+                            $sub->where('collection_type', 'web_order')->whereIn('source_id', $webOrderIds);
+                        });
+                    });
                 })
                 ->rawColumns(['collection_no', 'party_info', 'type_badge', 'amount', 'method_badge', 'status_badge', 'action'])
                 ->make(true);
@@ -836,5 +932,31 @@ class CollectionController extends Controller
                 'message' => 'Error rejecting collection: ' . $e->getMessage()
             ], 500);
         }
+    }
+
+    /**
+     * Print View for an Accepted Dealer Collection Money Receipt.
+     */
+    public function receipt($id, DealerWalletService $walletService)
+    {
+        $collection = Collection::findOrFail($id);
+        $data = $walletService->buildDealerReceiptData(
+            $collection,
+            route('admin.collections.receipt-pdf', $collection->id)
+        );
+
+        return view('admin.collections.receipt_print', $data);
+    }
+
+    /**
+     * PDF Download for an Accepted Dealer Collection Money Receipt.
+     */
+    public function receiptPdf($id, DealerWalletService $walletService)
+    {
+        $collection = Collection::findOrFail($id);
+        $data = $walletService->buildDealerReceiptData($collection);
+
+        $pdf = Pdf::loadView('admin.collections.receipt_pdf', $data)->setPaper('a4', 'portrait');
+        return $pdf->download('money_receipt_' . $collection->collection_no . '.pdf');
     }
 }

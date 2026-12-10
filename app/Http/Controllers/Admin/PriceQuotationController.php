@@ -426,7 +426,7 @@ class PriceQuotationController extends Controller
         }
 
         return [
-            'name' => 'Wood Machinery and Hardware',
+            'name' => 'Wood Machinery',
             'phone' => $setting->contact_number_1 ?? '01674-088383',
             'phone2' => $setting->contact_number_2 ?? null,
             'email' => $setting->email ?? 'info@woodmachinery.com.bd',

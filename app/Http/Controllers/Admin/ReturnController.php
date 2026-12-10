@@ -136,6 +136,12 @@ class ReturnController extends Controller
                     $btn .= '</div>';
                     return $btn;
                 })
+                ->filterColumn('customer_name', function ($q, $keyword) {
+                    $q->where(function ($sub) use ($keyword) {
+                        $sub->where('customer_name', 'like', "%{$keyword}%")
+                            ->orWhere('customer_phone', 'like', "%{$keyword}%");
+                    });
+                })
                 ->rawColumns(['return_identity', 'formatted_date', 'customer_info', 'invoices_list', 'total_qty_formatted', 'refund_amount_formatted', 'refund_type_badge', 'status_badge', 'note_preview', 'actions'])
                 ->make(true);
         }

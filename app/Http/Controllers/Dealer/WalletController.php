@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Dealer;
 
 use App\Http\Controllers\Controller;
+use App\Models\Collection;
 use App\Models\Dealer;
 use App\Models\DealerOrder;
 use App\Models\DealerWalletTransaction;
 use App\Models\DealerOrderPayment;
 use App\Services\DealerWalletService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Yajra\DataTables\Facades\DataTables;
 
@@ -110,7 +112,16 @@ class WalletController extends Controller
                         </button>
                     </div>';
                 })
-                ->rawColumns(['transaction_no', 'type_badge', 'amount', 'balance', 'method', 'reference', 'status_badge', 'note'])
+                ->addColumn('receipt', function ($r) {
+                    if ($r->type === 'credit' && $r->collection && $r->collection->status === 'accepted') {
+                        return '<div class="d-inline-flex align-items-center" style="gap: 4px;">' .
+                            '<a href="' . route('dealer.wallet.receipt', $r->collection->id) . '" target="_blank" class="btn btn-sm btn-outline-secondary" title="Print Money Receipt"><i data-feather="printer"></i></a>' .
+                            '<a href="' . route('dealer.wallet.receipt-pdf', $r->collection->id) . '" class="btn btn-sm btn-outline-secondary" title="Download PDF Receipt"><i data-feather="download"></i></a>' .
+                            '</div>';
+                    }
+                    return '<span class="text-muted">-</span>';
+                })
+                ->rawColumns(['transaction_no', 'type_badge', 'amount', 'balance', 'method', 'reference', 'status_badge', 'note', 'receipt'])
                 ->make(true);
         }
 
@@ -147,5 +158,39 @@ class WalletController extends Controller
         }
 
         return view('dealer.wallet.payments', compact('dealer', 'summary'));
+    }
+
+    /**
+     * Dealer Print View for their own Accepted Money Receipt.
+     */
+    public function receipt($id)
+    {
+        $collection = Collection::where('collection_type', 'dealer')
+            ->where('party_id', auth('dealer')->id())
+            ->where('status', 'accepted')
+            ->findOrFail($id);
+
+        $data = $this->walletService->buildDealerReceiptData(
+            $collection,
+            route('dealer.wallet.receipt-pdf', $collection->id)
+        );
+
+        return view('admin.collections.receipt_print', $data);
+    }
+
+    /**
+     * Dealer PDF Download for their own Accepted Money Receipt.
+     */
+    public function receiptPdf($id)
+    {
+        $collection = Collection::where('collection_type', 'dealer')
+            ->where('party_id', auth('dealer')->id())
+            ->where('status', 'accepted')
+            ->findOrFail($id);
+
+        $data = $this->walletService->buildDealerReceiptData($collection);
+
+        $pdf = Pdf::loadView('admin.collections.receipt_pdf', $data)->setPaper('a4', 'portrait');
+        return $pdf->download('money_receipt_' . $collection->collection_no . '.pdf');
     }
 }
