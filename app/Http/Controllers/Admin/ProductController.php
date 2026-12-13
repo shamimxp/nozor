@@ -388,7 +388,7 @@ class ProductController extends Controller
 
         if ($request->hasFile('featured_image')) {
             $product->featured_image = $this->uploadOne($request->featured_image, 600, 600, config('imagepath.product'));
-        } elseif ($source->featured_image) {
+        } elseif ($source->featured_image && ! $request->boolean('remove_featured_image')) {
             $copied = $this->copyPublicFile(
                 trim(config('imagepath.product'), '/') . '/' . ltrim($source->featured_image, '/'),
                 config('imagepath.product')
@@ -1016,6 +1016,11 @@ class ProductController extends Controller
                 }
                 $filename = $this->uploadOne($request->featured_image, 600, 600, config('imagepath.product'));
                 $product->featured_image = $filename;
+            } elseif ($request->boolean('remove_featured_image')) {
+                if ($product->featured_image) {
+                    $this->deleteOne(config('imagepath.product'), $product->featured_image);
+                }
+                $product->featured_image = null;
             }
 
             $product->save();

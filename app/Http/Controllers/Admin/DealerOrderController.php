@@ -193,9 +193,20 @@ class DealerOrderController extends Controller
                            '<strong>Date:</strong> ' . $r->order_date->format('d M, Y');
                 })
                 ->addColumn('dealer_name', function($r) {
-                    return '<strong>Shop Name:</strong> ' . e($r->dealer?->shop_name ?? 'N/A') . '<br>' .
-                            '<strong>Name:</strong> ' . e($r->dealer?->name ?? 'N/A') . '<br>' .
-                            '<strong>Phone:</strong> ' . e($r->dealer?->phone ?? 'N/A');
+                    $dealer = $r->dealer;
+                    $shop = e($dealer?->shop_name ?? 'N/A');
+                    $name = e($dealer?->name ?? 'N/A');
+                    $phone = e($dealer?->phone ?? 'N/A');
+                    $avatar = $dealer ? $dealer->avatarHtml(44) : '';
+
+                    return '<div class="d-flex align-items-center" style="gap: 10px;">' .
+                                $avatar .
+                                '<div style="min-width: 0; line-height: 1.4; font-size: 13.5px; color: #1e293b; font-weight: 600;">' .
+                                    '<div>' . $shop . '</div>' .
+                                    '<div>Name: ' . $name . '</div>' .
+                                    '<div>Phone: ' . $phone . '</div>' .
+                                '</div>' .
+                            '</div>';
                 })
                 ->addColumn('totals', function($r) {
                     return 'Total: ৳' . number_format($r->grand_total, 2) . '<br>' .

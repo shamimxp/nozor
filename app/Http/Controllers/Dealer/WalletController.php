@@ -190,7 +190,7 @@ class WalletController extends Controller
 
         $data = $this->walletService->buildDealerReceiptData($collection);
 
-        $pdf = Pdf::loadView('admin.collections.receipt_pdf', $data)->setPaper('a4', 'portrait');
+        $pdf = Pdf::loadView('admin.collections.receipt_pdf', $data);
         return $pdf->download('money_receipt_' . $collection->collection_no . '.pdf');
     }
 }

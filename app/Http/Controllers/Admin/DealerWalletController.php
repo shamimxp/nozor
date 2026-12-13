@@ -34,8 +34,13 @@ class DealerWalletController extends Controller
             return DataTables::of($dealers)
                 ->addIndexColumn()
                 ->addColumn('dealer_info', function ($d) {
-                    return '<div><strong class="text-dark font-weight-bolder">' . e($d->shop_name) . '</strong></div>' .
-                           '<small class="text-muted">' . e($d->name) . ' (' . e($d->phone) . ')</small>';
+                    return '<div class="d-flex align-items-center" style="gap: 10px;">' .
+                                $d->avatarHtml(42) .
+                                '<div style="min-width: 0; line-height: 1.35;">' .
+                                    '<div><strong class="text-dark font-weight-bolder">' . e($d->shop_name) . '</strong></div>' .
+                                    '<div class="small text-dark font-weight-bold">' . e($d->name) . ' (' . e($d->phone) . ')</div>' .
+                                '</div>' .
+                            '</div>';
                 })
                 ->addColumn('wallet_balance', function ($d) {
                     $balance = (float) ($d->wallet_balance ?? 0.00);

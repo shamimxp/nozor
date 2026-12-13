@@ -217,8 +217,12 @@
                             <div class="form-group">
                                 <label for="featured_image">Featured Image (One)</label>
                                 <input type="file" name="featured_image" id="featured_image" class="form-control imageInput" accept="image/*">
+                                <input type="hidden" name="remove_featured_image" id="remove_featured_image" value="0">
                                 <div class="mt-1">
-                                    <img src="{{ $product->featured_image ? asset(config('imagepath.product') . $product->featured_image) : asset('images/no-image.png') }}" width="100" class="img-thumbnail imagePreview" alt="">
+                                    <div class="gallery-item-wrapper featured-preview-wrapper">
+                                        <img src="{{ $product->featured_image ? asset(config('imagepath.product') . $product->featured_image) : asset('images/no-image.png') }}" class="img-thumbnail imagePreview" data-default="{{ asset('images/no-image.png') }}" alt="Featured preview">
+                                        <button type="button" class="gallery-remove-btn remove-featured-image {{ $product->featured_image ? '' : 'd-none' }}" title="Remove image">&times;</button>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -403,12 +407,30 @@
         });
 
         $('.imageInput').on('change', function(){
+            if (!this.files || !this.files[0]) {
+                return;
+            }
+            let group = $(this).closest('.form-group');
+            let preview = group.find('.imagePreview');
+            let removeBtn = group.find('.remove-featured-image');
+            $('#remove_featured_image').val('0');
             let reader = new FileReader();
-            let preview = $(this).closest('.form-group').find('.imagePreview');
             reader.onload = (e) => {
                 preview.attr('src', e.target.result);
-            }
+                removeBtn.removeClass('d-none');
+            };
             reader.readAsDataURL(this.files[0]);
+        });
+
+        $(document).on('click', '.remove-featured-image', function(e) {
+            e.preventDefault();
+            let group = $(this).closest('.form-group');
+            let input = group.find('.imageInput');
+            let preview = group.find('.imagePreview');
+            input.val('');
+            $('#remove_featured_image').val('1');
+            preview.attr('src', preview.data('default'));
+            $(this).addClass('d-none');
         });
 
         // Remove source gallery image

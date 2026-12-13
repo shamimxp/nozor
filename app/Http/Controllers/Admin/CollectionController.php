@@ -91,15 +91,21 @@ class CollectionController extends Controller
                     if ($r->collection_type === 'dealer') {
                         $dealer = Dealer::find($r->party_id);
                         if ($dealer) {
-                            $html = '<div><strong class="text-dark">' . e($dealer->shop_name) . '</strong></div>' .
-                                   '<small class="text-muted">' . e($dealer->name) . ' (' . e($dealer->phone) . ')</small>';
+                            $orderBadge = '';
                             if ($r->source_id && in_array($r->source_type, [DealerOrder::class, 'dealer_order'])) {
                                 $dOrder = DealerOrder::find($r->source_id);
                                 if ($dOrder) {
-                                    $html .= '<div class="small mt-25"><a href="' . route('admin.dealer-order.show', $dOrder->id) . '" class="badge badge-light-primary" target="_blank"><i data-feather="package" style="width:10px;height:10px;" class="mr-25"></i>Order #' . e($dOrder->order_number) . '</a></div>';
+                                    $orderBadge = '<div class="small mt-25"><a href="' . route('admin.dealer-order.show', $dOrder->id) . '" class="badge badge-light-primary" target="_blank"><i data-feather="package" style="width:10px;height:10px;" class="mr-25"></i>Order #' . e($dOrder->order_number) . '</a></div>';
                                 }
                             }
-                            return $html;
+                            return '<div class="d-flex align-items-center" style="gap: 10px;">' .
+                                $dealer->avatarHtml(40) .
+                                '<div style="min-width: 0; line-height: 1.35;">' .
+                                    '<div><strong class="text-dark">' . e($dealer->shop_name) . '</strong></div>' .
+                                    '<div class="small text-dark font-weight-bold">' . e($dealer->name) . ' (' . e($dealer->phone) . ')</div>' .
+                                    $orderBadge .
+                                '</div>' .
+                            '</div>';
                         }
                     } elseif (in_array($r->collection_type, ['pos_order', 'custom_order', 'customer'])) {
                         $customer = Customer::find($r->party_id);
@@ -956,7 +962,7 @@ class CollectionController extends Controller
         $collection = Collection::findOrFail($id);
         $data = $walletService->buildDealerReceiptData($collection);
 
-        $pdf = Pdf::loadView('admin.collections.receipt_pdf', $data)->setPaper('a4', 'portrait');
+        $pdf = Pdf::loadView('admin.collections.receipt_pdf', $data);
         return $pdf->download('money_receipt_' . $collection->collection_no . '.pdf');
     }
 }

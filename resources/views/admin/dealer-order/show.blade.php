@@ -71,10 +71,17 @@
                         <div class="row invoice-spacing">
                             <div class="col-xl-6 p-2">
                                 <h6 class="mb-2">Dealer Details:</h6>
-                                <h6 class="mb-25">Shop Name: {{ $order->dealer->shop_name ?? 'N/A' }}</h6>
-                                <p class="card-text mb-25">Name: {{ $order->dealer->name ?? 'N/A' }}</p>
-                                <p class="card-text mb-25">Phone: {{ $order->dealer->phone ?? 'N/A' }}</p>
-                                <p class="card-text mb-25">Email: {{ $order->dealer->email ?? 'N/A' }}</p>
+                                <div class="d-flex align-items-start" style="gap: 14px;">
+                                    @if($order->dealer)
+                                        {!! $order->dealer->avatarHtml(56) !!}
+                                    @endif
+                                    <div>
+                                        <h6 class="mb-25 font-weight-bold">Shop Name: {{ $order->dealer->shop_name ?? 'N/A' }}</h6>
+                                        <p class="card-text mb-25">Name: {{ $order->dealer->name ?? 'N/A' }}</p>
+                                        <p class="card-text mb-25">Phone: {{ $order->dealer->phone ?? 'N/A' }}</p>
+                                        <p class="card-text mb-25">Email: {{ $order->dealer->email ?? 'N/A' }}</p>
+                                    </div>
+                                </div>
                             </div>
                             <div class="col-xl-6 p-2 border-left">
                                 <h6 class="mb-2">Delivery Details:</h6>

@@ -77,9 +77,17 @@ class ManufactureListController extends Controller
             })
             ->addColumn('dealer_name', function ($row) {
                 $m = $row->manufacture;
-                $name = $m?->dealer_name ?? ($m?->dealer?->name ?? 'N/A');
-                $phone = $m?->dealer_phone ?? ($m?->dealer?->phone ?? '');
-                return '<div><strong>' . e($name) . '</strong></div>' . ($phone ? '<small class="text-bold text-muted">' . e($phone) . '</small>' : '');
+                $dealer = $m?->dealer;
+                $name = $m?->dealer_name ?? ($dealer?->name ?? 'N/A');
+                $phone = $m?->dealer_phone ?? ($dealer?->phone ?? '');
+                $avatar = $dealer ? $dealer->avatarHtml(36) : '';
+                return '<div class="d-flex align-items-center" style="gap: 8px;">' .
+                            $avatar .
+                            '<div style="min-width: 0; line-height: 1.35;">' .
+                                '<div><strong>' . e($name) . '</strong></div>' .
+                                ($phone ? '<small class="text-bold text-dark">' . e($phone) . '</small>' : '') .
+                            '</div>' .
+                        '</div>';
             })
             ->addColumn('manufacture_qty', function ($row) {
                 $orderQty = (int) ($row->qty ?? ($row->manufacture?->manufacture_qty ?? 0));

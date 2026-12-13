@@ -113,43 +113,61 @@
 
 <!-- Quick Deposit Modal -->
 <div class="modal fade" id="depositModal" tabindex="-1" role="dialog" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered" role="document">
-        <div class="modal-content">
+    <div class="modal-dialog modal-dialog-centered" role="document" style="max-width: 500px;">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 14px; overflow: hidden;">
             <form id="quickDepositForm">
                 @csrf
                 <input type="hidden" id="depositDealerId">
 
-                <div class="modal-header bg-primary text-white">
-                    <h5 class="modal-title text-white"><i data-feather="plus-circle" class="mr-50"></i> Add Deposit to Dealer Wallet</h5>
-                    <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                <div class="modal-header dw-modal-header">
+                    <div class="d-flex align-items-center" style="gap: 10px;">
+                        <span class="dw-modal-icon">
+                            <i data-feather="plus-circle"></i>
+                        </span>
+                        <div>
+                            <h5 class="modal-title mb-0 text-white font-weight-bold" style="font-size: 15.5px;">Add Deposit to Dealer Wallet</h5>
+                            <small style="color: rgba(255,255,255,0.72); font-size: 12px;">Credit wallet &amp; auto-settle delivered dues</small>
+                        </div>
+                    </div>
+                    <button type="button" class="close dw-modal-close" data-dismiss="modal" aria-label="Close">
                         <span aria-hidden="true">&times;</span>
                     </button>
                 </div>
 
-                <div class="modal-body p-2">
-                    <div class="p-1 mb-2 bg-light rounded border text-center">
-                        <span class="text-muted font-small-2 font-weight-bold text-uppercase d-block mb-25">Target Dealer</span>
-                        <h5 class="font-weight-bolder text-dark mb-0" id="depositShopName">--</h5>
-                        <small class="text-muted" id="depositDealerName">--</small>
-                        <div class="mt-50 d-flex justify-content-around">
-                            <span class="font-small-2">Wallet: <strong class="text-success" id="depositCurrentWallet">৳ 0.00</strong></span>
-                            <span class="font-small-2">Delivered Due: <strong class="text-danger" id="depositDeliveredDue">৳ 0.00</strong></span>
+                <div class="modal-body" style="background: #FDFAF5; padding: 20px 22px;">
+                    <div class="dw-dealer-card mb-2">
+                        <div class="dw-dealer-top">
+                            <span class="dw-dealer-kicker">Target Dealer</span>
+                            <div class="dw-dealer-shop" id="depositShopName">--</div>
+                            <div class="dw-dealer-name" id="depositDealerName">--</div>
+                        </div>
+                        <div class="dw-dealer-stats">
+                            <div class="dw-stat-pill dw-stat-wallet">
+                                <span>Wallet Balance</span>
+                                <strong id="depositCurrentWallet">৳ 0.00</strong>
+                            </div>
+                            <div class="dw-stat-pill dw-stat-due">
+                                <span>Delivered Due</span>
+                                <strong id="depositDeliveredDue">৳ 0.00</strong>
+                            </div>
                         </div>
                     </div>
 
-                    <div class="form-group">
-                        <label class="font-weight-bold" for="depositAmount">Deposit Amount (৳) <span class="text-danger">*</span></label>
-                        <div class="input-group input-group-merge">
-                            <div class="input-group-prepend"><span class="input-group-text font-weight-bolder text-success">৳</span></div>
-                            <input type="number" name="amount" id="depositAmount" class="form-control form-control-lg font-weight-bolder" step="0.01" min="0.01" placeholder="0.00" required>
+                    <div class="form-group mb-1">
+                        <label class="font-weight-bold mb-25" style="font-size: 13px; color: #1e293b;" for="depositAmount">Deposit Amount (৳) <span class="text-danger">*</span></label>
+                        <div class="input-group dw-amount-group">
+                            <div class="input-group-prepend">
+                                <span class="input-group-text dw-currency-prefix">৳</span>
+                            </div>
+                            <input type="number" name="amount" id="depositAmount" class="form-control dw-amount-input" step="0.01" min="0.01" placeholder="0.00" required>
                         </div>
                     </div>
 
                     <div class="row">
                         <div class="col-md-6 col-12">
-                            <div class="form-group">
-                                <label class="font-weight-bold" for="depositMethod">Payment Method <span class="text-danger">*</span></label>
-                                <select name="payment_method" id="depositMethod" class="form-control font-weight-bold" required>
+                            <div class="form-group mb-1">
+                                <label class="font-weight-bold mb-25" style="font-size: 13px; color: #1e293b;" for="depositMethod">Payment Method <span class="text-danger">*</span></label>
+                                <select name="payment_method" id="depositMethod" class="form-control bg-white font-weight-bold" style="height: 40px;" required>
                                     <option value="Cash">Cash</option>
                                     <option value="Bank">Bank Transfer</option>
                                     <option value="bKash">bKash</option>
@@ -159,14 +177,14 @@
                             </div>
                         </div>
                         <div class="col-md-6 col-12">
-                            <div class="form-group">
-                                <label class="font-weight-bold" for="depositDate">Payment Date <span class="text-danger">*</span></label>
-                                <input type="date" name="payment_date" id="depositDate" class="form-control" value="{{ date('Y-m-d') }}" required>
+                            <div class="form-group mb-1">
+                                <label class="font-weight-bold mb-25" style="font-size: 13px; color: #1e293b;" for="depositDate">Payment Date <span class="text-danger">*</span></label>
+                                <input type="date" name="payment_date" id="depositDate" class="form-control bg-white" style="height: 40px;" value="{{ date('Y-m-d') }}" required>
                             </div>
                         </div>
                     </div>
 
-                    <div id="modalBankDetails" style="display: none;" class="p-1 mb-1 bg-light rounded border">
+                    <div id="modalBankDetails" style="display: none;" class="p-1 mb-1 bg-white rounded border">
                         <div class="row">
                             <div class="col-6">
                                 <div class="form-group mb-0">
@@ -183,34 +201,208 @@
                         </div>
                     </div>
 
-                    <div id="modalOnlineDetails" style="display: none;" class="p-1 mb-1 bg-light rounded border">
+                    <div id="modalOnlineDetails" style="display: none;" class="p-1 mb-1 bg-white rounded border">
                         <div class="form-group mb-0">
                             <label class="font-small-2 font-weight-bold">Transaction ID (TrxID)</label>
                             <input type="text" name="transaction_id" id="modalTrxId" class="form-control form-control-sm" placeholder="e.g. 9K72BXYZ10">
                         </div>
                     </div>
 
-                    <div class="form-group mb-0">
-                        <label class="font-weight-bold" for="depositNote">Note / Remarks</label>
-                        <input type="text" name="note" id="depositNote" class="form-control" placeholder="Optional reference notes...">
+                    <div class="form-group mb-1">
+                        <label class="font-weight-bold mb-25" style="font-size: 13px; color: #1e293b;" for="depositNote">Note / Remarks</label>
+                        <input type="text" name="note" id="depositNote" class="form-control bg-white" style="height: 40px;" placeholder="Optional reference notes...">
                     </div>
 
-                    <div class="alert alert-info p-1 font-small-2 mt-1 mb-0">
-                        <i data-feather="info" class="mr-25"></i>
-                        <strong>FIFO Auto-Settlement:</strong> If this dealer has delivered orders with dues, the deposit will automatically pay the earliest delivered orders first (order 1, then 2, 3...).
+                    <div class="dw-fifo-box">
+                        <i data-feather="info" style="width: 15px; height: 15px; flex-shrink: 0; margin-top: 2px; color: #1d4ed8;"></i>
+                        <div>
+                            <strong style="color: #111c38;">FIFO Auto-Settlement:</strong>
+                            If this dealer has delivered orders with dues, the deposit will automatically pay the earliest delivered orders first.
+                        </div>
                     </div>
                 </div>
 
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary btn-sm" id="submitDepositBtn">
-                        <i data-feather="check" class="mr-25"></i> Confirm Deposit
+                <div class="modal-footer border-top d-flex justify-content-end align-items-center" style="background: #ffffff; border-color: #efeae2 !important; padding: 14px 22px; gap: 10px;">
+                    <button type="button" class="btn btn-outline-secondary dw-footer-btn" data-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary dw-footer-btn" id="submitDepositBtn">
+                        <i data-feather="check" class="mr-50"></i> Confirm Deposit
                     </button>
                 </div>
             </form>
         </div>
     </div>
 </div>
+
+@push('styles')
+<style>
+    #depositModal .dw-modal-header {
+        background: #111c38 !important;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+        padding: 15px 22px !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+    }
+    #depositModal .dw-modal-icon {
+        width: 36px;
+        height: 36px;
+        min-width: 36px;
+        border-radius: 9px;
+        background: rgba(255, 255, 255, 0.12);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: #ffffff;
+    }
+    #depositModal .dw-modal-icon svg {
+        width: 17px;
+        height: 17px;
+        stroke: #ffffff;
+    }
+    #depositModal .dw-modal-close {
+        position: static !important;
+        background: rgba(255, 255, 255, 0.12) !important;
+        border: 1px solid rgba(255, 255, 255, 0.2) !important;
+        border-radius: 8px !important;
+        width: 32px !important;
+        height: 32px !important;
+        color: #ffffff !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        opacity: 0.9 !important;
+        transform: none !important;
+        box-shadow: none !important;
+        text-shadow: none !important;
+        cursor: pointer !important;
+        transition: all 0.2s ease !important;
+    }
+    #depositModal .dw-modal-close:hover {
+        background: #ea5455 !important;
+        border-color: #ea5455 !important;
+        opacity: 1 !important;
+    }
+    #depositModal .dw-modal-close span {
+        font-size: 20px !important;
+        line-height: 1 !important;
+        color: #ffffff !important;
+        margin-top: -2px;
+    }
+    #depositModal .dw-dealer-card {
+        background: #ffffff;
+        border: 1px solid #e7e0d5;
+        border-radius: 10px;
+        padding: 14px 16px;
+    }
+    #depositModal .dw-dealer-top {
+        text-align: center;
+        margin-bottom: 12px;
+    }
+    #depositModal .dw-dealer-kicker {
+        font-size: 10.5px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.7px;
+        color: #64748b;
+        display: block;
+    }
+    #depositModal .dw-dealer-shop {
+        font-size: 16px;
+        font-weight: 800;
+        color: #111c38;
+        margin-top: 2px;
+    }
+    #depositModal .dw-dealer-name {
+        font-size: 12.5px;
+        color: #64748b;
+        font-weight: 500;
+    }
+    #depositModal .dw-dealer-stats {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+    #depositModal .dw-stat-pill {
+        border-radius: 8px;
+        padding: 8px 10px;
+        text-align: center;
+    }
+    #depositModal .dw-stat-pill span {
+        display: block;
+        font-size: 10.5px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        color: #64748b;
+    }
+    #depositModal .dw-stat-pill strong {
+        font-size: 14px;
+        font-weight: 800;
+    }
+    #depositModal .dw-stat-wallet {
+        background: #ecfdf5;
+        border: 1px solid #a7f3d0;
+    }
+    #depositModal .dw-stat-wallet strong {
+        color: #047857;
+    }
+    #depositModal .dw-stat-due {
+        background: #fef2f2;
+        border: 1px solid #fecaca;
+    }
+    #depositModal .dw-stat-due strong {
+        color: #dc2626;
+    }
+    #depositModal .dw-currency-prefix {
+        background: #ecfdf5 !important;
+        border: 1px solid #dfd7cc !important;
+        border-right: none !important;
+        color: #047857 !important;
+        font-weight: 800 !important;
+        font-size: 16px !important;
+        padding: 0 14px !important;
+        border-top-left-radius: 8px !important;
+        border-bottom-left-radius: 8px !important;
+    }
+    #depositModal .dw-amount-input {
+        height: 44px !important;
+        font-size: 17px !important;
+        font-weight: 800 !important;
+        color: #111c38 !important;
+        background: #ffffff !important;
+        border: 1px solid #dfd7cc !important;
+        border-top-right-radius: 8px !important;
+        border-bottom-right-radius: 8px !important;
+    }
+    #depositModal .dw-fifo-box {
+        display: flex;
+        align-items: flex-start;
+        gap: 9px;
+        background: #f1f5f9;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        padding: 10px 12px;
+        font-size: 12px;
+        color: #475569;
+        line-height: 1.45;
+    }
+    #depositModal .dw-footer-btn {
+        height: 38px !important;
+        padding: 0 18px !important;
+        border-radius: 8px !important;
+        font-size: 13px !important;
+        font-weight: 600 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        margin: 0 !important;
+    }
+</style>
+@endpush
+@include('admin.partials.image-preview-modal')
 @endsection
 
 @push('scripts')
@@ -239,6 +431,10 @@
                 }
             }
         });
+
+        if ($('#depositModal').length && !$('#depositModal').parent().is('body')) {
+            $('#depositModal').appendTo('body');
+        }
 
         // Open deposit modal
         $(document).on('click', '.addDepositBtn', function() {

@@ -93,10 +93,17 @@
                         <div class="row py-2 border-bottom">
                             <div class="col-md-6 col-12">
                                 <h6 class="text-uppercase text-muted font-weight-bold mb-1" style="font-size:0.8rem; letter-spacing:0.5px;">Dealer Details</h6>
-                                <p class="mb-25 font-weight-bolder text-dark" style="font-size:1.05rem;">{{ $draftOrder->dealer->shop_name ?? 'N/A' }}</p>
-                                <p class="mb-25"><strong>Contact Person:</strong> {{ $draftOrder->dealer->name ?? 'N/A' }}</p>
-                                <p class="mb-25"><strong>Phone:</strong> {{ $draftOrder->dealer->phone ?? 'N/A' }}</p>
-                                <p class="mb-0"><strong>Email:</strong> {{ $draftOrder->dealer->email ?? 'N/A' }}</p>
+                                <div class="d-flex align-items-start" style="gap: 14px;">
+                                    @if($draftOrder->dealer)
+                                        {!! $draftOrder->dealer->avatarHtml(56) !!}
+                                    @endif
+                                    <div>
+                                        <p class="mb-25 font-weight-bolder text-dark" style="font-size:1.05rem;">{{ $draftOrder->dealer->shop_name ?? 'N/A' }}</p>
+                                        <p class="mb-25"><strong>Contact Person:</strong> {{ $draftOrder->dealer->name ?? 'N/A' }}</p>
+                                        <p class="mb-25"><strong>Phone:</strong> {{ $draftOrder->dealer->phone ?? 'N/A' }}</p>
+                                        <p class="mb-0"><strong>Email:</strong> {{ $draftOrder->dealer->email ?? 'N/A' }}</p>
+                                    </div>
+                                </div>
                             </div>
                             <div class="col-md-6 col-12 mt-md-0 mt-1 border-left-md">
                                 <h6 class="text-uppercase text-muted font-weight-bold mb-1" style="font-size:0.8rem; letter-spacing:0.5px;">Delivery & Address</h6>

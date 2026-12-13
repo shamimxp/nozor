@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
-    <meta charset="UTF-8">
-    <title>Money Receipt #{{ $collection->collection_no }}</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
+    <title>Money Receipt - {{ $collection->collection_no }}</title>
     <style>
         @font-face {
             font-family: 'NotoSansBengali';
@@ -16,355 +16,410 @@
             font-weight: bold;
             src: url('{{ public_path("fonts/NotoSansBengali-Bold.ttf") }}') format("truetype");
         }
+
         @page {
-            margin: 18px 22px;
+            size: 842pt 360pt;
+            margin: 12pt;
         }
+
+        * {
+            box-sizing: border-box;
+        }
+
         body {
-            font-family: 'NotoSansBengali', 'DejaVu Sans', sans-serif;
-            font-size: 11.5px;
-            color: #1e293b;
             margin: 0;
             padding: 0;
+            font-family: 'NotoSansBengali', 'DejaVu Sans', sans-serif;
+            color: #0f172a;
+            font-size: 11px;
+            line-height: 1.3;
+            background-color: #ffffff;
         }
-        .company-watermark {
-            position: fixed;
-            top: 38%;
-            left: -5%;
-            width: 110%;
-            text-align: center;
-            transform: rotate(-28deg);
-            font-size: 44px;
-            font-weight: bold;
-            letter-spacing: 3px;
-            color: #111c38;
-            opacity: 0.055;
-            z-index: -1;
-            text-transform: uppercase;
-            line-height: 1.15;
+
+        .cheque-outer {
+            border: 2px solid #334155;
+            border-radius: 10px;
+            padding: 10px;
+            background-color: #ffffff;
+            position: relative;
         }
-        .company-watermark-sub {
-            display: block;
-            font-size: 16px;
-            letter-spacing: 5px;
-            margin-top: 4px;
+
+        .cheque-inner {
+            border: 1px dashed #94a3b8;
+            border-radius: 8px;
+            padding: 14px 18px 12px 18px;
+            background-color: #ffffff;
+            position: relative;
         }
+
+        .bg-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+        }
+
+        .content-layer {
+            position: relative;
+            z-index: 1;
+        }
+
         .header-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .logo-img {
+            height: 40px;
+            vertical-align: middle;
+        }
+        .company-name {
+            font-size: 15px;
+            font-weight: bold;
+            color: #1e293b;
+            margin: 0;
+            letter-spacing: 0.5px;
+            white-space: nowrap;
+        }
+        .company-sub {
+            font-size: 8px;
+            font-weight: bold;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            white-space: nowrap;
+        }
+
+        .token-badge {
+            background-color: #eff6ff;
+            color: #1d4ed8;
+            font-weight: bold;
+            font-size: 9.5px;
+            padding: 3px 8px;
+            border-radius: 4px;
+            border: 1px solid #bfdbfe;
+            display: inline-block;
+        }
+
+        .date-table {
+            border-collapse: collapse;
+            display: inline-table;
+            vertical-align: middle;
+            margin-left: 4px;
+        }
+        .date-cell {
+            border: 1px solid #334155;
+            width: 15px;
+            height: 17px;
+            text-align: center;
+            font-size: 9.5px;
+            font-weight: bold;
+            color: #0f172a;
+            background-color: #ffffff;
+        }
+        .date-sep {
+            width: 4px;
+            background-color: #f1f5f9;
+        }
+
+        .divider {
+            border-bottom: 1.5px solid #1e293b;
+            margin: 8px 0 12px 0;
+        }
+
+        .line-table {
             width: 100%;
             border-collapse: collapse;
             margin-bottom: 8px;
         }
-        .header-table td {
-            vertical-align: middle;
-        }
-        .company-name {
-            font-size: 17px;
-            font-weight: bold;
-            color: #111c38;
-            margin-bottom: 3px;
-        }
-        .company-meta {
-            font-size: 10px;
-            color: #475569;
-            line-height: 1.4;
-        }
-        .status-stamp {
-            display: inline-block;
-            padding: 3px 10px;
-            border: 1.5px solid #10b981;
-            background: #ecfdf5;
-            color: #047857;
-            font-size: 10px;
-            font-weight: bold;
-            text-transform: uppercase;
-            border-radius: 4px;
-        }
-        .divider {
-            border-top: 2px solid #111c38;
-            margin: 8px 0 12px 0;
-        }
-        .receipt-title-bar {
-            text-align: center;
-            margin-bottom: 12px;
-        }
-        .receipt-title {
-            display: inline-block;
-            background: #111c38;
-            color: #ffffff;
-            font-size: 12px;
-            font-weight: bold;
-            letter-spacing: 1px;
-            text-transform: uppercase;
-            padding: 5px 20px;
-            border-radius: 4px;
-        }
-        .meta-grid {
-            width: 100%;
-            border-collapse: collapse;
-            margin-bottom: 12px;
-        }
-        .meta-grid td {
-            width: 50%;
-            vertical-align: top;
-            padding: 9px 11px;
-            border: 1px solid #cbd5e1;
-            background: #f8fafc;
-            font-size: 11px;
-            line-height: 1.55;
-        }
-        .meta-heading {
+        .line-label {
+            width: 138px;
             font-size: 9.5px;
             font-weight: bold;
             text-transform: uppercase;
             color: #64748b;
-            margin-bottom: 4px;
-        }
-        .meta-primary {
-            font-size: 12.5px;
-            font-weight: bold;
-            color: #111c38;
-        }
-        .amount-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-bottom: 12px;
-            background: #f0fdf4;
-            border: 1.5px solid #86efac;
-        }
-        .amount-table td {
-            padding: 10px 14px;
+            letter-spacing: 0.5px;
             vertical-align: middle;
         }
-        .amount-label {
-            font-size: 10px;
+        .line-fill {
+            border-bottom: 1px dotted #64748b;
+            font-size: 13px;
             font-weight: bold;
-            text-transform: uppercase;
-            color: #166534;
+            color: #1e293b;
+            padding-bottom: 2px;
+            vertical-align: middle;
         }
         .amount-words {
-            font-size: 10.5px;
-            color: #334155;
-            margin-top: 2px;
+            font-style: italic;
+            font-size: 11.5px;
+            color: #1e293b;
+            vertical-align: middle;
         }
-        .amount-value {
-            font-size: 19px;
-            font-weight: bold;
-            color: #047857;
-            text-align: right;
+
+        .amount-box {
+            border: 2px solid #0f172a;
+            background-color: #f8fafc;
+            border-radius: 6px;
+            padding: 5px 12px;
             white-space: nowrap;
+            display: inline-block;
+            text-align: right;
         }
-        .summary-table {
+
+        .strip-table {
             width: 100%;
             border-collapse: collapse;
-            margin-bottom: 12px;
-            font-size: 11.5px;
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            margin: 8px 0 10px 0;
         }
-        .summary-table th {
-            background: #111c38;
-            color: #ffffff;
-            text-align: left;
-            padding: 7px 11px;
-            font-size: 10px;
-            text-transform: uppercase;
+        .strip-table td {
+            padding: 8px 12px;
+            vertical-align: middle;
         }
-        .summary-table th.text-right,
-        .summary-table td.text-right {
-            text-align: right;
-        }
-        .summary-table td {
-            padding: 8px 11px;
-            border: 1px solid #cbd5e1;
-        }
-        .row-highlight td {
-            background: #f8fafc;
+        .strip-lbl {
+            font-size: 8px;
             font-weight: bold;
-        }
-        .val-paid { color: #047857; font-weight: bold; }
-        .val-due { color: #dc2626; font-weight: bold; }
-        .val-due-clear { color: #047857; font-weight: bold; }
-        .val-wallet { color: #1d4ed8; font-weight: bold; }
-        .note-box {
-            border: 1px dashed #cbd5e1;
-            background: #fdfaf5;
-            padding: 8px 11px;
-            font-size: 11px;
-            margin-bottom: 10px;
-        }
-        .snapshot-note {
-            font-size: 9.5px;
+            text-transform: uppercase;
             color: #64748b;
-            font-style: italic;
-            margin-bottom: 36px;
+            display: block;
+            margin-bottom: 2px;
         }
+        .strip-val {
+            font-size: 12.5px;
+            font-weight: bold;
+            color: #0f172a;
+            white-space: nowrap;
+        }
+
         .sig-table {
             width: 100%;
             border-collapse: collapse;
-            margin-top: 20px;
+            margin-top: 28px;
         }
-        .sig-table td {
-            width: 50%;
-            vertical-align: bottom;
-        }
-        .sig-line {
-            width: 170px;
+        .sig-cell {
+            width: 22%;
+            text-align: center;
+            font-size: 9px;
+            font-weight: bold;
+            text-transform: uppercase;
             border-top: 1px solid #334155;
             padding-top: 4px;
-            font-size: 10.5px;
-            font-weight: bold;
             color: #334155;
-            text-align: center;
+            vertical-align: top;
         }
-        .sig-sub {
+        .sig-gap {
+            width: 4%;
+        }
+
+        .micr-text {
+            text-align: center;
+            letter-spacing: 4px;
             font-size: 9.5px;
             color: #64748b;
-            font-weight: normal;
-        }
-        .footer-tagline {
-            text-align: center;
-            margin-top: 18px;
-            padding-top: 8px;
-            border-top: 1px solid #cbd5e1;
-            font-size: 10px;
-            color: #64748b;
+            margin-top: 12px;
+            white-space: nowrap;
         }
     </style>
 </head>
 <body>
-    <div class="company-watermark">
-        WOOD MACHINERY
-    </div>
-    <table class="header-table">
-        <tr>
-            <td style="width: 135px;">
-                @php
-                    $logoPath = public_path('admin/app-assets/images/logo/edited_red_letters.svg');
-                @endphp
-                @if(file_exists($logoPath))
-                    <img src="{{ $logoPath }}" alt="Logo" style="width: 125px; height: auto;">
-                @endif
-            </td>
-            <td style="text-align: center;">
-                <div class="company-name">Wood Machinery</div>
-                <div class="company-meta">
-                    Purbo Padardiya (Shahabuddin Road Shonglogno) Shatarkul Road, Badda, Dhaka-1212<br>
-                    Phone: 01674-088383 | Email: info@woodmachinery.com.bd
-                </div>
-            </td>
-            <td style="width: 110px; text-align: right;">
-                <span class="status-stamp">Accepted</span>
-            </td>
-        </tr>
-    </table>
 
-    <div class="divider"></div>
+    <div class="cheque-outer">
+        <div class="cheque-inner">
 
-    <div class="receipt-title-bar">
-        <span class="receipt-title">Dealer Money Receipt</span>
-    </div>
+            <!-- Dot Pattern & Diagonal Company Name Watermark -->
+            <div class="bg-layer">
+                <svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <pattern id="dotPattern" width="20" height="20" patternUnits="userSpaceOnUse">
+                            <circle cx="2" cy="2" r="0.75" fill="#cbd5e1" />
+                        </pattern>
+                    </defs>
+                    <rect width="100%" height="100%" fill="url(#dotPattern)" />
+                    <text x="180" y="220"
+                          font-size="64"
+                          font-family="'NotoSansBengali', sans-serif"
+                          font-weight="bold"
+                          fill="#64748b"
+                          fill-opacity="0.08"
+                          transform="rotate(-15 180 220)"
+                          letter-spacing="10">WOOD MACHINERY</text>
+                </svg>
+            </div>
 
-    <table class="meta-grid">
-        <tr>
-            <td>
-                <div class="meta-heading">Received From (Dealer)</div>
-                <div class="meta-primary">{{ $dealer->shop_name ?? 'N/A' }}</div>
-                <div><strong>Name:</strong> {{ $dealer->name ?? 'N/A' }}</div>
-                <div><strong>Phone:</strong> {{ $dealer->phone ?? 'N/A' }}</div>
-                @if(!empty($dealer->address))
-                    <div><strong>Address:</strong> {{ $dealer->address }}</div>
-                @endif
-            </td>
-            <td>
-                <div class="meta-heading">Receipt Details</div>
-                <div><strong>Receipt No:</strong> #{{ $collection->collection_no }}</div>
-                <div><strong>Payment Date:</strong> {{ $collection->payment_date ? $collection->payment_date->format('d M, Y') : $collection->created_at->format('d M, Y') }}</div>
-                <div><strong>Payment Method:</strong> {{ $collection->payment_method }}</div>
-                @if(!empty($collection->transaction_id))
-                    <div><strong>Transaction ID:</strong> {{ $collection->transaction_id }}</div>
-                @endif
-                @if(!empty($collection->bank_name))
-                    <div><strong>Bank:</strong> {{ $collection->bank_name }}@if(!empty($collection->account_no)) ({{ $collection->account_no }})@endif</div>
-                @endif
-                @if(!empty($linkedOrder))
-                    <div><strong>Ref Order:</strong> #{{ $linkedOrder->order_number }}</div>
-                @endif
-            </td>
-        </tr>
-    </table>
+            <div class="content-layer">
+                <!-- Header -->
+                <table class="header-table">
+                    <tr>
+                        <td style="width: 58%; vertical-align: middle;">
+                            <table style="border-collapse: collapse;">
+                                <tr>
+                                    @php
+                                        $logoPath = public_path('admin/app-assets/images/logo/edited_red_letters.svg');
+                                    @endphp
+                                    @if(file_exists($logoPath))
+                                        <td style="vertical-align: middle; padding-right: 10px;">
+                                            <img src="{{ $logoPath }}" class="logo-img" alt="Logo">
+                                        </td>
+                                    @endif
+                                    <td style="vertical-align: middle;">
+                                        <div class="company-name">WOOD MACHINERY</div>
+                                        <div class="company-sub">DEALER MONEY RECEIPT / VOUCHER</div>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                        <td style="width: 42%; text-align: right; vertical-align: middle;">
+                            <div style="margin-bottom: 4px;">
+                                <span class="token-badge">RECEIPT NO: {{ $collection->collection_no }}</span>
+                            </div>
+                            <div>
+                                <span style="font-size: 9px; font-weight: bold; color: #94a3b8; vertical-align: middle;">DATE:</span>
+                                @php
+                                    $payDate = $collection->payment_date ?? $collection->created_at;
+                                    $d = $payDate ? $payDate->format('d') : date('d');
+                                    $m = $payDate ? $payDate->format('m') : date('m');
+                                    $y = $payDate ? $payDate->format('Y') : date('Y');
+                                @endphp
+                                <table class="date-table">
+                                    <tr>
+                                        <td class="date-cell">{{ $d[0] }}</td>
+                                        <td class="date-cell">{{ $d[1] }}</td>
+                                        <td class="date-sep"></td>
+                                        <td class="date-cell">{{ $m[0] }}</td>
+                                        <td class="date-cell">{{ $m[1] }}</td>
+                                        <td class="date-sep"></td>
+                                        <td class="date-cell">{{ $y[0] }}</td>
+                                        <td class="date-cell">{{ $y[1] }}</td>
+                                        <td class="date-cell">{{ $y[2] }}</td>
+                                        <td class="date-cell">{{ $y[3] }}</td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </td>
+                    </tr>
+                </table>
 
-    <table class="amount-table">
-        <tr>
-            <td>
-                <div class="amount-label">Received Amount (Present Paid)</div>
-                <div class="amount-words"><strong>In Words:</strong> {{ $amountInWords }}</div>
-            </td>
-            <td class="amount-value">Tk. {{ number_format((float) $collection->amount, 2) }}</td>
-        </tr>
-    </table>
+                <div class="divider"></div>
 
-    <table class="summary-table">
-        <thead>
-            <tr>
-                <th>Account Summary</th>
-                <th class="text-right" style="width: 190px;">Amount (BDT)</th>
-            </tr>
-        </thead>
-        <tbody>
-            <tr>
-                <td><strong>Present Paid / Received Amount</strong></td>
-                <td class="text-right val-paid">Tk. {{ number_format((float) $collection->amount, 2) }}</td>
-            </tr>
-            <tr class="row-highlight">
-                <td>
-                    Remaining Delivered Due
-                    @if($totalDue > $deliveredDue)
-                        <div style="font-size: 9.5px; font-weight: normal; color: #64748b;">
-                            (Total Due including Undelivered Orders: Tk. {{ number_format($totalDue, 2) }})
-                        </div>
+                <!-- Received From Row -->
+                <table class="line-table">
+                    <tr>
+                        <td class="line-label">RECEIVED FROM:</td>
+                        <td class="line-fill">
+                            <span style="font-size: 13px; font-weight: bold; color: #1e293b;">{{ $dealer->shop_name ?? ($dealer->name ?? 'N/A') }}</span>
+                            @if(!empty($dealer->name) && $dealer->name !== $dealer->shop_name)
+                                <span style="font-size: 10.5px; color: #475569; font-weight: normal; margin-left: 4px;">({{ $dealer->name }})</span>
+                            @endif
+                            @if(!empty($dealer->phone))
+                                <span style="font-size: 10px; color: #64748b; font-weight: normal; margin-left: 4px;">— Phone: {{ $dealer->phone }}</span>
+                            @endif
+                        </td>
+                    </tr>
+                </table>
+
+                <!-- Amount in Words & Box Row -->
+                <table class="line-table">
+                    <tr>
+                        <td class="line-label">THE SUM OF (TAKA):</td>
+                        <td class="line-fill amount-words">
+                            {{ $amountInWords }}
+                        </td>
+                        <td style="width: 175px; text-align: right; vertical-align: middle; padding-left: 8px;">
+                            <div class="amount-box">
+                                <span style="color: #64748b; font-size: 12px; font-weight: bold; margin-right: 3px;">৳</span><span style="font-size: 14px; font-weight: bold; color: #0f172a;">{{ number_format((float) $collection->amount, 2) }} /-</span>
+                            </div>
+                        </td>
+                    </tr>
+                </table>
+
+                <!-- Payment Method & Balance Strip -->
+                <table class="strip-table">
+                    <tr>
+                        <td style="width: 40%; vertical-align: middle;">
+                            <span class="strip-lbl">RECEIVED VIA</span>
+                            <table style="border-collapse: collapse; margin-top: 2px;">
+                                <tr>
+                                    @php
+                                        $methodName = $collection->payment_method;
+                                        $methodIcon = public_path('images/payments/' . strtolower($methodName) . '.svg');
+                                        $refExtra = collect([
+                                            $collection->transaction_id ? 'Trx: ' . $collection->transaction_id : null,
+                                            $collection->bank_name ?: null,
+                                            !empty($linkedOrder) ? 'Order #' . $linkedOrder->order_number : null,
+                                        ])->filter()->implode(' | ');
+                                    @endphp
+                                    @if(file_exists($methodIcon))
+                                        <td style="vertical-align: middle; padding-right: 6px; padding-top: 0; padding-bottom: 0; padding-left: 0;">
+                                            <img src="{{ $methodIcon }}" style="width: 20px; height: 20px; display: block;" alt="{{ $methodName }}">
+                                        </td>
+                                    @endif
+                                    <td style="vertical-align: middle; padding: 0;">
+                                        <strong style="font-size: 12px; color: #0f172a;">{{ $methodName }}</strong>
+                                        @if($refExtra)
+                                            <span style="font-size: 8.5px; color: #64748b; margin-left: 4px;">({{ $refExtra }})</span>
+                                        @endif
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                        <td style="width: 20%; text-align: right; vertical-align: middle;">
+                            <span class="strip-lbl" style="color: #059669;">AMOUNT PAID</span>
+                            <span class="strip-val" style="color: #059669;">৳ {{ number_format((float) $collection->amount, 2) }}</span>
+                        </td>
+                        <td style="width: 20%; text-align: right; vertical-align: middle;">
+                            <span class="strip-lbl" style="color: {{ $deliveredDue > 0 ? '#dc2626' : '#059669' }};">REMAINING DUE</span>
+                            <span class="strip-val" style="color: {{ $deliveredDue > 0 ? '#dc2626' : '#059669' }};">৳ {{ number_format($deliveredDue, 2) }}</span>
+                        </td>
+                        <td style="width: 20%; text-align: right; vertical-align: middle;">
+                            <span class="strip-lbl" style="color: #1d4ed8;">WALLET / DEPOSIT</span>
+                            <span class="strip-val" style="color: #1d4ed8;">৳ {{ number_format($walletBalance, 2) }}</span>
+                        </td>
+                    </tr>
+                    @if(!empty($collection->note))
+                    <tr>
+                        <td colspan="4" style="border-top: 1px solid #e2e8f0; padding-top: 4px; padding-bottom: 4px; font-size: 9px; color: #64748b;">
+                            <strong>Note:</strong> {{ $collection->note }}
+                        </td>
+                    </tr>
                     @endif
-                </td>
-                <td class="text-right {{ $deliveredDue > 0 ? 'val-due' : 'val-due-clear' }}">
-                    Tk. {{ number_format($deliveredDue, 2) }}
-                </td>
-            </tr>
-            <tr class="row-highlight">
-                <td>Wallet / Advance Deposit Balance</td>
-                <td class="text-right val-wallet">Tk. {{ number_format($walletBalance, 2) }}</td>
-            </tr>
-        </tbody>
-    </table>
+                </table>
 
-    @if(!empty($collection->note))
-        <div class="note-box">
-            <strong>Note / Remarks:</strong> {{ $collection->note }}
+                <!-- Signature Lines -->
+                <table class="sig-table">
+                    <tr>
+                        <td class="sig-cell">
+                            RECEIVED BY<br>
+                            <span style="font-size: 8px; font-weight: normal; color: #94a3b8;">{{ $receivedByName }}</span>
+                        </td>
+                        <td class="sig-gap"></td>
+                        <td class="sig-cell">
+                            CHECKED BY<br>
+                            <span style="font-size: 8px; font-weight: normal; color: #94a3b8;">ACCOUNTS DEPT</span>
+                        </td>
+                        <td class="sig-gap"></td>
+                        <td class="sig-cell">
+                            AUTHORIZED SIGNATORY<br>
+                            <span style="font-size: 8px; font-weight: normal; color: #94a3b8;">MANAGEMENT</span>
+                        </td>
+                        <td class="sig-gap"></td>
+                        <td class="sig-cell">
+                            DEALER SIGNATURE<br>
+                            <span style="font-size: 8px; font-weight: normal; color: #94a3b8;">{{ $dealer->name ?? 'Dealer' }}</span>
+                        </td>
+                    </tr>
+                </table>
+
+                <!-- Security MICR Code Band -->
+                <div class="micr-text">
+                    ⑈ {{ str_pad($collection->id, 6, '0', STR_PAD_LEFT) }} ⑈ {{ $collection->collection_no }} ⑈ {{ str_pad($dealer->id ?? 0, 8, '0', STR_PAD_LEFT) }} ⑈
+                </div>
+            </div>
+
         </div>
-    @endif
-
-    <div class="snapshot-note">
-        @if($isHistoricalSnapshot)
-            * Due &amp; Wallet Deposit balances reflect the exact account status at the time this receipt was accepted ({{ $collection->accepted_at ? $collection->accepted_at->format('d M, Y h:i A') : $collection->updated_at->format('d M, Y h:i A') }}).
-        @else
-            * Due &amp; Wallet Deposit balances reflect the current account summary as of {{ now()->format('d M, Y h:i A') }}.
-        @endif
     </div>
 
-    <table class="sig-table">
-        <tr>
-            <td>
-                <div class="sig-line">
-                    Dealer Signature
-                    <div class="sig-sub">{{ $dealer->name ?? '' }}</div>
-                </div>
-            </td>
-            <td style="text-align: right;">
-                <div class="sig-line" style="margin-left: auto;">
-                    Authorized Signature
-                    <div class="sig-sub">Received by: {{ $receivedByName }}</div>
-                </div>
-            </td>
-        </tr>
-    </table>
-
-    <div class="footer-tagline">
-        Wood Machinery &mdash; Committed to Your Satisfaction
-    </div>
 </body>
 </html>

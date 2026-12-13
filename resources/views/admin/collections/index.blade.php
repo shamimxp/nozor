@@ -391,6 +391,7 @@
     }
 </style>
 @endpush
+@include('admin.partials.image-preview-modal')
 @endsection
 
 @push('scripts')

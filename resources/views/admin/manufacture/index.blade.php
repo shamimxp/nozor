@@ -278,6 +278,7 @@
         background: #7367f0;
     }
 </style>
+@include('admin.partials.image-preview-modal')
 @endsection
 
 @push('scripts')

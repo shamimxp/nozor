@@ -64,6 +64,7 @@
                 </div>
             </div>
         </div>
+@include('admin.partials.image-preview-modal')
 @endsection
 
 @push('scripts')

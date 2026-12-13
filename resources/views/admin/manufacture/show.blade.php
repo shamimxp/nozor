@@ -247,10 +247,14 @@
                         <span class="badge badge-light-secondary font-weight-bold">Client</span>
                     </div>
                     <div class="card-body pt-1">
-                        <div class="d-flex align-items-center mb-1">
-                            <span class="avatar-icon-box bg-light-primary text-primary mr-1">
-                                {{ strtoupper(substr($manufacture->dealer_name ?? ($manufacture->dealer->name ?? 'D'), 0, 1)) }}
-                            </span>
+                        <div class="d-flex align-items-center mb-1" style="gap: 12px;">
+                            @if($manufacture->dealer)
+                                {!! $manufacture->dealer->avatarHtml(48) !!}
+                            @else
+                                <span class="avatar-icon-box bg-light-primary text-primary">
+                                    {{ strtoupper(substr($manufacture->dealer_name ?? 'D', 0, 1)) }}
+                                </span>
+                            @endif
                             <div>
                                 <h5 class="font-weight-bolder mb-0 text-dark">
                                     {{ $manufacture->dealer_name ?? ($manufacture->dealer->name ?? 'N/A') }}
@@ -592,6 +596,7 @@
         </div>
     </div>
 </div>
+@include('admin.partials.image-preview-modal')
 @endsection
 
 @push('scripts')
