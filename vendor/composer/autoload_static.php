@@ -128,6 +128,7 @@ class ComposerStaticInit2e13faaa777061831c0b772af4793f2c
         '320163ac6b93aebe3dc25b60a0533d56' => __DIR__ . '/..' . '/spatie/laravel-ignition/src/helpers.php',
         '377b22b161c09ed6e5152de788ca020a' => __DIR__ . '/..' . '/spatie/laravel-permission/src/helpers.php',
         '931ac7a1bc6e4c9244c3c0d8f9ee5b73' => __DIR__ . '/../..' . '/app/Helpers/admin_permission.php',
+        '3b6fc6305592ec6cee8eb30abc5bb8da' => __DIR__ . '/../..' . '/app/Helpers/product_price.php',
     );
 
     public static $prefixLengthsPsr4 = array (
@@ -754,6 +755,7 @@ class ComposerStaticInit2e13faaa777061831c0b772af4793f2c
         'App\\Http\\Controllers\\Admin\\Auth\\RegisteredUserController' => __DIR__ . '/../..' . '/app/Http/Controllers/Admin/Auth/RegisteredUserController.php',
         'App\\Http\\Controllers\\Admin\\Auth\\VerifyEmailController' => __DIR__ . '/../..' . '/app/Http/Controllers/Admin/Auth/VerifyEmailController.php',
         'App\\Http\\Controllers\\Admin\\BannerController' => __DIR__ . '/../..' . '/app/Http/Controllers/Admin/BannerController.php',
+        'App\\Http\\Controllers\\Admin\\BusinessReportController' => __DIR__ . '/../..' . '/app/Http/Controllers/Admin/BusinessReportController.php',
         'App\\Http\\Controllers\\Admin\\CategoryController' => __DIR__ . '/../..' . '/app/Http/Controllers/Admin/CategoryController.php',
         'App\\Http\\Controllers\\Admin\\CollectionController' => __DIR__ . '/../..' . '/app/Http/Controllers/Admin/CollectionController.php',
         'App\\Http\\Controllers\\Admin\\Concerns\\AuthorizesAdminModule' => __DIR__ . '/../..' . '/app/Http/Controllers/Admin/Concerns/AuthorizesAdminModule.php',

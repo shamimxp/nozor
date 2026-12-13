@@ -157,7 +157,7 @@ class FrontendController extends Controller
             foreach ($products as $product) {
                 $imageUrl = $product->featured_image ? asset(config('imagepath.product') . $product->featured_image) : asset('images/no-image.png');
                 $detailUrl = route('product.details', encrypt($product->id));
-                $price = $product->selling_price;
+                $price = $product->resolveRetailPrice();
                 if ($product->discount_type == 'amount') {
                     $finalPrice = $price - ($product->discount_amount ?? 0);
                 } elseif ($product->discount_type == 'percent') {
@@ -429,8 +429,8 @@ class FrontendController extends Controller
             ->findOrFail($id);
         $settings = \App\Models\WebSetting::first();
 
-        // Calculate final price
-        $price = $product->selling_price ?? 0;
+        // Calculate final price (recipe-based for manufacturer products)
+        $price = $product->resolveRetailPrice();
         if ($product->discount_type == 'amount') {
             $finalPrice = $price - ($product->discount_amount ?? 0);
         } elseif ($product->discount_type == 'percent') {
@@ -467,8 +467,8 @@ class FrontendController extends Controller
         // We use session()->getId() to track guest users' individual data
         $sessionId = session()->getId();
 
-        // Calculate final price
-        $price = $product->selling_price ?? 0;
+        // Calculate final price (recipe-based for manufacturer products)
+        $price = $product->resolveRetailPrice();
         if ($product->discount_type == 'amount') {
             $finalPrice = $price - ($product->discount_amount ?? 0);
         } elseif ($product->discount_type == 'percent') {

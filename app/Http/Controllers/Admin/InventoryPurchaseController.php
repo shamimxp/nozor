@@ -161,7 +161,8 @@ class InventoryPurchaseController extends Controller
     public function create()
     {
         $vendors = Vendor::orderBy('name')->get();
-        $products = Product::where('status', 1)->where('is_manufacturer', 0)->orderBy('name')->get();
+        // Active catalog products (stock + manufacturer) — purchase restocks finished goods too
+        $products = Product::where('status', 1)->orderBy('name')->get();
         $purchase_number = InventoryPurchase::generatePurchaseNumber();
         return view('admin.inventory_purchase.create', compact('vendors', 'products', 'purchase_number'));
     }
@@ -231,7 +232,7 @@ class InventoryPurchaseController extends Controller
             return redirect()->route('admin.inventory-purchase.index')->with('error', 'Received purchase cannot be edited.');
         }
         $vendors = Vendor::orderBy('name')->get();
-        $products = Product::where('status', 1)->where('is_manufacturer', 0)->orderBy('name')->get();
+        $products = Product::where('status', 1)->orderBy('name')->get();
         return view('admin.inventory_purchase.edit', compact('purchase', 'vendors', 'products'));
     }
 

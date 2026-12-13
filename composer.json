@@ -37,7 +37,8 @@
             "Database\\Seeders\\": "database/seeders/"
         },
         "files": [
-            "app/Helpers/admin_permission.php"
+            "app/Helpers/admin_permission.php",
+            "app/Helpers/product_price.php"
         ]
     },
     "autoload-dev": {

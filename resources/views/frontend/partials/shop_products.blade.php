@@ -48,7 +48,7 @@
                     <span class="font-small text-muted">By <a href="{{ route('shop') }}">Wood-Machinery</a></span>
                 </div>
                 @php
-                    $price = $product->selling_price ?? 0;
+                    $price = product_retail_price($product);
                     if ($product->discount_type == 'amount') {
                         $finalPrice = $price - ($product->discount_amount ?? 0);
                     } elseif ($product->discount_type == 'percent') {

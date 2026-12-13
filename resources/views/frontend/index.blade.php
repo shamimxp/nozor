@@ -222,7 +222,7 @@
                                     <div class="product-card-bottom">
                                         <div class="product-price">
                                             @php
-                                                $price = $product->selling_price ?? 0;
+                                                $price = product_retail_price($product);
                                                 $currency = $settings->currency_symbol ?? 'TK';
 
                                                 if ($product->discount_type == 'amount') {
@@ -339,7 +339,7 @@
 </div>
                                                 <div class="product-price mt-10 mb-10">
                                                     @php
-                                                        $price = $featuredProduct->selling_price ?? 0;
+                                                        $price = product_retail_price($featuredProduct);
                                                         $currency = $settings->currency_symbol ?? 'TK';
 
                                                         if ($featuredProduct->discount_type == 'amount') {
@@ -629,7 +629,7 @@
 </div>
                                                 <div class="product-price mt-10 mb-10">
                                                     @php
-                                                        $price = $product->selling_price ?? 0;
+                                                        $price = product_retail_price($product);
                                                         $currency = $settings->currency_symbol ?? 'TK';
 
                                                         if ($product->discount_type == 'amount') {
@@ -696,7 +696,7 @@
                                     </div>
                                     <div class="product-price">
                                         @php
-                                            $price = $product->selling_price ?? 0;
+                                            $price = product_retail_price($product);
                                             $currency = $settings->currency_symbol ?? 'TK';
                                             if ($product->discount_type == 'amount') {
                                                 $finalPrice = $price - ($product->discount_amount ?? 0);
@@ -741,7 +741,7 @@
 </div>
                                     <div class="product-price">
                                         @php
-                                            $price = $product->selling_price ?? 0;
+                                            $price = product_retail_price($product);
                                             $currency = $settings->currency_symbol ?? 'TK';
                                             if ($product->discount_type == 'amount') {
                                                 $finalPrice = $price - ($product->discount_amount ?? 0);
@@ -786,7 +786,7 @@
 </div>
                                     <div class="product-price">
                                         @php
-                                            $price = $product->selling_price ?? 0;
+                                            $price = product_retail_price($product);
                                             $currency = $settings->currency_symbol ?? 'TK';
                                             if ($product->discount_type == 'amount') {
                                                 $finalPrice = $price - ($product->discount_amount ?? 0);
@@ -830,8 +830,9 @@
                                     <span class="font-small ml-5 text-muted"> ({{ number_format($avgRating, 1) }})</span>
                                 </div>
                                 <div class="product-price">
-                                    <span>৳ {{ number_format($product->selling_price, 2) }}</span>
-                                    @if($product->regular_price > $product->selling_price)
+                                    @php $dailyPrice = product_retail_price($product); @endphp
+                                    <span>৳ {{ number_format($dailyPrice, 2) }}</span>
+                                    @if(($product->regular_price ?? 0) > $dailyPrice)
                                         <span class="old-price">৳ {{ number_format($product->regular_price, 2) }}</span>
                                     @endif
                                 </div>

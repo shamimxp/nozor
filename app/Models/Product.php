@@ -123,13 +123,40 @@ class Product extends Model
 
     /**
      * Products visible on the public website:
-     * active + customer-visible + selling price greater than 0.
+     * active + customer-visible + (priced stock product OR manufacturer with recipe).
+     * Manufacturer retail price is calculated from recipe, so selling_price may be null.
      */
     public function scopeWebsite($query)
     {
         return $query
             ->where('status', 1)
             ->where('customer_show', 1)
-            ->where('selling_price', '>', 0);
+            ->where(function ($q) {
+                $q->where(function ($sub) {
+                    $sub->where('is_manufacturer', 0)
+                        ->whereNotNull('selling_price')
+                        ->where('selling_price', '>', 0);
+                })->orWhere(function ($sub) {
+                    $sub->where('is_manufacturer', 1)
+                        ->whereHas('recipe');
+                });
+            });
+    }
+
+    /**
+     * Customer/POS retail price: recipe-based for manufacturer products, else selling_price.
+     */
+    public function resolveRetailPrice(): float
+    {
+        if ($this->is_manufacturer) {
+            try {
+                $calc = app(\App\Services\ProductPriceCalculator::class)->calculate((int) $this->id);
+                return (float) ($calc['retail_price'] ?? 0);
+            } catch (\Throwable $e) {
+                return (float) ($this->selling_price ?? 0);
+            }
+        }
+
+        return (float) ($this->selling_price ?? 0);
     }
 }

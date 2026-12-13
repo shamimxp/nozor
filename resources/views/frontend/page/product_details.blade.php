@@ -76,7 +76,7 @@
                                             </div>
                                         </div>
                                         @php
-                                            $price = $product->selling_price ?? 0;
+                                            $price = product_retail_price($product);
                                             $currency = $settings->currency_symbol ?? 'TK';
 
                                             if ($product->discount_type == 'amount') {
@@ -328,7 +328,7 @@
                                                         <span class="font-small text-muted">By <a href="{{ route('shop') }}">Wood-Machinery</a></span>
                                                     </div>
                                                     @php
-                                                        $relPrice = $relProduct->selling_price ?? 0;
+                                                        $relPrice = product_retail_price($relProduct);
                                                         if ($relProduct->discount_type == 'amount') {
                                                             $relFinalPrice = $relPrice - ($relProduct->discount_amount ?? 0);
                                                         } elseif ($relProduct->discount_type == 'percent') {
@@ -385,7 +385,7 @@
                                 <div class="content pt-10">
                                     <h5><a href="{{route('product.details',encrypt($newProd->id))}}" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-overflow: ellipsis;">{{$newProd->name}}</a></h5>
                                     @php
-                                        $newPrice = $newProd->selling_price ?? 0;
+                                        $newPrice = product_retail_price($newProd);
                                         if ($newProd->discount_type == 'amount') {
                                             $newFinalPrice = $newPrice - ($newProd->discount_amount ?? 0);
                                         } elseif ($newProd->discount_type == 'percent') {

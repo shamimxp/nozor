@@ -23,6 +23,7 @@ return array(
     'App\\Http\\Controllers\\Admin\\Auth\\RegisteredUserController' => $baseDir . '/app/Http/Controllers/Admin/Auth/RegisteredUserController.php',
     'App\\Http\\Controllers\\Admin\\Auth\\VerifyEmailController' => $baseDir . '/app/Http/Controllers/Admin/Auth/VerifyEmailController.php',
     'App\\Http\\Controllers\\Admin\\BannerController' => $baseDir . '/app/Http/Controllers/Admin/BannerController.php',
+    'App\\Http\\Controllers\\Admin\\BusinessReportController' => $baseDir . '/app/Http/Controllers/Admin/BusinessReportController.php',
     'App\\Http\\Controllers\\Admin\\CategoryController' => $baseDir . '/app/Http/Controllers/Admin/CategoryController.php',
     'App\\Http\\Controllers\\Admin\\CollectionController' => $baseDir . '/app/Http/Controllers/Admin/CollectionController.php',
     'App\\Http\\Controllers\\Admin\\Concerns\\AuthorizesAdminModule' => $baseDir . '/app/Http/Controllers/Admin/Concerns/AuthorizesAdminModule.php',
