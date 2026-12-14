@@ -169,13 +169,14 @@
                                         <th>Product Name</th>
                                         <th class="text-right" style="width: 140px;">Unit Price (৳)</th>
                                         <th class="text-center" style="width: 130px;">Quantity</th>
+                                        <th class="text-right" style="width: 120px;">Promo (৳)</th>
                                         <th class="text-right" style="width: 140px;">Total (৳)</th>
                                         <th class="text-center" style="width: 60px;">Action</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     <tr id="emptyCartRow">
-                                        <td colspan="8" class="text-center py-4 text-muted">
+                                        <td colspan="9" class="text-center py-4 text-muted">
                                             <i data-feather="package" style="width:36px;height:36px;opacity:0.3;" class="mb-1"></i><br>
                                             <strong>No products added to this invoice yet.</strong><br>
                                             <small>Select a dealer above and search products in the dropdown to add them here.</small>
@@ -537,7 +538,7 @@
         if (cart.length === 0) {
             tbody.html(`
                 <tr id="emptyCartRow">
-                    <td colspan="8" class="text-center py-4 text-muted">
+                    <td colspan="9" class="text-center py-4 text-muted">
                         <i data-feather="package" style="width:36px;height:36px;opacity:0.3;" class="mb-1"></i><br>
                         <strong>No products added to this invoice yet.</strong><br>
                         <small>Select a dealer above and search products in the dropdown to add them here.</small>
@@ -552,6 +553,7 @@
 
         cart.forEach((item, index) => {
             let itemTotal = (parseFloat(item.price) || 0) * (parseInt(item.qty) || 0);
+            const linePromo = calcDealerLinePromo(item.price, item.qty, item.id);
 
             // Product Image Cell (with click to zoom trigger)
             let prodImgHtml = (item.image && !item.image.includes('no-image.png'))
@@ -594,6 +596,9 @@
                         <input type="number" min="1" step="1" class="form-control form-control-sm text-center item-qty font-weight-bold" 
                             data-id="${item.id}" value="${item.qty}" style="width:80px; display:inline-block;">
                     </td>
+                    <td class="text-right font-weight-bold text-danger" style="font-size:0.9rem;">
+                        ${linePromo > 0 ? '-' + linePromo.toFixed(2) : '—'}
+                    </td>
                     <td class="text-right font-weight-bolder text-primary" style="font-size:0.95rem;">
                         ৳<span class="row-total">${itemTotal.toFixed(2)}</span>
                     </td>
@@ -630,6 +635,8 @@
             item.qty = qty;
             let total = (parseFloat(item.price) || 0) * item.qty;
             $(this).closest('tr').find('.row-total').text(total.toFixed(2));
+            const linePromo = calcDealerLinePromo(item.price, item.qty, item.id);
+            $(this).closest('tr').find('td').eq(6).html(linePromo > 0 ? '-' + linePromo.toFixed(2) : '—');
             $(`.hidden-qty-${id}`).val(item.qty);
             updateSummary();
         }

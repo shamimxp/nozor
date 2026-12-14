@@ -16,12 +16,14 @@ class DraftOrderItem extends Model
         'qty',
         'unit_price',
         'total',
+        'promotional_discount',
         'note',
     ];
 
     protected $casts = [
         'unit_price' => 'decimal:2',
         'total'      => 'decimal:2',
+        'promotional_discount' => 'decimal:2',
         'qty'        => 'integer',
     ];
 

@@ -62,6 +62,7 @@
                                 <th>Product Name</th>
                                 <th class="text-right" style="width: 130px;">Unit Price (৳)</th>
                                 <th class="text-center" style="width: 140px;">Quantity</th>
+                                <th class="text-right" style="width: 120px;">Promo (৳)</th>
                                 <th class="text-right" style="width: 140px;">Total (৳)</th>
                                 <th>Item Note</th>
                             </tr>
@@ -122,6 +123,9 @@
                                     <td>
                                         <input type="number" name="items[{{ $index }}][qty]" class="form-control form-control-sm text-center qty-input font-weight-bold"
                                             value="{{ $item->qty }}" min="1" step="1" data-index="{{ $index }}" data-product-id="{{ $item->product_id }}" required>
+                                    </td>
+                                    <td class="text-right font-weight-bold text-danger">
+                                        <span class="row-promo" id="rowPromo{{ $index }}">{{ ($item->promotional_discount ?? 0) > 0 ? number_format($item->promotional_discount, 2) : '—' }}</span>
                                     </td>
                                     <td class="text-right font-weight-bolder text-primary">
                                         ৳<span class="row-total" id="rowTotal{{ $index }}">{{ number_format($item->total, 2) }}</span>
@@ -225,9 +229,11 @@ $(document).ready(function() {
             let unitPrice = parseFloat($('.unit-price-input[data-index="' + index + '"]').val()) || 0;
             let productId = $(this).data('product-id');
             let total = qty * unitPrice;
+            const linePromo = calcLinePromo(unitPrice, qty, productId);
             $('#rowTotal' + index).text(total.toFixed(2));
+            $('#rowPromo' + index).text(linePromo > 0 ? linePromo.toFixed(2) : '—');
             subTotal += total;
-            promoTotal += calcLinePromo(unitPrice, qty, productId);
+            promoTotal += linePromo;
         });
 
         $('#summarySubTotal').text('৳' + subTotal.toFixed(2));

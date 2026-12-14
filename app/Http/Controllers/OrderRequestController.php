@@ -91,25 +91,9 @@ class OrderRequestController extends Controller
                 })
 
                  ->addColumn('total_amount', function ($row) {
-                    $priceCalculator = app(\App\Services\ProductPriceCalculator::class);
-                    $total = 0;
-                    foreach ($row->items as $item) {
-                        $pendingQty = max(0, $item->requested_qty - $item->confirmed_qty);
-                        if ($pendingQty <= 0) continue;
-                        $unitPrice = 0;
-                        if ($item->product) {
-                            if ($item->product->is_manufacturer == 1) {
-                                try {
-                                    $priceData = $priceCalculator->calculate($item->product_id, $row->dealer_id);
-                                    $unitPrice = $priceData['dealer_price'];
-                                } catch (\Exception $e) { $unitPrice = 0; }
-                            } else {
-                                $unitPrice = $item->product->selling_price ?? 0;
-                            }
-                        }
-                        $total += ($unitPrice * $pendingQty);
-                    }
-                    return '<span class="font-weight-bolder text-primary">' . number_format($total, 0) . ' <small class="text-dark">TK</small></span>';
+                    $pricing = $this->orderRequestService->pricingForOrderRequest($row, 'pending', true);
+
+                    return '<span class="font-weight-bolder text-primary">' . number_format($pricing['grand_total'], 0) . ' <small class="text-dark">TK</small></span>';
                 })
                 ->addColumn('status_badge', function ($row) {
                     if ($row->status == 1 || $row->status === 'confirmed' || strtolower($row->status) === 'confirm') {
@@ -164,9 +148,11 @@ class OrderRequestController extends Controller
             }
             return redirect()->route('admin.order-requests.index')->with('warning', 'Order request has no items and was removed.');
         }
+        $pricing = $this->orderRequestService->pricingForOrderRequest($orderRequest, 'pending', true);
+        $lineByItemId = collect($pricing['lines'])->keyBy('order_request_item_id');
         $promotionalOffers = app(\App\Services\PromotionalDiscountService::class)->activeOffersForFrontend();
 
-        return view('admin.order-requests.show', compact('orderRequest', 'promotionalOffers'));
+        return view('admin.order-requests.show', compact('orderRequest', 'promotionalOffers', 'pricing', 'lineByItemId'));
     }
 
     /**

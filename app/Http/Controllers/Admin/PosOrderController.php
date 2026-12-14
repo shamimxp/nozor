@@ -197,7 +197,7 @@ class PosOrderController extends Controller
                     'quantity' => $item['quantity'] ?? 0,
                     'unit_price' => $item['price'] ?? 0,
                 ];
-            })->all());
+            })->all(), now());
 
             $promotionalDiscount = (float) $promoCalc['total'];
 
@@ -205,7 +205,7 @@ class PosOrderController extends Controller
             $computedProductDiscount = 0.0;
             $preparedItems = [];
 
-            foreach ($request->items as $item) {
+            foreach ($request->items as $itemIndex => $item) {
                 $qty = max(1, (float) ($item['quantity'] ?? 1));
                 $price = max(0, (float) ($item['price'] ?? 0));
                 $lineGross = round($price * $qty, 2);
@@ -233,6 +233,7 @@ class PosOrderController extends Controller
                     'quantity' => $qty,
                     'subtotal' => $lineNetSubtotal,
                     'discount' => $lineDiscount,
+                    'promotional_discount' => (float) ($promoCalc['lines'][$itemIndex]['discount'] ?? 0),
                 ];
             }
 
@@ -279,6 +280,7 @@ class PosOrderController extends Controller
                     'quantity' => $pItem['quantity'],
                     'subtotal' => $pItem['subtotal'],
                     'discount' => $pItem['discount'],
+                    'promotional_discount' => $pItem['promotional_discount'] ?? 0,
                 ]);
 
                 // Update product stock via StockService

@@ -125,6 +125,7 @@
                                         <th>Product Name</th>
                                         <th class="text-right">Unit Price</th>
                                         <th class="text-center">Quantity</th>
+                                        <th class="text-right">Promo</th>
                                         <th class="text-right">Total</th>
                                     </tr>
                                 </thead>
@@ -179,11 +180,18 @@
                                             </td>
                                             <td class="text-right font-weight-bold">৳{{ number_format($item->unit_price, 2) }}</td>
                                             <td class="text-center font-weight-bold">{{ $item->qty }}</td>
+                                            <td class="text-right font-weight-bold text-danger">
+                                                @if(($item->promotional_discount ?? 0) > 0)
+                                                    -৳{{ number_format($item->promotional_discount, 2) }}
+                                                @else
+                                                    —
+                                                @endif
+                                            </td>
                                             <td class="text-right font-weight-bolder text-primary">৳{{ number_format($item->total, 2) }}</td>
                                         </tr>
                                     @empty
                                         <tr>
-                                            <td colspan="7" class="text-center py-3 text-muted">No products found in this draft order.</td>
+                                            <td colspan="8" class="text-center py-3 text-muted">No products found in this draft order.</td>
                                         </tr>
                                     @endforelse
                                 </tbody>

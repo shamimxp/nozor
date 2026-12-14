@@ -8,7 +8,9 @@ use App\Models\DealerOrder;
 use App\Models\DealerOrderItem;
 use App\Models\DraftOrder;
 use App\Models\DraftOrderItem;
+use App\Models\Product;
 use App\Services\OrderActivityService;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class OrderRequestService
@@ -121,7 +123,8 @@ class OrderRequestService
                     'product_id' => $d['request_item']->product_id,
                     'qty' => $d['confirm_qty'],
                     'price' => $d['unit_price'],
-                ])->all()
+                ])->all(),
+                now()
             );
             $promotionalDiscount = (float) $promoCalc['total'];
             $grandTotal = max(0, $subTotal - $promotionalDiscount);
@@ -145,7 +148,7 @@ class OrderRequestService
                 'status'          => 'confirm',
             ]);
 
-            foreach ($orderItemsData as $data) {
+            foreach ($orderItemsData as $index => $data) {
                 $requestItem = $data['request_item'];
                 $confirmQty  = $data['confirm_qty'];
                 
@@ -156,6 +159,7 @@ class OrderRequestService
                     'qty'             => $confirmQty,
                     'price'           => $data['unit_price'],
                     'total'           => $data['item_total'],
+                    'promotional_discount' => (float) ($promoCalc['lines'][$index]['discount'] ?? 0),
                 ]);
 
                 // Deduct stock for confirmed order
@@ -280,7 +284,8 @@ class OrderRequestService
                     'product_id' => $d['request_item']->product_id,
                     'qty' => $d['draft_qty'],
                     'price' => $d['unit_price'],
-                ])->all()
+                ])->all(),
+                now()
             );
             $promotionalDiscount = (float) $promoCalc['total'];
             $grandTotal = max(0, $subTotal - $promotionalDiscount);
@@ -302,7 +307,7 @@ class OrderRequestService
             ]);
 
             // 2. Create Draft Order Items & Deduct from Order Request Items
-            foreach ($draftItemsData as $data) {
+            foreach ($draftItemsData as $index => $data) {
                 $requestItem = $data['request_item'];
                 $draftQty    = $data['draft_qty'];
 
@@ -312,6 +317,7 @@ class OrderRequestService
                     'qty'            => $draftQty,
                     'unit_price'     => $data['unit_price'],
                     'total'          => $data['item_total'],
+                    'promotional_discount' => (float) ($promoCalc['lines'][$index]['discount'] ?? 0),
                 ]);
 
                 // Deduct from requested_qty
@@ -426,7 +432,8 @@ class OrderRequestService
                     'product_id' => $it->product_id,
                     'qty' => $it->qty,
                     'price' => $it->unit_price,
-                ])->all()
+                ])->all(),
+                now()
             );
             $promotionalDiscount = (float) $promoCalc['total'];
             $discount = (float) ($draftOrder->discount ?? 0);
@@ -453,13 +460,14 @@ class OrderRequestService
             ]);
 
             // Create DealerOrderItems
-            foreach ($draftOrder->items as $item) {
+            foreach ($draftOrder->items->values() as $index => $item) {
                 DealerOrderItem::create([
                     'dealer_order_id' => $order->id,
                     'product_id'      => $item->product_id,
                     'qty'             => $item->qty,
                     'price'           => $item->unit_price,
                     'total'           => $item->total,
+                    'promotional_discount' => (float) ($promoCalc['lines'][$index]['discount'] ?? 0),
                     'note'            => $item->note,
                 ]);
 
@@ -493,5 +501,117 @@ class OrderRequestService
 
             return $order;
         });
+    }
+
+    public function resolveDealerUnitPrice(?Product $product, int $dealerId): float
+    {
+        if (!$product) {
+            return 0.0;
+        }
+
+        if ((int) $product->is_manufacturer === 1) {
+            try {
+                $priceData = app(\App\Services\ProductPriceCalculator::class)->calculate($product->id, $dealerId);
+
+                return (float) ($priceData['dealer_price'] ?? 0);
+            } catch (\Exception $e) {
+                $fallback = ($product->discount_price ?? 0) > 0
+                    ? $product->discount_price
+                    : ($product->selling_price ?? 0);
+
+                return (float) $fallback;
+            }
+        }
+
+        if (($product->discount_price ?? 0) > 0) {
+            return (float) $product->discount_price;
+        }
+
+        return (float) ($product->selling_price ?? 0);
+    }
+
+    public function resolveAdminUnitPrice(?Product $product, int $dealerId): float
+    {
+        if (!$product) {
+            return 0.0;
+        }
+
+        if ((int) $product->is_manufacturer === 1) {
+            try {
+                $priceData = app(\App\Services\ProductPriceCalculator::class)->calculate($product->id, $dealerId);
+
+                return (float) ($priceData['dealer_price'] ?? 0);
+            } catch (\Exception $e) {
+                return 0.0;
+            }
+        }
+
+        return (float) ($product->selling_price ?? 0);
+    }
+
+    /**
+     * Preview pricing using today's offers (confirm-date rule).
+     *
+     * @param  'requested'|'pending'  $qtyMode
+     */
+    public function pricingForOrderRequest(OrderRequest $orderRequest, string $qtyMode = 'requested', bool $forAdmin = false): array
+    {
+        $orderRequest->loadMissing(['items.product']);
+        $dealerId = (int) $orderRequest->dealer_id;
+
+        $promoItems = [];
+        $lines = [];
+        $subTotal = 0.0;
+
+        foreach ($orderRequest->items as $item) {
+            $qty = $qtyMode === 'pending'
+                ? max(0, (int) $item->requested_qty - (int) $item->confirmed_qty)
+                : (int) $item->requested_qty;
+
+            if ($qty <= 0) {
+                continue;
+            }
+
+            $unitPrice = $forAdmin
+                ? $this->resolveAdminUnitPrice($item->product, $dealerId)
+                : $this->resolveDealerUnitPrice($item->product, $dealerId);
+
+            $lineSubtotal = round($unitPrice * $qty, 2);
+            $subTotal += $lineSubtotal;
+
+            $promoItems[] = [
+                'product_id' => (int) $item->product_id,
+                'qty' => $qty,
+                'unit_price' => $unitPrice,
+            ];
+
+            $lines[] = [
+                'order_request_item_id' => (int) $item->id,
+                'product_id' => (int) $item->product_id,
+                'qty' => $qty,
+                'unit_price' => $unitPrice,
+                'line_subtotal' => $lineSubtotal,
+                'promotional_discount' => 0.0,
+                'line_total' => $lineSubtotal,
+            ];
+        }
+
+        $promoCalc = app(PromotionalDiscountService::class)->calculateForItems($promoItems, now());
+
+        foreach ($lines as $i => &$line) {
+            $discount = (float) ($promoCalc['lines'][$i]['discount'] ?? 0);
+            $line['promotional_discount'] = $discount;
+            $line['line_total'] = max(0, round($line['line_subtotal'] - $discount, 2));
+        }
+        unset($line);
+
+        $promotionalDiscount = (float) ($promoCalc['total'] ?? 0);
+
+        return [
+            'lines' => $lines,
+            'sub_total' => round($subTotal, 2),
+            'promotional_discount' => $promotionalDiscount,
+            'grand_total' => max(0, round($subTotal - $promotionalDiscount, 2)),
+        ];
     }
 }

@@ -236,7 +236,8 @@
                 <th style="width: 10%;">Qty</th>
                 <th style="width: 15%;">Unit Price</th>
                 <th style="width: 10%;">Discount</th>
-                <th style="width: 15%;">Total Price</th>
+                <th style="width: 10%;">Promo</th>
+                <th style="width: 12%;">Total Price</th>
             </tr>
         </thead>
         <tbody>
@@ -247,6 +248,7 @@
                 <td class="text-center">{{ $item->quantity }}</td>
                 <td class="text-center">{{ number_format($item->unit_price, strpos($item->unit_price, '.') ? 2 : 0) }}</td>
                 <td class="text-center">{{ number_format($item->discount, strpos($item->discount, '.') ? 2 : 0) }}</td>
+                <td class="text-center">{{ ($item->promotional_discount ?? 0) > 0 ? number_format($item->promotional_discount, 2) : '—' }}</td>
                 <td class="text-center">{{ number_format($item->subtotal, strpos($item->subtotal, '.') ? 2 : 0) }}</td>
             </tr>
             @endforeach

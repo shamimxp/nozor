@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 
 use App\Models\OrderRequest;
-use App\Services\ProductPriceCalculator;
+use App\Services\OrderRequestService;
 use Carbon\Carbon;
 
 class OrderRequestController extends Controller
@@ -14,14 +14,19 @@ class OrderRequestController extends Controller
     public function index(Request $request)
     {
         if ($request->ajax()) {
-            $query = OrderRequest::has('items')->with('items')->where('dealer_id', auth('dealer')->id())->latest();
-            
+            $query = OrderRequest::has('items')->with(['items.product'])->where('dealer_id', auth('dealer')->id())->latest();
+
             return datatables()->of($query)
                 ->addColumn('total_items', function ($row) {
                     return $row->items()->sum('requested_qty');
                 })
                  ->addColumn('request_date', function ($row) {
                    return Carbon::parse($row->created_at)->format('d M Y h:i A');
+                })
+                ->addColumn('total_amount', function ($row) {
+                    $pricing = app(OrderRequestService::class)->pricingForOrderRequest($row, 'requested', false);
+
+                    return '<span class="font-weight-bolder text-dark">'.number_format($pricing['grand_total'], 2).' <small>Tk</small></span>';
                 })
                 ->addColumn('status', function ($row) {
                     $badge = $row->status == 'pending' ? 'badge-warning' : ($row->status == 'completed' ? 'badge-success' : 'badge-info');
@@ -38,43 +43,27 @@ class OrderRequestController extends Controller
                     $btn .= '</div>';
                     return $btn;
                 })
-                ->rawColumns(['status', 'action'])
+                ->rawColumns(['total_amount', 'status', 'action'])
                 ->make(true);
         }
 
         return view('dealer.order-requests.index');
     }
 
-    public function show($id, ProductPriceCalculator $calculator)
+    public function show($id, OrderRequestService $orderRequestService)
     {
-        $orderRequest = OrderRequest::with(['items.product'])->where('dealer_id', auth('dealer')->id())->find($id);
+        $orderRequest = OrderRequest::with(['items.product', 'dealer'])->where('dealer_id', auth('dealer')->id())->find($id);
         if (!$orderRequest || $orderRequest->items->count() === 0) {
             if ($orderRequest) {
                 $orderRequest->delete();
             }
             return redirect()->route('dealer.order-requests.index')->with('warning', 'Order request has no items and was removed.');
         }
-        $dealerId = auth('dealer')->id();
-        
-        $totalAmount = 0;
-        foreach($orderRequest->items as $item) {
-            $product = $item->product;
-            if ($product->is_manufacturer) {
-                try {
-                    $calc = $calculator->calculate($product->id, $dealerId);
-                    $price = $calc['dealer_price'];
-                } catch (\Exception $e) {
-                    $price = $product->discount_price > 0 ? $product->discount_price : $product->selling_price;
-                }
-            } else {
-                $price = $product->discount_price > 0 ? $product->discount_price : $product->selling_price;
-            }
-            $item->unit_price = $price;
-            $item->total_price = $price * $item->requested_qty;
-            $totalAmount += $item->total_price;
-        }
 
-        return view('dealer.order-requests.show', compact('orderRequest', 'totalAmount'));
+        $pricing = $orderRequestService->pricingForOrderRequest($orderRequest, 'requested', false);
+        $lineByItemId = collect($pricing['lines'])->keyBy('order_request_item_id');
+
+        return view('dealer.order-requests.show', compact('orderRequest', 'pricing', 'lineByItemId'));
     }
 
     public function destroy($id)

@@ -69,6 +69,7 @@
                             <th class="py-1">Unit Price</th>
                             <th class="py-1">Quantity</th>
                             <th class="py-1">Discount</th>
+                            <th class="py-1">Promo</th>
                             <th class="py-1">Total</th>
                         </tr>
                     </thead>
@@ -86,6 +87,15 @@
                             </td>
                             <td class="py-1">
                                 <span class="font-weight-bold">৳{{ number_format($item->discount, 2) }}</span>
+                            </td>
+                            <td class="py-1">
+                                <span class="font-weight-bold text-danger">
+                                    @if(($item->promotional_discount ?? 0) > 0)
+                                        -৳{{ number_format($item->promotional_discount, 2) }}
+                                    @else
+                                        —
+                                    @endif
+                                </span>
                             </td>
                             <td class="py-1">
                                 <span class="font-weight-bold">৳{{ number_format($item->subtotal, 2) }}</span>
@@ -245,7 +255,8 @@
                         <th style="width: 10%;">Qty</th>
                         <th style="width: 15%;">Unit Price</th>
                         <th style="width: 10%;">Discount</th>
-                        <th style="width: 15%;">Total Price</th>
+                        <th style="width: 10%;">Promo</th>
+                        <th style="width: 12%;">Total Price</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -256,6 +267,7 @@
                         <td class="text-center">{{ $item->quantity }}</td>
                         <td class="text-center">{{ number_format($item->unit_price, strpos($item->unit_price, '.') ? 2 : 0) }}</td>
                         <td class="text-center">{{ number_format($item->discount, strpos($item->discount, '.') ? 2 : 0) }}</td>
+                        <td class="text-center">{{ ($item->promotional_discount ?? 0) > 0 ? number_format($item->promotional_discount, 2) : '—' }}</td>
                         <td class="text-center">{{ number_format($item->subtotal, strpos($item->subtotal, '.') ? 2 : 0) }}</td>
                     </tr>
                     @endforeach

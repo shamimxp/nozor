@@ -89,6 +89,12 @@
                                 ৳ 0.00
                             </div>
                         </div>
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="font-weight-bold" style="font-size: 0.9rem; color: #4a5568;">Promotional Discount</span>
+                            <div class="text-danger font-weight-bolder text-right" style="font-size: 0.95rem;" id="cart-promotional-discount">
+                                - ৳ 0.00
+                            </div>
+                        </div>
                         <div class="mb-1">
                             <textarea class="form-control bg-white" id="cart-notes" rows="2" placeholder="Order Note..." style="border-radius: 8px; border: 1px solid #efeae2;"></textarea>
                         </div>
@@ -440,6 +446,7 @@
     const DEALER_CART_SESSION_TOKEN = @json($cartSessionToken ?? '');
 
     let cart = [];
+    const promotionalOffers = @json($promotionalOffers ?? []);
     let currentOffset = 0;
     let currentLimit = 35;
     let isLoading = false;
@@ -459,6 +466,40 @@
         } catch (e) {
             // Ignore storage errors (e.g., private mode / quota exceeded)
         }
+    }
+
+    function calcDealerLinePromo(unitPrice, quantity, productId) {
+        const qty = parseInt(quantity, 10) || 0;
+        const price = parseFloat(unitPrice) || 0;
+        const pid = parseInt(productId, 10);
+        let best = 0;
+        promotionalOffers.forEach(function (offer) {
+            if (parseInt(offer.product_id, 10) !== pid) return;
+            if (qty < parseInt(offer.from_qty, 10) || qty > parseInt(offer.to_qty, 10)) return;
+            const lineTotal = price * qty;
+            const value = parseFloat(offer.discount_value) || 0;
+            let discount = offer.offer_type === 'percent'
+                ? (lineTotal * value) / 100
+                : value * qty;
+            discount = Math.max(0, Math.min(discount, lineTotal));
+            if (discount > best) best = discount;
+        });
+        return Math.round(best * 100) / 100;
+    }
+
+    function getCartFinancials() {
+        let subtotal = 0;
+        let promotionalDiscount = 0;
+        cart.forEach(function (item) {
+            const qty = parseInt(item.qty, 10) || 0;
+            const price = parseFloat(item.price) || 0;
+            subtotal += qty * price;
+            promotionalDiscount += calcDealerLinePromo(price, qty, item.id);
+        });
+        subtotal = Math.round(subtotal * 100) / 100;
+        promotionalDiscount = Math.round(promotionalDiscount * 100) / 100;
+        const grandTotal = Math.max(0, Math.round((subtotal - promotionalDiscount) * 100) / 100);
+        return { subtotal, promotionalDiscount, grandTotal };
     }
 
     function loadCartFromStorage() {
@@ -660,14 +701,15 @@
         const tbody = $('#cart-items');
         tbody.empty();
 
-        let subtotal = 0;
-
         if (cart.length === 0) {
             tbody.html('<tr id="empty-cart-row"><td colspan="4" class="text-center py-5 text-muted"><i data-feather="shopping-cart" style="width: 40px; height: 40px; opacity: 0.2; margin-bottom: 10px;"></i><br>Cart is empty</td></tr>');
         } else {
             cart.forEach(item => {
                 let total = item.qty * item.price;
-                subtotal += total;
+                const linePromo = calcDealerLinePromo(item.price, item.qty, item.id);
+                const promoHint = linePromo > 0
+                    ? `<small class="text-danger d-block" style="font-size: 0.7rem;">Promo: -৳${linePromo.toFixed(2)}</small>`
+                    : '';
 
                 let imgHtml = item.image ?
                     `<img src="${item.image}" alt="${item.title}" style="width: 42px; height: 42px; object-fit: cover; border-radius: 6px; margin-right: 10px; border: 1px solid #e2e8f0; flex-shrink: 0;">` :
@@ -684,6 +726,7 @@
                                     <h4 class="cart__product_title text-truncate mb-0" style="font-size: 13px; font-weight: 600; color: #333333;" title="${item.title}">${item.title}</h4>
                                     <p class="product_cart_price mb-0">
                                         <span class="product_price_amount text-success font-weight-bold" style="font-size: 13px; color: #28c76f !important;">৳ ${item.price.toFixed(2)}</span>
+                                        ${promoHint}
                                     </p>
                                 </div>
                             </div>
@@ -716,8 +759,10 @@
 
         if (feather) { feather.replace({ width: 14, height: 14 }); }
 
-        $('#cart-subtotal').text('৳ ' + subtotal.toFixed(2));
-        $('#cart-total').text('৳ ' + subtotal.toFixed(2));
+        const financials = getCartFinancials();
+        $('#cart-subtotal').text('৳ ' + financials.subtotal.toFixed(2));
+        $('#cart-promotional-discount').text('- ৳ ' + financials.promotionalDiscount.toFixed(2));
+        $('#cart-total').text('৳ ' + financials.grandTotal.toFixed(2));
 
         saveCartToStorage();
     }

@@ -160,7 +160,11 @@
 @endsection
 
 @section('content')
-@inject('priceCalculator', 'App\Services\ProductPriceCalculator')
+@php
+    $grandTotal = $pricing['sub_total'] ?? 0;
+    $initialPromoTotal = $pricing['promotional_discount'] ?? 0;
+    $initialAfterNet = $pricing['grand_total'] ?? $grandTotal;
+@endphp
 
 <form action="{{ route('admin.order-requests.confirm', $orderRequest->id) }}" method="POST" id="confirmForm">
 @csrf
@@ -251,27 +255,18 @@
                         <th>Confirm Qty</th>
                         <th>Due Qty</th>
                         <th>Unit Price</th>
+                        <th>Promo Discount</th>
                         <th>Total</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @php $grandTotal = 0; @endphp
                     @foreach($orderRequest->items as $index => $item)
                     @php
                         $pendingQty = $item->requested_qty - $item->confirmed_qty;
-                        $unitPrice  = 0;
-                        if ($item->product) {
-                            if ($item->product->is_manufacturer == 1) {
-                                try {
-                                    $priceData = $priceCalculator->calculate($item->product_id, $orderRequest->dealer_id);
-                                    $unitPrice = $priceData['dealer_price'];
-                                } catch (\Exception $e) { $unitPrice = 0; }
-                            } else {
-                                $unitPrice = $item->product->selling_price ?? 0;
-                            }
-                        }
-                        $itemTotal  = $unitPrice * $pendingQty;
-                        $grandTotal += $itemTotal;
+                        $line = $lineByItemId->get($item->id);
+                        $unitPrice = $line['unit_price'] ?? 0;
+                        $linePromo = $pendingQty > 0 ? ($line['promotional_discount'] ?? 0) : 0;
+                        $itemTotal = $unitPrice * max(0, $pendingQty);
 
                         // Manufacture image
                         $mfgImage = null;
@@ -335,7 +330,11 @@
                         </td>
                         {{-- Unit Price --}}
                         <td class="font-weight-bold text-dark">{{ number_format($unitPrice, 0) }}</td>
-                        {{-- Row Total --}}
+                        {{-- Promo --}}
+                        <td>
+                            <span class="item-promo-text font-weight-bold text-danger" id="itemPromo{{ $index }}">{{ $linePromo > 0 ? number_format($linePromo, 0) : '—' }}</span>
+                        </td>
+                        {{-- Row Total (gross) --}}
                         <td>
                             <span class="item-total-text font-weight-bolder text-primary" id="itemTotal{{ $index }}">{{ number_format($itemTotal, 0) }}</span>
                         </td>
@@ -365,16 +364,16 @@
             <div class="col-md-5 order-1 order-md-2 mb-3 mb-md-0">
                 <div class="summary-panel">
                     <div class="summary-row">
-                        <span class="s-label">Total Amount</span>
+                        <span class="s-label">Sub Total</span>
                         <span class="s-value" id="summaryTotalAmount">{{ number_format($grandTotal, 0) }} <small class="text-muted" style="font-size:0.72rem;font-weight:600;">TK</small></span>
                     </div>
                     <div class="summary-row">
                         <span class="s-label">After Update Qty Amount</span>
-                        <span class="s-value" id="summaryAfterUpdateAmount">{{ number_format($grandTotal, 0) }} <small class="text-muted" style="font-size:0.72rem;font-weight:600;">TK</small></span>
+                        <span class="s-value" id="summaryAfterUpdateAmount">{{ number_format($initialAfterNet, 0) }} <small class="text-muted" style="font-size:0.72rem;font-weight:600;">TK</small></span>
                     </div>
                     <div class="summary-row">
                         <span class="s-label">Promotional Discount</span>
-                        <span class="s-value text-danger" id="summaryPromotionalDiscount">0 <small class="text-muted" style="font-size:0.72rem;font-weight:600;">TK</small></span>
+                        <span class="s-value text-danger" id="summaryPromotionalDiscount">{{ number_format($initialPromoTotal, 0) }} <small class="text-muted" style="font-size:0.72rem;font-weight:600;">TK</small></span>
                     </div>
                     <div class="summary-row">
                         <span class="s-label">Selected Total Amount</span>
@@ -451,6 +450,7 @@ $(document).ready(function () {
 
             const itemTotal = unitPrice * confirmQty;
             const linePromo = calcLinePromo(unitPrice, confirmQty, productId);
+            $('#itemPromo' + index).text(linePromo > 0 ? Math.round(linePromo).toLocaleString() : '—');
             $('#itemTotal' + index).text(Math.round(itemTotal).toLocaleString());
 
             const dueQty = pendingQty - confirmQty;

@@ -116,9 +116,9 @@ class PromotionalDiscountService
      * @param  array<int, array{product_id:int|string, quantity?:int|string, qty?:int|string, unit_price?:float|string, price?:float|string}>  $items
      * @return array{total: float, lines: array<int, array>}
      */
-    public function calculateForItems(array $items, ?Carbon $date = null): array
+    public function calculateForItems(array $items, ?Carbon $date = null, ?Collection $offers = null): array
     {
-        $offers = $this->activeOffers($date);
+        $offers = $offers ?? $this->activeOffers($date);
         $lines = [];
         $total = 0.0;
 
@@ -146,5 +146,86 @@ class PromotionalDiscountService
             'total' => round($total, 2),
             'lines' => $lines,
         ];
+    }
+
+    /**
+     * Scale an array of amounts so they sum exactly to $target.
+     *
+     * @param  array<int, float>  $amounts
+     * @return array<int, float>
+     */
+    public function scaleAmountsToTotal(array $amounts, float $target): array
+    {
+        $count = count($amounts);
+        if ($count === 0) {
+            return [];
+        }
+
+        $target = round(max(0, $target), 2);
+        if ($target <= 0) {
+            return array_fill(0, $count, 0.0);
+        }
+
+        $sum = array_sum($amounts);
+        if ($sum <= 0) {
+            return array_fill(0, $count, 0.0);
+        }
+
+        $scaled = [];
+        $allocated = 0.0;
+        $last = $count - 1;
+        foreach ($amounts as $i => $amount) {
+            if ($i === $last) {
+                $scaled[] = round($target - $allocated, 2);
+            } else {
+                $value = round(((float) $amount / $sum) * $target, 2);
+                $scaled[] = $value;
+                $allocated += $value;
+            }
+        }
+
+        return $scaled;
+    }
+
+    /**
+     * Split a stored header promotional_discount across item lines.
+     * Prefers product-wise offer calc; falls back to line-gross weights if offers no longer match.
+     *
+     * @param  array<int, array{product_id:int|string, quantity?:int|string, qty?:int|string, unit_price?:float|string, price?:float|string}>  $items
+     * @return array<int, float>
+     */
+    public function allocateHeaderToLines(array $items, float $headerTotal, ?Carbon $date = null): array
+    {
+        $count = count($items);
+        if ($count === 0) {
+            return [];
+        }
+
+        $headerTotal = round(max(0, $headerTotal), 2);
+        if ($headerTotal <= 0) {
+            return array_fill(0, $count, 0.0);
+        }
+
+        $calc = $this->calculateForItems($items, $date);
+        $discounts = array_map(fn ($line) => (float) ($line['discount'] ?? 0), $calc['lines']);
+        if (array_sum($discounts) > 0) {
+            return $this->scaleAmountsToTotal($discounts, $headerTotal);
+        }
+
+        $weights = [];
+        foreach ($items as $item) {
+            $qty = (int) ($item['quantity'] ?? $item['qty'] ?? 0);
+            $unitPrice = (float) ($item['unit_price'] ?? $item['price'] ?? 0);
+            $weights[] = max(0, $unitPrice * $qty);
+        }
+
+        if (array_sum($weights) > 0) {
+            return $this->scaleAmountsToTotal($weights, $headerTotal);
+        }
+
+        $out = array_fill(0, $count, 0.0);
+        $out[0] = $headerTotal;
+
+        return $out;
     }
 }

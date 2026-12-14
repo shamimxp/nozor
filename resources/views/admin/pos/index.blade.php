@@ -2663,6 +2663,20 @@ $(document).ready(function() {
         return Math.round(total * 100) / 100;
     }
 
+    function calcItemPromotionalDiscount(item) {
+        const qty = parseInt(item.quantity, 10) || 0;
+        const price = parseFloat(item.price) || 0;
+        const pid = parseInt(item.id, 10);
+        let best = 0;
+        promotionalOffers.forEach(function (offer) {
+            if (parseInt(offer.product_id, 10) !== pid) return;
+            if (qty < parseInt(offer.from_qty, 10) || qty > parseInt(offer.to_qty, 10)) return;
+            const amount = calcLinePromoDiscount(price, qty, offer);
+            if (amount > best) best = amount;
+        });
+        return Math.round(best * 100) / 100;
+    }
+
     // Normalize restored session items
     Object.keys(cart).forEach(function (key) {
         cart[key].discountType = normalizeDiscountType(cart[key].discountType);
@@ -2806,6 +2820,10 @@ $(document).ready(function() {
             const safeName = escapeHtml(item.name);
             const imgSrc = escapeHtml(item.image || "{{ asset('images/no-image.png') }}");
             const discInputValue = (item.discountAmount !== undefined && item.discountAmount !== null) ? item.discountAmount : 0;
+            const linePromo = calcItemPromotionalDiscount(item);
+            const promoHint = linePromo > 0
+                ? `<small class="text-danger d-block" style="font-size: 10.5px;">Promo: -৳${linePromo.toFixed(2)}</small>`
+                : '';
 
             const stockActionHtml = !item.isManufacturer
                 ? `<button type="button" class="btn-instant-stock open_stock_modal" data-id="${item.id}" title="Instant Stock Increase">
@@ -2832,6 +2850,7 @@ $(document).ready(function() {
                                     <span class="product_price_amount text-success fw-bold">৳ ${m.price.toFixed(2)}</span>
                                     ${stockSubInfo}
                                     <small class="text-danger ms-1 row_disc_hint" style="${m.discount > 0 ? '' : 'display:none;'}">(-৳${m.discount.toFixed(2)})</small>
+                                    ${promoHint}
                                 </p>
                             </div>
                         </div>

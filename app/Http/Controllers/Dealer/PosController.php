@@ -21,7 +21,8 @@ class PosController extends Controller
 
         $categories = Category::all();
         $subCategories = SubCategory::all();
-        return view('dealer.pos.index', compact('categories', 'subCategories', 'cartSessionToken'));
+        $promotionalOffers = app(\App\Services\PromotionalDiscountService::class)->activeOffersForFrontend();
+        return view('dealer.pos.index', compact('categories', 'subCategories', 'cartSessionToken', 'promotionalOffers'));
     }
 
     public function getProducts(Request $request, ProductPriceCalculator $calculator)

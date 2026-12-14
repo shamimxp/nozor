@@ -12,7 +12,7 @@ class PosOrderItem extends Model
 
     protected $fillable = [
         'pos_order_id', 'product_id', 'product_name', 'unit_price',
-        'quantity', 'subtotal', 'discount'
+        'quantity', 'subtotal', 'discount', 'promotional_discount'
     ];
 
     public function order()

@@ -69,7 +69,6 @@
                             <table class="table table-bordered text-nowrap">
                                 <tbody>
                                     <tr>
-                                    <tr>
                                         <td class="font-weight-bolder text-uppercase text-dark" style="width: 30%; font-size: 0.85rem; letter-spacing: 0.5px; border-top: none;">Request Status</td>
                                         <td style="border-top: none;">
                                             @php
@@ -83,8 +82,16 @@
                                         <td class="font-weight-bold text-dark">{{ $orderRequest->created_at->format('d M Y, h:i A') }}</td>
                                     </tr>
                                     <tr>
+                                        <td class="font-weight-bolder text-uppercase text-dark" style="font-size: 0.85rem; letter-spacing: 0.5px;">Sub Total</td>
+                                        <td class="font-weight-bold text-dark">{{ number_format($pricing['sub_total'], 2) }} Tk</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="font-weight-bolder text-uppercase text-dark" style="font-size: 0.85rem; letter-spacing: 0.5px;">Promotional Discount</td>
+                                        <td class="font-weight-bold text-danger">- {{ number_format($pricing['promotional_discount'], 2) }} Tk</td>
+                                    </tr>
+                                    <tr>
                                         <td class="font-weight-bolder text-uppercase text-dark" style="font-size: 0.85rem; letter-spacing: 0.5px;">Total Amount</td>
-                                        <td class="font-weight-bold text-dark">{{ number_format($totalAmount, 2) }} Tk</td>
+                                        <td class="font-weight-bold text-dark">{{ number_format($pricing['grand_total'], 2) }} Tk</td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -102,12 +109,19 @@
                                         <th class="py-2 text-dark font-weight-bolder text-uppercase" style="font-size: 0.9rem; letter-spacing: 0.5px;">Product</th>
                                         <th class="py-2 text-dark font-weight-bolder text-uppercase" style="font-size: 0.9rem; letter-spacing: 0.5px;">Unit Price</th>
                                         <th class="py-2 text-dark font-weight-bolder text-uppercase" style="font-size: 0.9rem; letter-spacing: 0.5px;">Quantity</th>
-                                        <th class="py-2 text-dark font-weight-bolder text-uppercase" style="font-size: 0.9rem; letter-spacing: 0.5px;">Total</th>
+                                        <th class="py-2 text-dark font-weight-bolder text-uppercase" style="font-size: 0.9rem; letter-spacing: 0.5px;">Promo Discount</th>
+                                        <th class="py-2 text-dark font-weight-bolder text-uppercase" style="font-size: 0.9rem; letter-spacing: 0.5px;">Line Total</th>
                                         <th class="py-2 text-dark font-weight-bolder text-uppercase" style="font-size: 0.9rem; letter-spacing: 0.5px;">Status</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     @foreach($orderRequest->items as $index => $item)
+                                        @php
+                                            $line = $lineByItemId->get($item->id);
+                                            $unitPrice = $line['unit_price'] ?? 0;
+                                            $linePromo = $line['promotional_discount'] ?? 0;
+                                            $lineGross = $line['line_subtotal'] ?? ($unitPrice * $item->requested_qty);
+                                        @endphp
                                         <tr>
                                             <td>{{ $index + 1 }}</td>
                                             <td>
@@ -125,9 +139,16 @@
                                                     @endif
                                                 </div>
                                             </td>
-                                            <td>{{ number_format($item->unit_price ?? 0, 2) }}</td>
+                                            <td>{{ number_format($unitPrice, 2) }}</td>
                                             <td>{{ $item->requested_qty }}</td>
-                                            <td>{{ number_format($item->total_price ?? 0, 2) }}</td>
+                                            <td class="text-danger font-weight-bold">
+                                                @if($linePromo > 0)
+                                                    - {{ number_format($linePromo, 2) }}
+                                                @else
+                                                    —
+                                                @endif
+                                            </td>
+                                            <td class="font-weight-bold">{{ number_format($lineGross, 2) }}</td>
                                             <td>
                                                 @if($item->requested_qty == $item->confirmed_qty)
                                                     <span class="text-success">Confirmed</span>
@@ -151,9 +172,17 @@
                             </div>
                             <div class="col-md-6 d-flex justify-content-end order-md-2 order-1">
                                 <div class="invoice-total-wrapper">
+                                    <div class="invoice-total-item d-flex justify-content-between mb-50">
+                                        <p class="invoice-total-title mb-0 text-muted">Sub Total:</p>
+                                        <span class="font-weight-bold text-dark">{{ number_format($pricing['sub_total'], 2) }} Tk</span>
+                                    </div>
+                                    <div class="invoice-total-item d-flex justify-content-between mb-50">
+                                        <p class="invoice-total-title mb-0 text-muted">Promotional Discount:</p>
+                                        <span class="font-weight-bold text-danger">- {{ number_format($pricing['promotional_discount'], 2) }} Tk</span>
+                                    </div>
                                     <div class="invoice-total-item d-flex align-items-center">
-                                        <p class="invoice-total-title mb-0 mr-1 text-dark">Total Amount:</p>
-                                        <h3 class="invoice-total-amount mb-0 text-dark font-weight-bolder">{{ number_format($totalAmount, 0) }}TK</h3>
+                                        <p class="invoice-total-title mb-0 mr-1 text-dark">Grand Total:</p>
+                                        <h3 class="invoice-total-amount mb-0 text-dark font-weight-bolder">{{ number_format($pricing['grand_total'], 2) }} Tk</h3>
                                     </div>
                                 </div>
                             </div>

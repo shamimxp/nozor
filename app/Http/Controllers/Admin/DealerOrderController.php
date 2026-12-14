@@ -350,6 +350,9 @@ class DealerOrderController extends Controller
                 \Carbon\Carbon::parse($request->order_date)
             );
             $promotionalDiscount = (float) $promoCalc['total'];
+            foreach ($cartItems as $i => $row) {
+                $cartItems[$i]['promotional_discount'] = (float) ($promoCalc['lines'][$i]['discount'] ?? 0);
+            }
             $grandTotal     = max(0, ($subTotal - $discount - $promotionalDiscount) + $carryingCharge);
             $paid           = (float) ($request->paid ?? 0);
             $due            = max(0, $grandTotal - $paid);
@@ -693,6 +696,9 @@ class DealerOrderController extends Controller
                 \Carbon\Carbon::parse($request->order_date)
             );
             $promotionalDiscount = (float) $promoCalc['total'];
+            foreach ($cartItems as $i => $row) {
+                $cartItems[$i]['promotional_discount'] = (float) ($promoCalc['lines'][$i]['discount'] ?? 0);
+            }
             $grandTotal     = max(0, ($subTotal - $discount - $promotionalDiscount) + $carryingCharge);
             $currentPaid    = (float) ($order->paid ?? 0);
             $due            = max(0, $grandTotal - $currentPaid);
@@ -888,6 +894,11 @@ class DealerOrderController extends Controller
                 $order->order_date ? \Carbon\Carbon::parse($order->order_date) : null
             );
             $promotionalDiscount = (float) $promoCalc['total'];
+            foreach ($order->items->values() as $i => $row) {
+                $row->update([
+                    'promotional_discount' => (float) ($promoCalc['lines'][$i]['discount'] ?? 0),
+                ]);
+            }
             $grandTotal = max(0, ($subTotal - (float) $order->discount - $promotionalDiscount) + (float) $order->carrying_charge);
             $due = max(0, $grandTotal - (float) $order->paid);
 

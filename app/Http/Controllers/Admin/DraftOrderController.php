@@ -254,14 +254,21 @@ class DraftOrderController extends Controller
 
                 $discount = (float) ($request->discount ?? 0);
                 $carrying = (float) ($request->carrying_charge ?? 0);
+                $freshItems = $draftOrder->items()->get();
                 $promoCalc = app(\App\Services\PromotionalDiscountService::class)->calculateForItems(
-                    $draftOrder->items()->get()->map(fn ($it) => [
+                    $freshItems->map(fn ($it) => [
                         'product_id' => $it->product_id,
                         'qty' => $it->qty,
                         'price' => $it->unit_price,
-                    ])->all()
+                    ])->all(),
+                    now()
                 );
                 $promotionalDiscount = (float) $promoCalc['total'];
+                foreach ($freshItems->values() as $i => $it) {
+                    $it->update([
+                        'promotional_discount' => (float) ($promoCalc['lines'][$i]['discount'] ?? 0),
+                    ]);
+                }
                 $grandTotal = max(0, ($subTotal - $discount - $promotionalDiscount) + $carrying);
 
                 $draftOrder->update([
@@ -323,9 +330,15 @@ class DraftOrderController extends Controller
                             'product_id' => $it->product_id,
                             'qty' => $it->qty,
                             'price' => $it->unit_price,
-                        ])->all()
+                        ])->all(),
+                        now()
                     );
                     $promotionalDiscount = (float) $promoCalc['total'];
+                    foreach ($remainingItems->values() as $i => $it) {
+                        $it->update([
+                            'promotional_discount' => (float) ($promoCalc['lines'][$i]['discount'] ?? 0),
+                        ]);
+                    }
                     $grandTotal = max(0, ($newSubTotal - (float) $draftOrder->discount - $promotionalDiscount) + (float) $draftOrder->carrying_charge);
                     $draftOrder->update([
                         'sub_total' => $newSubTotal,
@@ -427,10 +440,17 @@ class DraftOrderController extends Controller
                 'product_id' => $it->product_id,
                 'qty' => $it->qty,
                 'price' => $it->unit_price,
-            ])->all()
+            ])->all(),
+            now()
         );
 
         $promotionalDiscount = (float) $promoCalc['total'];
+        foreach ($draftOrder->items->values() as $i => $it) {
+            $linePromo = (float) ($promoCalc['lines'][$i]['discount'] ?? 0);
+            if ((float) ($it->promotional_discount ?? 0) !== $linePromo) {
+                $it->forceFill(['promotional_discount' => $linePromo])->save();
+            }
+        }
         $discount = (float) ($draftOrder->discount ?? 0);
         $carrying = (float) ($draftOrder->carrying_charge ?? 0);
         $subTotal = (float) $draftOrder->sub_total;

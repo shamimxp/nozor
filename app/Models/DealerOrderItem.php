@@ -11,7 +11,7 @@ class DealerOrderItem extends Model
     use HasFactory, TracksSoftDeletion;
 
     protected $fillable = [
-        'dealer_order_id', 'product_id', 'qty', 'price', 'total', 'confirm_qty', 'note'
+        'dealer_order_id', 'product_id', 'qty', 'price', 'total', 'promotional_discount', 'confirm_qty', 'note'
     ];
 
     public function dealerOrder()

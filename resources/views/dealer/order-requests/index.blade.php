@@ -29,6 +29,7 @@
                                         <th>Request ID</th>
                                         <th>Request Date</th>
                                         <th>Total Items</th>
+                                        <th>Total Amount</th>
                                         <th>Note</th>
                                         <th>Status</th>
                                         <th>Action</th>
@@ -65,6 +66,7 @@
                     }},
                     { data: 'request_date', name: 'request_date', searchable: false },
                     { data: 'total_items', name: 'total_items', searchable: false },
+                    { data: 'total_amount', name: 'total_amount', searchable: false, orderable: false },
                     { data: 'note', name: 'note' },
                     { data: 'status', name: 'status' },
                     { data: 'action', name: 'action', orderable: false, searchable: false }

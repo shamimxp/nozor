@@ -104,6 +104,7 @@
                                 <th class="py-1">Product</th>
                                 <th class="py-1">Rate</th>
                                 <th class="py-1 text-center">Qty</th>
+                                <th class="py-1 text-right">Promo</th>
                                 <th class="py-1 text-right">Total</th>
                                 <th class="py-1">Note</th>
                                 <th class="py-1">Worker</th>
@@ -182,6 +183,15 @@
                                 </td>
                                 <td class="py-1 text-center">
                                     <span class="font-weight-bold">{{ $item->qty }}</span>
+                                </td>
+                                <td class="py-1 text-right">
+                                    <span class="font-weight-bold text-danger">
+                                        @if(($item->promotional_discount ?? 0) > 0)
+                                            -৳{{ number_format($item->promotional_discount, 2) }}
+                                        @else
+                                            —
+                                        @endif
+                                    </span>
                                 </td>
                                 <td class="py-1 text-right">
                                     <span class="font-weight-bold">৳{{ number_format($item->total, 2) }}</span>
@@ -439,8 +449,9 @@
                         <th style="width: 45%; text-align: left;">Product Name</th>
                         <th style="width: 10%;">Req. Qty</th>
                         <th style="width: 10%;">Conf. Qty</th>
-                        <th style="width: 15%;">Unit Price</th>
-                        <th style="width: 15%;">Total Price</th>
+                        <th style="width: 12%;">Unit Price</th>
+                        <th style="width: 12%;">Promo</th>
+                        <th style="width: 12%;">Total Price</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -451,6 +462,7 @@
                         <td class="text-center">{{ $item->qty }}</td>
                         <td class="text-center">{{ $item->qty }}</td>
                         <td class="text-center">{{ number_format($item->price, strpos($item->price, '.') ? 2 : 0) }}</td>
+                        <td class="text-center">{{ ($item->promotional_discount ?? 0) > 0 ? number_format($item->promotional_discount, 2) : '—' }}</td>
                         <td class="text-center">{{ number_format($item->total, strpos($item->total, '.') ? 2 : 0) }}</td>
                     </tr>
                     @endforeach

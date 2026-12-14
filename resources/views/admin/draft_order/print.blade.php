@@ -280,8 +280,9 @@
                 <th style="width: 5%;">SL</th>
                 <th style="width: 50%;" class="text-left">Product Name</th>
                 <th style="width: 15%;">Unit Price</th>
-                <th style="width: 15%;">Quantity</th>
-                <th style="width: 15%;">Total (BDT)</th>
+                <th style="width: 12%;">Quantity</th>
+                <th style="width: 12%;">Promo</th>
+                <th style="width: 14%;">Total (BDT)</th>
             </tr>
         </thead>
         <tbody>
@@ -291,6 +292,7 @@
                     <td class="text-left">{{ $item->product->name ?? 'N/A' }}</td>
                     <td class="text-right">{{ number_format($item->unit_price, 2) }}</td>
                     <td class="text-center">{{ $item->qty }}</td>
+                    <td class="text-right">{{ ($item->promotional_discount ?? 0) > 0 ? number_format($item->promotional_discount, 2) : '—' }}</td>
                     <td class="text-right">{{ number_format($item->total, 2) }}</td>
                 </tr>
             @endforeach
