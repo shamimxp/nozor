@@ -36,6 +36,36 @@
             transition: all 0.22s ease;
             cursor: pointer;
             position: relative;
+            padding: 0 0 10px 0;
+            min-height: 260px;
+        }
+
+        .product_thumb {
+            width: 100%;
+            max-width: none;
+            aspect-ratio: 1 / 1;
+            padding: 1px;
+            margin: 0 0 8px 0;
+            border-radius: 10px 10px 0 0;
+            background: #f4f5f7;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .product_thumb img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+        }
+
+        .product_title {
+            padding: 4px 10px 4px;
+            font-size: 15px;
+            line-height: 21px;
+            min-height: 42px;
         }
 
         /* Hover: lift + border highlight + image zoom */
@@ -121,11 +151,11 @@
 
         .pos__product_wrapper {
             overflow-y: auto;
-            max-height: calc(100vh - 250px);
-            padding-bottom: 20px;
+            max-height: max(650px, calc(100vh - 185px));
+            padding-bottom: 12px;
             display: grid;
-            grid-template-columns: repeat(5, minmax(0, 1fr));
-            gap: 12px;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 14px;
         }
 
         @media (min-width: 992px) and (max-width: 1199.98px) {
@@ -198,7 +228,7 @@
         .product_meta_footer {
             width: 100%;
             margin-top: auto;
-            padding-top: 8px;
+            padding: 8px 10px 0;
             border-top: 1px dashed #eef0f4;
             display: flex;
             align-items: center;
@@ -1769,7 +1799,7 @@
                         </div>
                     </div>
                     <!-- pos product -->
-                    <div class="pos__product_wrapper mt-5" id="pos_product_list">
+                    <div class="pos__product_wrapper mt-3" id="pos_product_list">
                         <!-- Products will be loaded here via AJAX -->
                     </div>
                     <div id="load_more_loader" class="text-center my-3" style="display: none;">

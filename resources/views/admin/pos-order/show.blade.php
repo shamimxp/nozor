@@ -75,9 +75,29 @@
                     </thead>
                     <tbody>
                         @foreach($order->items as $item)
+                        @php
+                            $productImg = ($item->product && $item->product->featured_image)
+                                ? asset(trim(config('imagepath.product'), '/') . '/' . ltrim($item->product->featured_image, '/'))
+                                : null;
+                        @endphp
                         <tr>
                             <td class="py-1">
-                                <p class="card-text font-weight-bold mb-25">{{ $item->product_name }}</p>
+                                <div class="d-flex align-items-center">
+                                    @if($productImg)
+                                        <img src="{{ $productImg }}" alt="{{ $item->product_name }}" width="40" height="40"
+                                            class="img-preview-trigger mr-1"
+                                            data-preview-url="{{ $productImg }}"
+                                            data-preview-title="{{ $item->product_name }} (Product Image)"
+                                            title="Click to zoom image"
+                                            style="border-radius: 4px; object-fit: cover; border: 1px solid #e5e7eb; flex-shrink: 0;"
+                                            onerror="this.src='{{ asset('images/no-image.png') }}'">
+                                    @else
+                                        <img src="{{ asset('images/no-image.png') }}" alt="No Image" width="40" height="40"
+                                            class="mr-1"
+                                            style="border-radius: 4px; object-fit: cover; border: 1px solid #e5e7eb; flex-shrink: 0;">
+                                    @endif
+                                    <p class="card-text font-weight-bold mb-0">{{ $item->product_name }}</p>
+                                </div>
                             </td>
                             <td class="py-1">
                                 <span class="font-weight-bold">৳{{ number_format($item->unit_price, 2) }}</span>
@@ -332,6 +352,8 @@
             </div>
         </div>
     </div>
+
+@include('admin.partials.image-preview-modal')
 @endsection
 
 @push('scripts')

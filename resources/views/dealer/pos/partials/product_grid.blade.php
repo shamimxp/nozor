@@ -16,23 +16,23 @@
                 </div>
             @endif
 
-            <div class="card-body p-1 d-flex flex-column justify-content-between">
-                <div>
-                    <div class="mb-50" style="height: 100px; background:#f8f9fa; border-radius: 8px; display:flex; flex-direction:column; align-items:center; justify-content:center;">
-                        @if($product->featured_image)
-                            <img src="{{ asset(config('imagepath.product') . '/' . ltrim($product->featured_image, '/')) }}" style="max-height: 100%; max-width: 100%; object-fit: contain;">
-                        @else
-                            <i data-feather="image" style="width: 24px; height: 24px; opacity:0.3" class="mb-25"></i>
-                            <p class="mb-0 font-weight-bolder" style="font-size: 0.8rem; opacity:0.5">NO IMAGE</p>
-                        @endif
-                    </div>
-                    <h6 class="font-weight-bolder text-dark mb-25" style="font-size: 0.75rem; height: 32px; overflow: hidden; line-height: 1.1;" title="{{ $product->name }}">{{ $product->name }}</h6>
-                </div>
-                <div class="d-flex justify-content-center align-items-center mt-50">
-                    @if($product->pos_original_price && $product->pos_original_price > $product->pos_price)
-                        <del class="text-muted mr-25" style="font-size: 0.65rem;">৳{{ $product->pos_original_price }}</del>
+            <div class="card-body p-0 d-flex flex-column justify-content-between">
+                <div style="width: 100%; aspect-ratio: 1 / 1; padding: 1px; background:#f8f9fa; display:flex; flex-direction:column; align-items:center; justify-content:center; overflow:hidden;">
+                    @if($product->featured_image)
+                        <img src="{{ asset(config('imagepath.product') . '/' . ltrim($product->featured_image, '/')) }}" style="width: 100%; height: 100%; object-fit: contain; display: block;">
+                    @else
+                        <i data-feather="image" style="width: 28px; height: 28px; opacity:0.3" class="mb-25"></i>
+                        <p class="mb-0 font-weight-bolder" style="font-size: 0.85rem; opacity:0.5">NO IMAGE</p>
                     @endif
-                    <span class="font-weight-bolder" style="font-size: 0.8rem; color: #0F172A;">৳{{ $product->pos_price }}</span>
+                </div>
+                <div class="d-flex flex-column justify-content-between flex-grow-1" style="padding: 8px 10px 10px;">
+                    <h6 class="font-weight-bolder text-dark mb-25" style="font-size: 0.95rem; line-height: 1.3; min-height: 2.6em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;" title="{{ $product->name }}">{{ $product->name }}</h6>
+                    <div class="d-flex justify-content-center align-items-center mt-50">
+                        @if($product->pos_original_price && $product->pos_original_price > $product->pos_price)
+                            <del class="text-muted mr-25" style="font-size: 0.65rem;">৳{{ $product->pos_original_price }}</del>
+                        @endif
+                        <span class="font-weight-bolder" style="font-size: 0.8rem; color: #0F172A;">৳{{ $product->pos_price }}</span>
+                    </div>
                 </div>
             </div>
         </div>

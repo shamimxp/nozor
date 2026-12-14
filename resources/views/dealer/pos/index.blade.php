@@ -27,10 +27,10 @@
                         </div>
                     </form>
 
-                    <hr class="mt-1 mb-2">
+                    <hr class="my-1">
 
                     <!-- Product Grid -->
-                    <div id="product-scroll-area" style="overflow-y: auto; max-height: calc(85vh - 100px); overflow-x: hidden;">
+                    <div id="product-scroll-area" style="overflow-y: auto; max-height: max(650px, calc(100vh - 185px)); overflow-x: hidden;">
                         <div class="row match-height" id="product-grid">
                             <!-- Products will be loaded here via AJAX -->
                         </div>
@@ -117,15 +117,15 @@
 <link rel="stylesheet" href="{{ asset('admin/pos/assets/css/fontawesome.min.css') }}">
 <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
 <style>
-/* 5 products per row on desktop */
+/* 4 products per row on desktop */
 .col-pos-5 {
     position: relative;
     width: 100%;
 }
 @media (min-width: 992px) {
     .col-pos-5 {
-        flex: 0 0 20% !important;
-        max-width: 20% !important;
+        flex: 0 0 25% !important;
+        max-width: 25% !important;
     }
 }
 @media (min-width: 768px) and (max-width: 991.98px) {
