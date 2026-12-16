@@ -402,6 +402,14 @@
                 </a>
             </li>
             @endcan
+            @can('dealer_incentive.list')
+            <li class="nav-item {{ Route::is('admin.dealer-incentives*') ? 'active' : '' }}">
+                <a class="d-flex align-items-center" href="{{ route('admin.dealer-incentives.index') }}">
+                    <i data-feather="award"></i>
+                    <span class="menu-title text-truncate">Dealer Incentives</span>
+                </a>
+            </li>
+            @endcan
             @can('worker_balance.list')
             <li class="nav-item {{ Route::is('admin.worker-balance-sheet*') ? 'active' : '' }}">
                 <a class="d-flex align-items-center" href="{{route('admin.worker-balance-sheet.index')}}">

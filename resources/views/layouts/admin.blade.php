@@ -113,10 +113,13 @@
 @stack('scripts')
 <script>
     function applyFieldoraIcons() {
-        // 1. Set Card Title Icons across ALL blade pages
+        // 1. Set Card Title Icons across ALL blade pages (skip stat cards & titles that already have an icon)
         $('.card-title').each(function() {
             var $title = $(this);
-            if ($title.find('.fieldora-title-badge').length === 0 && !$title.closest('.fieldora-stat-card').length) {
+            var $header = $title.closest('.card-header');
+            var hasExistingIcon = $title.find('.fieldora-title-badge, i, svg').length > 0;
+            var isStatCard = $title.closest('.fieldora-stat-card, .card-statistics').length > 0 || ($header.length > 0 && $header.find('.avatar').length > 0);
+            if (!hasExistingIcon && !isStatCard) {
                 var text = $title.text().trim().toLowerCase();
                 var iconName = 'grid'; // default FieldOra SaaS icon
                 

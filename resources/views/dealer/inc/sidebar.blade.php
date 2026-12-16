@@ -24,6 +24,12 @@
                     <span class="menu-title text-truncate">My Wallet</span>
                 </a>
             </li>
+            <li class="{{ Route::is('dealer.incentives*') ? 'active' : '' }} nav-item">
+                <a class="d-flex align-items-center" href="{{ route('dealer.incentives.index') }}">
+                    <i data-feather="award"></i>
+                    <span class="menu-title text-truncate">My Incentives</span>
+                </a>
+            </li>
             <li class="{{ Route::is('dealer.payments*') ? 'active' : '' }} nav-item">
                 <a class="d-flex align-items-center" href="{{ route('dealer.payments.index') }}">
                     <i data-feather="dollar-sign"></i>

@@ -13,7 +13,7 @@
 
 @section('content')
 <!-- Metrics Overview -->
-<div class="row">
+<div class="row match-height">
     <div class="col-lg-3 col-sm-6 col-12">
         <div class="card shadow-sm border-0 border-left-success" style="border-left: 4px solid #28c76f !important;">
             <div class="card-header d-flex justify-content-between pb-0">

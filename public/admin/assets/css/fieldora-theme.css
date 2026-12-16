@@ -1526,3 +1526,88 @@ body,
     touch-action: pan-x pan-y pinch-zoom !important;
     -ms-touch-action: pan-x pan-y pinch-zoom !important;
 }
+
+/* 16. Global Equal-Height Stat Cards & Responsive Layout Consistency (All Panels) */
+.row.match-height > [class*="col-"],
+.row:has(> [class*="col-"] > .card > .card-header .avatar) > [class*="col-"],
+.row:has(> [class*="col-"] > .card.card-statistics) > [class*="col-"],
+.row:has(> [class*="col-"] > .card.fieldora-stat-card) > [class*="col-"] {
+    display: flex;
+    flex-direction: column;
+}
+
+.row.match-height > [class*="col-"] > .card,
+.row:has(> [class*="col-"] > .card > .card-header .avatar) > [class*="col-"] > .card,
+.row:has(> [class*="col-"] > .card.card-statistics) > [class*="col-"] > .card,
+.row:has(> [class*="col-"] > .card.fieldora-stat-card) > [class*="col-"] > .card {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+}
+
+/* Stat card header with avatar: keep title + icon strictly on one horizontal line */
+.card > .card-header:has(.avatar) {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 10px;
+    min-height: 60px;
+    padding-top: 1rem !important;
+    padding-bottom: 0.5rem !important;
+}
+
+.card > .card-header:has(.avatar) .card-title {
+    margin-bottom: 0 !important;
+    min-width: 0;
+    line-height: 1.3;
+    font-size: 0.78rem !important;
+    letter-spacing: 0.03em;
+}
+
+.card > .card-header:has(.avatar) .avatar {
+    flex-shrink: 0 !important;
+    margin: 0 !important;
+}
+
+.card:has(> .card-header .avatar) > .card-body,
+.card.card-statistics > .card-body,
+.card.fieldora-stat-card > .card-body {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.card:has(> .card-header .avatar) > .card-body h3,
+.card.card-statistics > .card-body h3,
+.card.fieldora-stat-card > .card-body h3 {
+    line-height: 1.25;
+    word-break: break-word;
+}
+
+/* Prevent Select2 and date inputs from overflowing narrow filter columns */
+.select2-container {
+    max-width: 100% !important;
+}
+
+input[type="date"].form-control {
+    min-width: 0;
+}
+
+@media (max-width: 767.98px) {
+    .card > .card-header {
+        flex-wrap: wrap !important;
+        gap: 8px;
+    }
+
+    .card > .card-header:has(.avatar) {
+        flex-wrap: nowrap !important;
+    }
+
+    .card > .card-header > .d-flex.justify-content-between {
+        flex-wrap: wrap !important;
+        gap: 8px;
+    }
+}

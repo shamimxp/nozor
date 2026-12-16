@@ -425,6 +425,7 @@ class DealerWalletService
 
         $deliveredOrders = $orders->where('status', 'delivered');
         $walletTxns = DealerWalletTransaction::where('dealer_id', $dealerId)->get();
+        $totalIncentives = (float) $walletTxns->where('type', 'credit')->where('payment_method', 'incentive')->sum('amount');
 
         return [
             'wallet_balance'     => (float) ($dealer->wallet_balance ?? 0.00),
@@ -435,6 +436,7 @@ class DealerWalletService
             'delivered_due'      => (float) $deliveredOrders->sum('due'),
             'total_credit'       => (float) $walletTxns->where('type', 'credit')->sum('amount'),
             'total_debit'        => (float) $walletTxns->where('type', 'debit')->sum('amount'),
+            'total_incentives'   => $totalIncentives,
         ];
     }
 }

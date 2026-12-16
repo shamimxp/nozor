@@ -39,6 +39,11 @@ class Dealer extends Authenticatable
         return $this->hasMany(DealerWalletTransaction::class, 'dealer_id');
     }
 
+    public function incentives()
+    {
+        return $this->hasMany(DealerIncentive::class, 'dealer_id');
+    }
+
     public function collections()
     {
         return $this->morphMany(Collection::class, 'party');

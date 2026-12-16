@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Dealer;
 use App\Http\Controllers\Controller;
 use App\Models\Collection;
 use App\Models\Dealer;
+use App\Models\DealerIncentive;
 use App\Models\DealerOrder;
 use App\Models\DealerWalletTransaction;
 use App\Models\DealerOrderPayment;
@@ -42,6 +43,12 @@ class WalletController extends Controller
                 ->addColumn('date', fn($r) => $r->created_at->format('d M, Y h:i A'))
                 ->addColumn('type_badge', function ($r) {
                     if ($r->type === 'credit') {
+                        if ($r->payment_method === 'incentive') {
+                            return '<span class="badge badge-light-primary font-weight-bold"><i data-feather="award" class="mr-25"></i> Yearly Incentive (Credit)</span>';
+                        }
+                        if ($r->payment_method === 'wallet_return') {
+                            return '<span class="badge badge-light-info font-weight-bold"><i data-feather="rotate-ccw" class="mr-25"></i> Return Refund (Credit)</span>';
+                        }
                         return '<span class="badge badge-light-success font-weight-bold"><i data-feather="arrow-down-left" class="mr-25"></i> Deposit (Credit)</span>';
                     }
                     return '<span class="badge badge-light-danger font-weight-bold"><i data-feather="arrow-up-right" class="mr-25"></i> Order Payment (Debit)</span>';
@@ -192,5 +199,34 @@ class WalletController extends Controller
 
         $pdf = Pdf::loadView('admin.collections.receipt_pdf', $data);
         return $pdf->download('money_receipt_' . $collection->collection_no . '.pdf');
+    }
+
+    /**
+     * Dealer "My Incentives" page (yearly incentive history & summary).
+     */
+    public function incentives()
+    {
+        $dealerId = auth('dealer')->id();
+        $dealer = Dealer::findOrFail($dealerId);
+        $summary = $this->walletService->getDealerSummary($dealerId);
+
+        $incentives = DealerIncentive::with('walletTransaction')
+            ->where('dealer_id', $dealerId)
+            ->orderByDesc('incentive_year')
+            ->latest('id')
+            ->get();
+
+        $totalCredited = (float) $incentives->where('status', DealerIncentive::STATUS_CREDITED)->sum('calculated_amount');
+        $creditedYearsCount = $incentives->where('status', DealerIncentive::STATUS_CREDITED)->count();
+        $pendingAmount = (float) $incentives->where('status', DealerIncentive::STATUS_PENDING)->sum('calculated_amount');
+
+        return view('dealer.wallet.incentives', compact(
+            'dealer',
+            'summary',
+            'incentives',
+            'totalCredited',
+            'creditedYearsCount',
+            'pendingAmount'
+        ));
     }
 }

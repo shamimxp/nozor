@@ -257,6 +257,13 @@ Route::group(['middleware' => ['auth:admin']], function () {
     Route::get('/dealer-wallets', [\App\Http\Controllers\Admin\DealerWalletController::class, 'index'])->name('admin.dealer-wallets.index');
     Route::get('/dealer-wallets/{id}', [\App\Http\Controllers\Admin\DealerWalletController::class, 'show'])->name('admin.dealer-wallets.show');
     Route::post('/dealer-wallets/{id}/deposit', [\App\Http\Controllers\Admin\DealerWalletController::class, 'deposit'])->name('admin.dealer-wallets.deposit');
+
+    // Dealer Yearly Incentives module
+    Route::get('/dealer-incentives', [\App\Http\Controllers\Admin\DealerIncentiveController::class, 'index'])->name('admin.dealer-incentives.index');
+    Route::get('/dealer-incentives/preview', [\App\Http\Controllers\Admin\DealerIncentiveController::class, 'preview'])->name('admin.dealer-incentives.preview');
+    Route::post('/dealer-incentives', [\App\Http\Controllers\Admin\DealerIncentiveController::class, 'store'])->name('admin.dealer-incentives.store');
+    Route::post('/dealer-incentives/{id}/approve', [\App\Http\Controllers\Admin\DealerIncentiveController::class, 'approve'])->name('admin.dealer-incentives.approve');
+    Route::post('/dealer-incentives/{id}/cancel', [\App\Http\Controllers\Admin\DealerIncentiveController::class, 'cancel'])->name('admin.dealer-incentives.cancel');
     //Inventory Purchase module
     Route::get('/inventory-purchase/vendor-history-pdf', [\App\Http\Controllers\Admin\InventoryPurchaseController::class, 'vendorHistoryPdf'])->name('admin.inventory-purchase.vendor-history-pdf');
     Route::get('/inventory-purchase/vendor-history', [\App\Http\Controllers\Admin\InventoryPurchaseController::class, 'vendorHistory'])->name('admin.inventory-purchase.vendor-history');

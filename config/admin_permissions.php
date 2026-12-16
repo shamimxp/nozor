@@ -155,6 +155,10 @@ return [
             'label' => 'Dealer Wallets',
             'actions' => ['list', 'create', 'edit', 'show'],
         ],
+        'dealer_incentive' => [
+            'label' => 'Dealer Incentives',
+            'actions' => ['list', 'create', 'edit', 'show'],
+        ],
         'worker_balance' => [
             'label' => 'Worker Balance',
             'actions' => ['list', 'show', 'create', 'edit'],

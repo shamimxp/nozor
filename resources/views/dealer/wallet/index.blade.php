@@ -44,7 +44,7 @@
 
 @section('content')
 <!-- Financial Summary Cards -->
-<div class="row">
+<div class="row match-height">
     <div class="col-xl-3 col-md-6 col-12">
         <div class="card card-statistics shadow-sm border-0 border-left-info" style="border-left: 4px solid #00cfe8 !important;">
             <div class="card-body">
@@ -60,6 +60,13 @@
                     </div>
                 </div>
                 <small class="text-muted">Available credit for orders</small>
+                @if(($summary['total_incentives'] ?? 0) > 0)
+                    <div class="mt-25">
+                        <a href="{{ route('dealer.incentives.index') }}" class="badge badge-light-primary">
+                            Incentives Earned: ৳ {{ number_format($summary['total_incentives'], 2) }}
+                        </a>
+                    </div>
+                @endif
             </div>
         </div>
     </div>

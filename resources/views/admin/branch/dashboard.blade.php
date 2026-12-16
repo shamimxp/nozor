@@ -1,29 +1,24 @@
 @extends('layouts.admin')
 @section('title', $branch->name . ' — Branch Dashboard')
 
-@section('content')
-    <!-- Content Header Row -->
-    <div class="content-header row">
-        <div class="content-header-left col-md-8 col-12 mb-2">
-            <div class="row breadcrumbs-top">
-                <div class="col-12">
-                    <h2 class="content-header-title float-left mb-0">{{ $branch->name }} Dashboard</h2>
-                    <div class="breadcrumb-wrapper">
-                        <ol class="breadcrumb">
-                            <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Main Dashboard</a></li>
-                            <li class="breadcrumb-item"><a href="{{ route('admin.branch.index') }}">Branches</a></li>
-                            <li class="breadcrumb-item active">{{ $branch->name }}</li>
-                        </ol>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="content-header-right text-md-right col-md-4 col-12 mb-1">
-            <span class="badge badge-light-primary py-50 px-1 font-weight-bold">
-                <i data-feather="calendar" class="mr-50" style="width: 14px; height: 14px;"></i> {{ $filter['label'] }}
-            </span>
-        </div>
+@section('breadcrumb')
+    <h2 class="content-header-title float-left mb-0">{{ $branch->name }} Dashboard</h2>
+    <div class="breadcrumb-wrapper">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Main Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="{{ route('admin.branch.index') }}">Branches</a></li>
+            <li class="breadcrumb-item active">{{ $branch->name }}</li>
+        </ol>
     </div>
+@endsection
+
+@section('content-header-right')
+    <span class="badge badge-light-primary py-50 px-1 font-weight-bold">
+        <i data-feather="calendar" class="mr-50" style="width: 14px; height: 14px;"></i> {{ $filter['label'] }}
+    </span>
+@endsection
+
+@section('content')
 
     <section id="branch-analytical-dashboard">
         <!-- FieldOra Branch Header Banner -->
