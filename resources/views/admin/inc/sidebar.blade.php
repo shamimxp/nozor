@@ -19,9 +19,26 @@
                 <a class="d-flex align-items-center" href="#"><i data-feather="git-branch"></i><span class="menu-title text-truncate">Branch System</span></a>
                 <ul class="menu-content">
                     @can('branch.list')
-                    <li class="{{ Route::is('admin.branch.*') ? 'active' : '' }}">
+                    <li class="{{ Route::is('admin.branch.index', 'admin.branch.create', 'admin.branch.edit', 'admin.branch.show', 'admin.branch.assign-products') ? 'active' : '' }}">
                         <a class="d-flex align-items-center" href="{{ route('admin.branch.index') }}"><i data-feather="circle"></i><span class="menu-item">Branches</span></a>
                     </li>
+                    @php
+                        $sidebarBranches = \App\Models\Branch::orderByDesc('is_main')->orderBy('id')->get(['id', 'name', 'code', 'is_main']);
+                    @endphp
+                    @if($sidebarBranches->isNotEmpty())
+                    <li class="has-sub {{ Route::is('admin.branch.dashboard') ? 'open' : '' }}">
+                        <a class="d-flex align-items-center" href="#"><i data-feather="circle"></i><span class="menu-item">Branch Dashboards</span></a>
+                        <ul class="menu-content">
+                            @foreach($sidebarBranches as $sb)
+                            <li class="{{ Route::is('admin.branch.dashboard') && (int) request()->route('id') === (int) $sb->id ? 'active' : '' }}">
+                                <a class="d-flex align-items-center" href="{{ route('admin.branch.dashboard', $sb->id) }}">
+                                    <span class="menu-item text-truncate">{{ $sb->name }}</span>
+                                </a>
+                            </li>
+                            @endforeach
+                        </ul>
+                    </li>
+                    @endif
                     @endcan
                     @can('stock_transfer.list')
                     <li class="{{ Route::is('admin.stock-transfer.*') ? 'active' : '' }}">

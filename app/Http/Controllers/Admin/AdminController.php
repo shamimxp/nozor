@@ -200,7 +200,7 @@ class AdminController extends Controller
         }
     }
 
-    public function dashboard(DashboardAnalyticsService $analyticsService)
+    public function dashboard(DashboardAnalyticsService $analyticsService, \App\Services\BranchAnalyticsService $branchAnalytics)
     {
         $kpis = $analyticsService->getKpiMetrics();
         $monthlyTrends = $analyticsService->getMonthlyRevenueTrends((int) date('Y'));
@@ -209,6 +209,7 @@ class AdminController extends Controller
         $recentOrders = $analyticsService->getRecentOmnichannelOrders(8);
         $topProducts = $analyticsService->getTopProducts(5);
         $criticalInventory = $analyticsService->getCriticalInventory(6);
+        $branchSummary = $branchAnalytics->getAllBranchesSummary();
 
         // Retain backward-compatible top-level keys
         $totalRevenue = $kpis['totalGrossRevenue'];
@@ -226,6 +227,7 @@ class AdminController extends Controller
             'recentOrders',
             'topProducts',
             'criticalInventory',
+            'branchSummary',
             'totalRevenue',
             'todayTotalRevenue',
             'totalDue',

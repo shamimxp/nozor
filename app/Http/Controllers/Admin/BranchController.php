@@ -7,6 +7,7 @@ use App\Models\Branch;
 use App\Models\Branch\BranchUser;
 use App\Models\BranchProduct;
 use App\Models\Product;
+use App\Services\BranchAnalyticsService;
 use Brian2694\Toastr\Facades\Toastr;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +20,7 @@ class BranchController extends Controller
 {
     public function __construct()
     {
-        $this->middleware('can:branch.list')->only(['index', 'show', 'assignProducts']);
+        $this->middleware('can:branch.list')->only(['index', 'show', 'assignProducts', 'dashboard']);
         $this->middleware('can:branch.create')->only(['create', 'store']);
         $this->middleware('can:branch.edit')->only(['edit', 'update', 'toggleStatus', 'storeAssignedProducts', 'removeAssignedProduct', 'loginAsBranch']);
         $this->middleware('can:branch.delete')->only(['destroy']);
@@ -45,7 +46,8 @@ class BranchController extends Controller
                 ->addColumn('contact', fn ($b) => e($b->phone ?? '-') . '<br><small class="text-muted">' . e($b->email ?? '-') . '</small>')
                 ->addColumn('status_badge', fn ($b) => $b->status ? '<span class="badge badge-light-success">Active</span>' : '<span class="badge badge-light-danger">Inactive</span>')
                 ->addColumn('action', function ($b) use ($canEdit, $canDelete) {
-                    $html = '<a href="' . route('admin.branch.show', $b->id) . '" class="btn btn-sm btn-outline-info mr-25">View</a>';
+                    $html = '<a href="' . route('admin.branch.dashboard', $b->id) . '" class="btn btn-sm btn-outline-dark mr-25" title="Branch Dashboard">Dashboard</a>';
+                    $html .= '<a href="' . route('admin.branch.show', $b->id) . '" class="btn btn-sm btn-outline-info mr-25">View</a>';
                     if ($canEdit) {
                         if (!$b->is_main && $b->status && $b->users_count > 0) {
                             $html .= '<form action="' . route('admin.branch.login-as', $b->id) . '" method="POST" class="d-inline mr-25" target="_blank">' . csrf_field() . '<button type="submit" class="btn btn-sm btn-primary">Login as Branch</button></form>';
@@ -325,5 +327,21 @@ class BranchController extends Controller
 
         Toastr::success("Logged in as {$branch->name} ({$branchUser->name}).", 'Success');
         return redirect()->route('branch.dashboard');
+    }
+
+    public function dashboard(Request $request, string $id, BranchAnalyticsService $branchAnalytics)
+    {
+        $branch = Branch::withCount(['users', 'branchProducts'])->findOrFail($id);
+        $allBranches = Branch::orderByDesc('is_main')->orderBy('id')->get(['id', 'name', 'code', 'is_main', 'status']);
+
+        $range = (string) $request->input('range', 'all');
+        $startDate = $request->input('start_date');
+        $endDate = $request->input('end_date');
+
+        $data = $branchAnalytics->getBranchDashboardData($branch, $range, $startDate, $endDate);
+
+        return view('admin.branch.dashboard', array_merge($data, [
+            'allBranches' => $allBranches,
+        ]));
     }
 }

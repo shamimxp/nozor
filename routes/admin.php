@@ -390,6 +390,7 @@ Route::group(['middleware' => ['auth:admin']], function () {
 
     // Multi-Branch Management & Product Assignment
     Route::resource('branch', \App\Http\Controllers\Admin\BranchController::class, ['as' => 'admin']);
+    Route::get('/branch/{id}/dashboard', [\App\Http\Controllers\Admin\BranchController::class, 'dashboard'])->name('admin.branch.dashboard');
     Route::post('/branch/{id}/toggle-status', [\App\Http\Controllers\Admin\BranchController::class, 'toggleStatus'])->name('admin.branch.toggle-status');
     Route::post('/branch/{id}/login-as', [\App\Http\Controllers\Admin\BranchController::class, 'loginAsBranch'])->name('admin.branch.login-as');
     Route::get('/branch/{id}/assign-products', [\App\Http\Controllers\Admin\BranchController::class, 'assignProducts'])->name('admin.branch.assign-products');
