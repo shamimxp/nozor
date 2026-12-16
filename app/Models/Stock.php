@@ -12,14 +12,15 @@ class Stock extends Model
     protected $table = 'stocks';
 
     protected $fillable = [
+        'branch_id',
         'product_id',
         'quantity',
         'type',              // 'in' or 'out'
         'purchase_id',
-        'stock_type',        // 'production', 'purchase', 'adjustment', 'order'
+        'stock_type',        // 'production', 'purchase', 'adjustment', 'order', 'transfer'
         'before_stock',
         'after_stock',
-        'source_type',       // 'purchase', 'manufacture_receive', 'dealer_order', 'pos_order', 'web_order', 'stock_adjustment'
+        'source_type',       // 'purchase', 'manufacture_receive', 'dealer_order', 'pos_order', 'web_order', 'stock_adjustment', 'stock_transfer_in', 'stock_transfer_out'
         'source_id',
         'reference_no',
         'note',
@@ -31,6 +32,11 @@ class Stock extends Model
         'before_stock' => 'decimal:2',
         'after_stock' => 'decimal:2',
     ];
+
+    public function branch()
+    {
+        return $this->belongsTo(Branch::class, 'branch_id');
+    }
 
     public function product()
     {

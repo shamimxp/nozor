@@ -21,8 +21,8 @@ class Authenticate extends Middleware
         if ($request->is('admin') || $request->is('admin/*')) {
             return route('admin.login');
         }
-        if ($request->is('seller') || $request->is('seller/*')) {
-            return route('seller.login');
+        if ($request->is('branch') || $request->is('branch/*')) {
+            return route('branch.login');
         }
         if ($request->is('dealer') || $request->is('dealer/*')) {
             return route('dealer.login');

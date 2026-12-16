@@ -22,8 +22,8 @@ class RedirectIfAuthenticated
         if ($guard == "admin" && Auth::guard($guard)->check()) {
             return redirect(RouteServiceProvider::ADMIN_HOME);
         }
-        if ($guard == "seller" && Auth::guard($guard)->check()) {
-            return redirect(RouteServiceProvider::SELLER_HOME);
+        if ($guard == "branch" && Auth::guard($guard)->check()) {
+            return redirect(RouteServiceProvider::BRANCH_HOME);
         }
         if ($guard == "dealer" && Auth::guard($guard)->check()) {
             return redirect()->route('dealer.dashboard');

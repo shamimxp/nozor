@@ -44,9 +44,9 @@ return [
             'driver' => 'session',
             'provider' => 'admins',
         ],
-        'seller' => [
+        'branch' => [
             'driver' => 'session',
-            'provider' => 'sellers',
+            'provider' => 'branch_users',
         ],
         'dealer' => [
             'driver' => 'session',
@@ -84,9 +84,9 @@ return [
             'driver' => 'eloquent',
             'model' => App\Models\Admin\Admin::class,
         ],
-        'sellers' => [
+        'branch_users' => [
             'driver' => 'eloquent',
-            'model' => App\Models\Seller\Seller::class,
+            'model' => App\Models\Branch\BranchUser::class,
         ],
         'dealers' => [
             'driver' => 'eloquent',
@@ -130,8 +130,8 @@ return [
             'expire' => 60,
             'throttle' => 60,
         ],
-        'sellers' => [
-            'provider' => 'sellers',
+        'branch_users' => [
+            'provider' => 'branch_users',
             'table' => 'password_resets',
             'expire' => 60,
             'throttle' => 60,

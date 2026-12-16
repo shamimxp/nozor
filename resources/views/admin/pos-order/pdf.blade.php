@@ -207,12 +207,13 @@
 
     <div class="divider"></div>
 
-    <div class="invoice-title">POS Invoice</div>
+    <div class="invoice-title">POS Invoice &mdash; {{ $order->branch?->name ?? 'Main Branch' }}</div>
 
     <table class="info-table">
         <tr>
             <td class="info-left">
                 Invoice No : {{ $order->order_number }}<br>
+                Branch : <strong>{{ $order->branch?->name ?? 'Main Branch' }}</strong>{{ $order->branch?->code ? ' (' . $order->branch->code . ')' : '' }}<br>
                 @if($order->customer)
                 Customer Name : {{ $order->customer->name }}<br>
                 Customer Phone No : {{ $order->customer->phone }}

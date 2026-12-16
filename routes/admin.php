@@ -387,4 +387,22 @@ Route::group(['middleware' => ['auth:admin']], function () {
     Route::get('/returns/{id}', [\App\Http\Controllers\Admin\ReturnController::class, 'show'])->name('admin.returns.show');
     Route::post('/returns/{id}/approve', [\App\Http\Controllers\Admin\ReturnController::class, 'approve'])->name('admin.returns.approve');
     Route::post('/returns/{id}/reject', [\App\Http\Controllers\Admin\ReturnController::class, 'reject'])->name('admin.returns.reject');
+
+    // Multi-Branch Management & Product Assignment
+    Route::resource('branch', \App\Http\Controllers\Admin\BranchController::class, ['as' => 'admin']);
+    Route::post('/branch/{id}/toggle-status', [\App\Http\Controllers\Admin\BranchController::class, 'toggleStatus'])->name('admin.branch.toggle-status');
+    Route::post('/branch/{id}/login-as', [\App\Http\Controllers\Admin\BranchController::class, 'loginAsBranch'])->name('admin.branch.login-as');
+    Route::get('/branch/{id}/assign-products', [\App\Http\Controllers\Admin\BranchController::class, 'assignProducts'])->name('admin.branch.assign-products');
+    Route::post('/branch/{id}/assign-products', [\App\Http\Controllers\Admin\BranchController::class, 'storeAssignedProducts'])->name('admin.branch.assign-products.store');
+    Route::delete('/branch/{branchId}/assign-products/{branchProductId}', [\App\Http\Controllers\Admin\BranchController::class, 'removeAssignedProduct'])->name('admin.branch.assign-products.remove');
+
+    // Multi-Branch Stock Transfer Requests (Any Branch <-> Any Branch)
+    Route::get('/stock-transfer', [\App\Http\Controllers\Admin\StockTransferController::class, 'index'])->name('admin.stock-transfer.index');
+    Route::get('/stock-transfer/create', [\App\Http\Controllers\Admin\StockTransferController::class, 'create'])->name('admin.stock-transfer.create');
+    Route::post('/stock-transfer', [\App\Http\Controllers\Admin\StockTransferController::class, 'store'])->name('admin.stock-transfer.store');
+    Route::get('/stock-transfer/source-products/{fromBranchId}', [\App\Http\Controllers\Admin\StockTransferController::class, 'getSourceBranchProducts'])->name('admin.stock-transfer.source-products');
+    Route::get('/stock-transfer/{id}', [\App\Http\Controllers\Admin\StockTransferController::class, 'show'])->name('admin.stock-transfer.show');
+    Route::post('/stock-transfer/{id}/approve', [\App\Http\Controllers\Admin\StockTransferController::class, 'approve'])->name('admin.stock-transfer.approve');
+    Route::post('/stock-transfer/{id}/receive', [\App\Http\Controllers\Admin\StockTransferController::class, 'receive'])->name('admin.stock-transfer.receive');
+    Route::post('/stock-transfer/{id}/cancel', [\App\Http\Controllers\Admin\StockTransferController::class, 'cancel'])->name('admin.stock-transfer.cancel');
 });

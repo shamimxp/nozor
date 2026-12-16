@@ -203,6 +203,15 @@ return [
         'subscriber' => [
             'label' => 'Subscribers',
         ],
+
+        // Multi-Branch System
+        'branch' => [
+            'label' => 'Branches',
+        ],
+        'stock_transfer' => [
+            'label' => 'Stock Transfers',
+            'actions' => ['list', 'create', 'edit', 'show', 'delete'],
+        ],
     ],
 ];
 

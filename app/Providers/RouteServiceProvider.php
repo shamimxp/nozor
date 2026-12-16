@@ -19,7 +19,7 @@ class RouteServiceProvider extends ServiceProvider
      */
     public const HOME = '/dashboard';
     public const ADMIN_HOME = '/admin/home';
-    public const SELLER_HOME = '/seller/home';
+    public const BRANCH_HOME = '/branch/home';
     public const WORKER_HOME = '/mypanel/dashboard';
 
     /**
@@ -43,10 +43,10 @@ class RouteServiceProvider extends ServiceProvider
                 ->prefix('admin')
                 ->group(base_path('routes/admin.php'));
 
-            //seller route list
+            //branch route list
             Route::middleware('web')
-                ->prefix('seller')
-                ->group(base_path('routes/seller.php'));
+                ->prefix('branch')
+                ->group(base_path('routes/branch.php'));
 
 
             Route::middleware('web')

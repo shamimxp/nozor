@@ -63,6 +63,6 @@ class Kernel extends HttpKernel
         'signed' => \App\Http\Middleware\ValidateSignature::class,
         'throttle' => \Illuminate\Routing\Middleware\ThrottleRequests::class,
         'verified' => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
-        'verified.seller' => \App\Http\Middleware\SellerEmailIsVerified::class,
+        'verified.branch' => \App\Http\Middleware\BranchEmailIsVerified::class,
     ];
 }

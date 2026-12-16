@@ -14,6 +14,23 @@
             <li class="{{ Route::currentRouteName()=='admin.dashboard'?'active':'' }} nav-item"><a class="d-flex align-items-center" href="{{route('admin.dashboard')}}"><i data-feather="home"></i><span class="menu-title text-truncate" data-i18n="Dashboards">Dashboard</span></a>
             </li>
             @endcan
+            @if(Gate::check('branch.list') || Gate::check('stock_transfer.list'))
+            <li class="nav-item @if(Route::is('admin.branch*') || Route::is('admin.stock-transfer*')) open @endif">
+                <a class="d-flex align-items-center" href="#"><i data-feather="git-branch"></i><span class="menu-title text-truncate">Branch System</span></a>
+                <ul class="menu-content">
+                    @can('branch.list')
+                    <li class="{{ Route::is('admin.branch.*') ? 'active' : '' }}">
+                        <a class="d-flex align-items-center" href="{{ route('admin.branch.index') }}"><i data-feather="circle"></i><span class="menu-item">Branches</span></a>
+                    </li>
+                    @endcan
+                    @can('stock_transfer.list')
+                    <li class="{{ Route::is('admin.stock-transfer.*') ? 'active' : '' }}">
+                        <a class="d-flex align-items-center" href="{{ route('admin.stock-transfer.index') }}"><i data-feather="circle"></i><span class="menu-item">Stock Transfers</span></a>
+                    </li>
+                    @endcan
+                </ul>
+            </li>
+            @endif
             <li class=" navigation-header"><span data-i18n="Apps &amp; Pages">Order Management</span><i data-feather="more-horizontal"></i>
             </li>
             @if(Gate::check('web_order.list') || Gate::check('wishlist.list'))

@@ -12,7 +12,7 @@ class Product extends Model
     use HasFactory, TracksSoftDeletion, UploadAble;
 
     protected $fillable = [
-        'name', 'model_no', 'slug', 'category_id', 'sub_category_id', 'sub_sub_category_id', 'unit_id',
+        'branch_id', 'name', 'model_no', 'slug', 'category_id', 'sub_category_id', 'sub_sub_category_id', 'unit_id',
         'short_description', 'max_order_qty', 'is_featured',
         'status', 'selling_price', 'cost_price', 'featured_image',
         'stock', 'discount_type', 'discount_amount', 'is_manufacturer',
@@ -20,6 +20,16 @@ class Product extends Model
     ];
 
     protected $with = ['approvedReviews'];
+
+    public function branch()
+    {
+        return $this->belongsTo(Branch::class, 'branch_id');
+    }
+
+    public function branchProducts()
+    {
+        return $this->hasMany(BranchProduct::class, 'product_id');
+    }
 
     public function category()
     {
@@ -111,14 +121,34 @@ class Product extends Model
         return $this->hasMany(StockAdjustment::class);
     }
 
+    protected static function booted(): void
+    {
+        static::creating(function (Product $product) {
+            if (empty($product->branch_id)) {
+                $product->branch_id = Branch::MAIN_BRANCH_ID;
+            }
+        });
+
+        static::created(function (Product $product) {
+            $branchId = (int) ($product->branch_id ?: Branch::MAIN_BRANCH_ID);
+            BranchProduct::firstOrCreate(
+                ['branch_id' => $branchId, 'product_id' => $product->id],
+                [
+                    'stock' => (float) ($product->stock ?? 0),
+                    'status' => (bool) ($product->status ?? 1),
+                ]
+            );
+        });
+    }
+
     public function scopeForDealer($query)
     {
-        return $query->where('dealer_show', 1);
+        return $query->where('branch_id', Branch::MAIN_BRANCH_ID)->where('dealer_show', 1);
     }
 
     public function scopeForCustomer($query)
     {
-        return $query->where('customer_show', 1);
+        return $query->where('branch_id', Branch::MAIN_BRANCH_ID)->where('customer_show', 1);
     }
 
     /**
@@ -129,6 +159,7 @@ class Product extends Model
     public function scopeWebsite($query)
     {
         return $query
+            ->where('branch_id', Branch::MAIN_BRANCH_ID)
             ->where('status', 1)
             ->where('customer_show', 1)
             ->where(function ($q) {

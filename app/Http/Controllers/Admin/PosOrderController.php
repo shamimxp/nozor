@@ -341,7 +341,7 @@ class PosOrderController extends Controller
      */
     public function show(string $id)
     {
-        $order = PosOrder::with(['customer', 'items.product', 'creator'])->findOrFail($id);
+        $order = PosOrder::with(['customer', 'items.product', 'creator', 'branch'])->findOrFail($id);
         return view('admin.pos-order.show', compact('order'));
     }
 
@@ -626,14 +626,14 @@ class PosOrderController extends Controller
      */
     public function exportPdf($id)
     {
-        $order = PosOrder::with(['customer', 'items.product', 'creator'])->findOrFail($id);
+        $order = PosOrder::with(['customer', 'items.product', 'creator', 'branch'])->findOrFail($id);
         $pdf = Pdf::loadView('admin.pos-order.pdf', compact('order'));
         return $pdf->download('POS-Invoice-' . $order->order_number . '.pdf');
     }
 
     public function exportListPdf(Request $request)
     {
-        $query = PosOrder::with('customer')->latest();
+        $query = PosOrder::with(['customer', 'branch'])->latest();
 
         if ($request->order_number) {
             $query->where('order_number', 'LIKE', '%' . $request->order_number . '%');
@@ -655,7 +655,7 @@ class PosOrderController extends Controller
     public function exportListExcel(Request $request)
     {
         $fileName = 'pos_orders_' . date('Y-m-d') . '.csv';
-        $query = PosOrder::with('customer')->latest();
+        $query = PosOrder::with(['customer', 'branch'])->latest();
 
         if ($request->order_number) {
             $query->where('order_number', 'LIKE', '%' . $request->order_number . '%');

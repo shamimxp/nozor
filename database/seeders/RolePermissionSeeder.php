@@ -22,7 +22,6 @@ class RolePermissionSeeder extends Seeder
 
         // Non-destructive sync: preserve existing custom roles and their assigned permissions.
         Role::firstOrCreate(['name' => $superAdminName, 'guard_name' => $guard]);
-        Role::firstOrCreate(['name' => $superAdminName, 'guard_name' => 'seller']);
 
         $allPermissionNames = [];
         foreach ($modules as $moduleKey => $module) {
@@ -38,6 +37,38 @@ class RolePermissionSeeder extends Seeder
                 $allPermissionNames[] = $name;
             }
         }
+
+        // Sync Branch guard permissions
+        $branchGuard = config('branch_permissions.guard', 'branch');
+        $branchAdminRoleName = config('branch_permissions.admin_role', 'Branch Admin');
+        $branchModules = config('branch_permissions.modules', []);
+        $branchPermissionNames = [];
+
+        foreach ($branchModules as $moduleKey => $module) {
+            $moduleName = $module['label'] ?? ucfirst(str_replace('_', ' ', $moduleKey));
+            foreach ($module['actions'] ?? [] as $action) {
+                $name = $moduleKey . '.' . $action;
+                Permission::updateOrCreate(
+                    ['name' => $name, 'guard_name' => $branchGuard],
+                    ['module_name' => $moduleName]
+                );
+                $branchPermissionNames[] = $name;
+            }
+        }
+
+        // Sync default Branch Admin role permissions for all Branch Admin roles
+        $branchAdminRole = Role::firstOrCreate([
+            'name' => $branchAdminRoleName,
+            'guard_name' => $branchGuard,
+            'branch_id' => null,
+        ]);
+        $branchAdminRole->syncPermissions($branchPermissionNames);
+
+        Role::where('guard_name', $branchGuard)
+            ->where('name', $branchAdminRoleName)
+            ->each(function (Role $role) use ($branchPermissionNames) {
+                $role->syncPermissions($branchPermissionNames);
+            });
 
         $superAdmin = Role::findByName($superAdminName, $guard);
         $superAdmin->syncPermissions($allPermissionNames);

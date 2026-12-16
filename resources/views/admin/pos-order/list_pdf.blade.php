@@ -30,10 +30,11 @@
 </head>
 <body>
 <div class="header">
-    <h1>POS Orders Report</h1>
+    <h1>POS Orders Report @if(!empty($branch)) &mdash; {{ $branch->name }} ({{ $branch->code }}) @endif</h1>
     <p>Generated on {{ date('d M Y, h:i A') }}</p>
 </div>
 <div class="meta">
+    <span>Branch: {{ !empty($branch) ? ($branch->name . ' (' . $branch->code . ')') : 'All Branches' }}</span>
     <span>Order No: {{ request('order_number') ?: 'All' }}</span>
     <span>
         @if(request('start_date') && request('end_date'))
@@ -50,6 +51,7 @@
         <tr>
             <th>#</th>
             <th>Order No</th>
+            <th>Branch</th>
             <th>Date</th>
             <th>Customer</th>
             <th>Phone</th>
@@ -82,6 +84,7 @@
             <tr>
                 <td>{{ $i + 1 }}</td>
                 <td><strong>{{ $o->order_number }}</strong></td>
+                <td>{{ $o->branch?->name ?? 'Main Branch' }}</td>
                 <td>{{ \Carbon\Carbon::parse($o->order_date)->format('d M Y') }}</td>
                 <td>{{ $o->customer->name ?? 'Walk-in' }}</td>
                 <td>{{ $o->customer->phone ?? 'N/A' }}</td>
@@ -91,11 +94,11 @@
                 <td><span class="badge {{ $badgeClass }}">{{ strtoupper($o->order_status) }}</span></td>
             </tr>
         @empty
-            <tr><td colspan="9" style="text-align:center; color:#999; padding:20px;">No records found.</td></tr>
+            <tr><td colspan="10" style="text-align:center; color:#999; padding:20px;">No records found.</td></tr>
         @endforelse
         @if($orders->count() > 0)
         <tr class="totals-row">
-            <td colspan="5" class="text-right"><strong>TOTALS</strong></td>
+            <td colspan="6" class="text-right"><strong>TOTALS</strong></td>
             <td class="text-right"><strong>৳{{ number_format($totalAmount, 2) }}</strong></td>
             <td class="text-right"><strong>৳{{ number_format($totalPaid, 2) }}</strong></td>
             <td class="text-right text-danger"><strong>৳{{ number_format($totalDue, 2) }}</strong></td>

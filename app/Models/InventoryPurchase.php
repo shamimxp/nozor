@@ -20,6 +20,16 @@ class InventoryPurchase extends Model
         'purchase_date' => 'date',
     ];
 
+    public function branch()
+    {
+        return $this->belongsTo(Branch::class, 'branch_id');
+    }
+
+    public function branchUser()
+    {
+        return $this->belongsTo(\App\Models\Branch\BranchUser::class, 'branch_user_id');
+    }
+
     public function vendor()
     {
         return $this->belongsTo(Vendor::class);
@@ -45,13 +55,26 @@ class InventoryPurchase extends Model
         return $this->belongsTo(Admin::class, 'created_by');
     }
 
-    public static function generatePurchaseNumber()
+    public static function generatePurchaseNumber(?int $branchId = null)
     {
-        $latest = self::withTrashed()->latest('id')->lockForUpdate()->first();
-        if (!$latest) {
-            return 'STK-PUR-1001';
+        $prefix = 'STK-PUR-';
+        if ($branchId && $branchId !== Branch::MAIN_BRANCH_ID) {
+            $branchCode = Branch::where('id', $branchId)->value('code');
+            $cleanCode = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string) $branchCode));
+            $prefix = 'STK-PUR-' . ($cleanCode ?: ('B' . $branchId)) . '-';
         }
-        $number = intval(str_replace('STK-PUR-', '', $latest->purchase_number));
-        return 'STK-PUR-' . ($number + 1);
+
+        $prefixLen = strlen($prefix) + 1;
+        $maxNum = self::withTrashed()
+            ->lockForUpdate()
+            ->where('purchase_number', 'LIKE', $prefix . '%')
+            ->selectRaw("MAX(CAST(SUBSTRING(purchase_number, {$prefixLen}) AS UNSIGNED)) as max_num")
+            ->value('max_num');
+
+        $next = $maxNum ? ((int) $maxNum + 1) : 1001;
+        if ($next < 1001) {
+            $next = 1001;
+        }
+        return $prefix . $next;
     }
 }

@@ -3,6 +3,7 @@
   Admin  = Command Center (dark console)
   Dealer = Partner Desk (light commerce)
   Worker = Shop Floor (industrial workshop)
+  Branch = Branch Operations Hub (FieldOra Navy + Warm Ivory + Brand Red)
 ================================================================================*/
 
 @import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&display=swap');
@@ -30,10 +31,13 @@ body.vertical-layout.blank-page {
 
 body.wm-auth-dealer .app-content.content,
 body.wm-auth-worker .app-content.content,
+body.wm-auth-branch .app-content.content,
 body.wm-auth-dealer .content-wrapper,
 body.wm-auth-worker .content-wrapper,
+body.wm-auth-branch .content-wrapper,
 body.wm-auth-dealer .content-body,
-body.wm-auth-worker .content-body {
+body.wm-auth-worker .content-body,
+body.wm-auth-branch .content-body {
     height: auto !important;
     min-height: 100vh;
     min-height: 100dvh;
@@ -1061,6 +1065,429 @@ body.vertical-layout.blank-page:has(.wm-worker) {
 }
 
 /*============================================================================
+  4) BRANCH — Branch Operations Hub (FieldOra Navy + Warm Ivory + Brand Red)
+============================================================================*/
+body.blank-page:has(.wm-branch),
+body.vertical-layout.blank-page:has(.wm-branch) {
+    background: #0c152a !important;
+}
+
+.wm-branch {
+    --b-navy: #111c38;
+    --b-navy-dark: #0c152a;
+    --b-navy-light: #1c2b52;
+    --b-canvas: #edf2f7;
+    --b-card: #FDFAF5;
+    --b-border: #efeae2;
+    --b-ink: #1e293b;
+    --b-muted: #64748b;
+    --b-red: #cb2127;
+    --b-red-deep: #a51a1f;
+    --b-cyan: #7ed6df;
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: grid;
+    grid-template-columns: 1.06fr 0.94fr;
+    font-family: 'Instrument Sans', 'Sora', sans-serif;
+    color: var(--b-ink);
+    background: var(--b-canvas);
+    overflow: hidden;
+}
+
+.wm-branch__visual {
+    position: relative;
+    overflow: hidden;
+    color: #fff;
+    padding: clamp(1.75rem, 4vw, 3rem);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 1.5rem;
+    background:
+        radial-gradient(ellipse 68% 52% at 10% 10%, rgba(203, 33, 39, 0.22), transparent 56%),
+        radial-gradient(ellipse 58% 46% at 92% 88%, rgba(126, 214, 223, 0.14), transparent 54%),
+        linear-gradient(155deg, #0c152a 0%, #111c38 50%, #1c2b52 100%);
+    animation: dealerSlideLeft 0.7s cubic-bezier(.2,.8,.2,1) both;
+}
+
+.wm-branch__grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+        linear-gradient(rgba(142, 160, 188, 0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(142, 160, 188, 0.06) 1px, transparent 1px);
+    background-size: 42px 42px;
+    mask-image: radial-gradient(ellipse 82% 72% at 40% 42%, #000 22%, transparent 78%);
+    pointer-events: none;
+}
+
+.wm-branch__glow {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(46px);
+    pointer-events: none;
+}
+.wm-branch__glow--1 {
+    width: 280px; height: 280px;
+    background: rgba(203, 33, 39, 0.24);
+    top: -70px; right: -50px;
+    animation: dealerPulse 6.5s ease-in-out infinite;
+}
+.wm-branch__glow--2 {
+    width: 240px; height: 240px;
+    background: rgba(126, 214, 223, 0.18);
+    bottom: 6%; left: -60px;
+    animation: dealerPulse 8s ease-in-out infinite reverse;
+}
+
+.wm-branch__visual-top,
+.wm-branch__visual-copy,
+.wm-branch__metrics {
+    position: relative;
+    z-index: 1;
+}
+
+.wm-branch__visual-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+.wm-branch__brand-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.45rem 0.9rem;
+    border-radius: 10px;
+    background: #ffffff;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+}
+.wm-branch__brand-mark {
+    height: 32px;
+    width: auto;
+    display: block;
+}
+.wm-branch__live {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.42rem 0.85rem;
+    border: 1px solid rgba(142, 160, 188, 0.22);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #e2e8f0;
+    backdrop-filter: blur(8px);
+}
+.wm-branch__live i {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: #34d399;
+    box-shadow: 0 0 10px #34d399;
+    animation: dealerBlink 1.8s ease-in-out infinite;
+}
+
+.wm-branch__visual-copy {
+    max-width: 34rem;
+    padding: 0.5rem 0 1rem;
+}
+.wm-branch__visual-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0 0 0.8rem !important;
+    font-size: 0.74rem !important;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--b-cyan) !important;
+}
+.wm-branch__visual-kicker::before {
+    content: '';
+    width: 20px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--b-red);
+}
+.wm-branch__visual-copy h1 {
+    margin: 0 0 0.85rem;
+    font-family: 'Sora', 'Instrument Sans', sans-serif;
+    font-size: clamp(1.9rem, 3.3vw, 2.75rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    color: #ffffff !important;
+    animation: dealerRise 0.75s ease 0.12s both;
+}
+.wm-branch__visual-copy > p:not(.wm-branch__visual-kicker) {
+    margin: 0 0 1.6rem;
+    color: rgba(226, 232, 240, 0.8);
+    font-size: 0.98rem;
+    line-height: 1.6;
+    font-weight: 400;
+    max-width: 31rem;
+    animation: dealerRise 0.75s ease 0.2s both;
+}
+
+.wm-branch__features {
+    display: grid;
+    gap: 0.75rem;
+    animation: dealerRise 0.75s ease 0.28s both;
+}
+.wm-branch__feature {
+    display: grid;
+    grid-template-columns: 44px 1fr;
+    gap: 0.9rem;
+    align-items: center;
+    padding: 0.9rem 1rem;
+    border-radius: 12px;
+    border: 1px solid rgba(142, 160, 188, 0.16);
+    background: rgba(255, 255, 255, 0.045);
+    backdrop-filter: blur(10px);
+    transition: transform 0.25s ease, background 0.25s ease, border-color 0.25s ease;
+}
+.wm-branch__feature:hover {
+    transform: translateX(4px);
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(203, 33, 39, 0.42);
+}
+.wm-branch__feature-icon {
+    width: 44px;
+    height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    background: linear-gradient(135deg, rgba(203, 33, 39, 0.22), rgba(126, 214, 223, 0.14));
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #f8fafc;
+}
+.wm-branch__feature-icon svg { width: 20px; height: 20px; }
+.wm-branch__feature strong {
+    display: block;
+    font-size: 0.94rem;
+    font-weight: 600;
+    margin-bottom: 0.12rem;
+    color: #ffffff;
+}
+.wm-branch__feature span {
+    font-size: 0.81rem;
+    color: #9fb0cb;
+}
+
+.wm-branch__metrics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid rgba(142, 160, 188, 0.14);
+}
+.wm-branch__metric {
+    padding: 0.75rem 0.9rem;
+    border-radius: 10px;
+    border: 1px solid rgba(142, 160, 188, 0.14);
+    background: rgba(12, 21, 42, 0.48);
+    backdrop-filter: blur(6px);
+}
+.wm-branch__metric strong {
+    display: block;
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--b-cyan);
+    margin-bottom: 0.12rem;
+}
+.wm-branch__metric span {
+    font-size: 0.74rem;
+    color: #8ea0bc;
+}
+
+.wm-branch__form-side {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: clamp(1.25rem, 4vw, 3rem);
+    background:
+        radial-gradient(ellipse 65% 45% at 100% 0%, rgba(203, 33, 39, 0.06), transparent 58%),
+        radial-gradient(ellipse 55% 45% at 0% 100%, rgba(17, 28, 56, 0.06), transparent 55%),
+        var(--b-canvas);
+    animation: dealerSlideRight 0.75s cubic-bezier(.2,.8,.2,1) both;
+}
+
+.wm-branch__form-wrap {
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    max-width: 430px;
+    padding: clamp(1.4rem, 3.2vw, 2.1rem);
+    background: var(--b-card);
+    border: 1px solid var(--b-border);
+    border-radius: 18px;
+    box-shadow: 0 24px 60px rgba(17, 28, 56, 0.1);
+    animation: dealerRise 0.75s ease 0.15s both;
+}
+.wm-branch__form-wrap::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--b-navy), var(--b-red));
+}
+
+.wm-branch__mobile-brand {
+    display: none;
+    margin-bottom: 1.25rem;
+}
+.wm-branch__mobile-brand img {
+    height: 36px;
+    width: auto;
+}
+
+.wm-branch__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin-bottom: 0.9rem;
+    padding: 0.38rem 0.78rem;
+    border-radius: 999px;
+    background: rgba(17, 28, 56, 0.07);
+    border: 1px solid rgba(17, 28, 56, 0.08);
+    color: var(--b-navy);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+.wm-branch__chip::before {
+    content: '';
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--b-red);
+    animation: dealerBlink 2s ease-in-out infinite;
+}
+
+.wm-branch__title {
+    margin: 0 0 0.45rem;
+    font-family: 'Sora', 'Instrument Sans', sans-serif;
+    font-size: clamp(1.5rem, 2.2vw, 1.85rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.2;
+    color: var(--b-navy) !important;
+}
+.wm-branch__sub {
+    margin: 0 0 1.5rem;
+    color: var(--b-muted);
+    font-size: 0.92rem;
+    font-weight: 400;
+    line-height: 1.55;
+}
+
+.wm-branch .wm-field label { color: var(--b-navy); }
+.wm-branch .wm-input {
+    background: #ffffff;
+    border-color: #e4ded3;
+    color: var(--b-ink);
+    border-radius: 10px;
+}
+.wm-branch .wm-input::placeholder { color: #94a3b8; }
+.wm-branch .wm-input:focus {
+    border-color: var(--b-navy);
+    box-shadow: 0 0 0 4px rgba(17, 28, 56, 0.1);
+}
+.wm-branch .wm-pass__toggle { color: var(--b-muted); }
+.wm-branch .wm-pass__toggle:hover {
+    background: rgba(17, 28, 56, 0.07);
+    color: var(--b-navy);
+}
+.wm-branch .wm-check input { accent-color: var(--b-navy); }
+
+.wm-branch .wm-alert {
+    border-radius: 10px;
+    border: 1px solid rgba(203, 33, 39, 0.22);
+    background: #fef2f2;
+    color: #991b1b;
+}
+
+.wm-branch__meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0.15rem 0 1.35rem;
+    color: var(--b-muted);
+}
+.wm-branch__forgot {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--b-navy);
+    text-decoration: none;
+}
+.wm-branch__forgot:hover {
+    color: var(--b-red);
+    text-decoration: underline;
+}
+.wm-branch__forgot-box {
+    display: none;
+    background: #ffffff;
+    border: 1px solid var(--b-border);
+    border-left: 3px solid var(--b-red);
+    border-radius: 10px;
+    padding: 0.75rem 0.9rem;
+    margin-bottom: 1.1rem;
+    font-size: 0.82rem;
+    color: var(--b-ink);
+    line-height: 1.5;
+}
+
+.wm-branch__btn {
+    width: 100%;
+    height: 52px;
+    border: 0;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--b-navy) 0%, var(--b-navy-light) 100%);
+    color: #ffffff !important;
+    font-weight: 700;
+    font-size: 0.96rem;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    box-shadow: 0 14px 28px rgba(17, 28, 56, 0.24);
+}
+.wm-branch__btn:hover {
+    transform: translateY(-2px);
+    background: linear-gradient(135deg, var(--b-navy-dark) 0%, var(--b-navy) 100%);
+    box-shadow: 0 18px 34px rgba(17, 28, 56, 0.34);
+}
+.wm-branch__btn svg {
+    color: var(--b-cyan);
+    transition: transform 0.2s ease;
+}
+.wm-branch__btn:hover svg {
+    transform: translateX(3px);
+}
+
+.wm-branch__foot {
+    margin-top: 1.4rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--b-border);
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    font-size: 0.76rem;
+    color: var(--b-muted);
+}
+
+/*============================================================================
   Responsive
 ============================================================================*/
 @media (max-width: 1199.98px) {
@@ -1068,17 +1495,50 @@ body.vertical-layout.blank-page:has(.wm-worker) {
     .wm-dealer__features { gap: 0.6rem; }
     .wm-dealer__feature { padding: 0.7rem 0.8rem; }
     .wm-worker { grid-template-columns: 1fr 1fr; }
+    .wm-branch { grid-template-columns: 1fr 1fr; }
+    .wm-branch__features { gap: 0.6rem; }
+    .wm-branch__feature { padding: 0.7rem 0.8rem; }
 }
 
 @media (max-width: 991.98px) {
     .wm-dealer,
-    .wm-worker {
+    .wm-worker,
+    .wm-branch {
         display: flex;
         flex-direction: column;
         overflow: auto;
         min-height: 100vh;
         min-height: 100dvh;
     }
+
+    /* Branch: form first on mobile */
+    .wm-branch__form-side {
+        order: 1;
+        padding: 1.25rem 1rem 1.5rem;
+        flex: 1 0 auto;
+        align-items: flex-start;
+    }
+    .wm-branch__visual {
+        order: 2;
+        padding: 1.35rem 1.15rem 1.5rem;
+        flex: 0 0 auto;
+        gap: 1rem;
+    }
+    .wm-branch__form-wrap {
+        max-width: 520px;
+        margin: 0 auto;
+        box-shadow: 0 12px 36px rgba(17, 28, 56, 0.09);
+    }
+    .wm-branch__mobile-brand { display: block; }
+    .wm-branch__visual-top .wm-branch__brand-pill { display: none; }
+    .wm-branch__visual-copy h1 { font-size: 1.55rem; }
+    .wm-branch__visual-copy > p:not(.wm-branch__visual-kicker) {
+        margin-bottom: 1rem;
+        font-size: 0.92rem;
+    }
+    .wm-branch__features { grid-template-columns: 1fr; }
+    .wm-branch__metrics { display: none; }
+    .wm-branch__glow { opacity: 0.55; }
 
     /* Dealer: form first for easier mobile login */
     .wm-dealer__form-side {
@@ -1205,6 +1665,17 @@ body.vertical-layout.blank-page:has(.wm-worker) {
     .wm-dealer__feature span { display: none; }
     .wm-dealer__foot { font-size: 0.72rem; }
 
+    .wm-branch__form-side { padding: 1rem 0.85rem 1.25rem; }
+    .wm-branch__form-wrap {
+        padding: 1.15rem 1rem 1.1rem;
+        border-radius: 14px;
+    }
+    .wm-branch__title { font-size: 1.4rem; }
+    .wm-branch__sub { font-size: 0.88rem; margin-bottom: 1.2rem; }
+    .wm-branch__visual { padding: 1.15rem 1rem 1.25rem; }
+    .wm-branch__feature span { display: none; }
+    .wm-branch__foot { font-size: 0.72rem; }
+
     .wm-worker__topbar { padding: 1rem 1rem 0.25rem; }
     .wm-worker__topbar-logo img { height: 34px; }
     .wm-worker__panel { padding: 0.7rem 0.85rem 1rem; }
@@ -1222,6 +1693,9 @@ body.vertical-layout.blank-page:has(.wm-worker) {
     .wm-dealer__chart { display: none; }
     .wm-dealer__features { gap: 0.5rem; }
     .wm-dealer__feature { padding: 0.65rem 0.8rem; }
+    .wm-branch__metrics { display: none; }
+    .wm-branch__features { gap: 0.5rem; }
+    .wm-branch__feature { padding: 0.65rem 0.8rem; }
     .wm-worker__points { display: none; }
 }
 
@@ -1229,3 +1703,4 @@ body.vertical-layout.blank-page:has(.wm-worker) {
 body.wm-auth-admin { background: #060b16 !important; }
 body.wm-auth-dealer { background: #0b1220 !important; }
 body.wm-auth-worker { background: #1c1410 !important; }
+body.wm-auth-branch { background: #0c152a !important; }

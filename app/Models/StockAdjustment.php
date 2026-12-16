@@ -12,7 +12,7 @@ class StockAdjustment extends Model
     use HasFactory, TracksSoftDeletion;
 
     protected $fillable = [
-        'product_id', 'quantity', 'type', 'adjustment_date', 'reason', 'is_received', 'received_at', 'received_by', 'created_by'
+        'branch_id', 'product_id', 'quantity', 'type', 'adjustment_date', 'reason', 'is_received', 'received_at', 'received_by', 'created_by'
     ];
 
     protected $casts = [
@@ -20,6 +20,11 @@ class StockAdjustment extends Model
         'is_received' => 'boolean',
         'received_at' => 'datetime',
     ];
+
+    public function branch()
+    {
+        return $this->belongsTo(Branch::class, 'branch_id');
+    }
 
     public function product()
     {
