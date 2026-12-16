@@ -1578,13 +1578,117 @@ body,
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+    align-items: flex-start;
+}
+
+.card.fieldora-stat-card.text-center > .card-body,
+.card.card-statistics.text-center > .card-body {
+    align-items: center;
+    justify-content: center;
 }
 
 .card:has(> .card-header .avatar) > .card-body h3,
 .card.card-statistics > .card-body h3,
-.card.fieldora-stat-card > .card-body h3 {
+.card.fieldora-stat-card > .card-body h3,
+.card.fieldora-stat-card > .card-body h2 {
     line-height: 1.25;
     word-break: break-word;
+    font-variant-numeric: tabular-nums;
+}
+
+/* 17. Executive Stat Card Polish & Subtle Hover Micro-Animation (Zero Structure Change) */
+.card:has(> .card-header .avatar),
+.card.card-statistics,
+.card.fieldora-stat-card {
+    position: relative;
+    border-radius: 12px !important;
+    border: 1px solid var(--fieldora-border) !important;
+    background: linear-gradient(180deg, #fffdf9 0%, var(--fieldora-card-bg) 100%) !important;
+    box-shadow: 0 2px 10px rgba(17, 28, 56, 0.045) !important;
+    transition: transform 0.22s cubic-bezier(.2, .8, .2, 1),
+                box-shadow 0.22s ease,
+                border-color 0.22s ease,
+                background 0.22s ease !important;
+    overflow: hidden;
+}
+
+/* Auto-semantic left accent bar for stat cards without an explicit left border */
+.card:has(> .card-header .avatar):not([style*="border-left"]):not([class*="border-left-"]),
+.card.fieldora-stat-card:not([style*="border-left"]):not([class*="border-left-"]):not(.active-filter),
+.card.card-statistics:not([style*="border-left"]):not([class*="border-left-"]) {
+    border-left: 4px solid var(--fieldora-navy) !important;
+}
+
+.card:has(> .card-header .avatar):not([style*="border-left"]):not([class*="border-left-"]):has(h2.text-success, h3.text-success),
+.card.fieldora-stat-card:not([style*="border-left"]):not([class*="border-left-"]):not(.active-filter):has(h2.text-success, h3.text-success),
+.card.card-statistics:not([style*="border-left"]):not([class*="border-left-"]):has(h2.text-success, h3.text-success) {
+    border-left-color: #10b981 !important;
+}
+
+.card:has(> .card-header .avatar):not([style*="border-left"]):not([class*="border-left-"]):has(h2.text-danger, h3.text-danger),
+.card.fieldora-stat-card:not([style*="border-left"]):not([class*="border-left-"]):not(.active-filter):has(h2.text-danger, h3.text-danger),
+.card.card-statistics:not([style*="border-left"]):not([class*="border-left-"]):has(h2.text-danger, h3.text-danger) {
+    border-left-color: #ef4444 !important;
+}
+
+.card:has(> .card-header .avatar):not([style*="border-left"]):not([class*="border-left-"]):has(h2.text-warning, h3.text-warning),
+.card.fieldora-stat-card:not([style*="border-left"]):not([class*="border-left-"]):not(.active-filter):has(h2.text-warning, h3.text-warning),
+.card.card-statistics:not([style*="border-left"]):not([class*="border-left-"]):has(h2.text-warning, h3.text-warning) {
+    border-left-color: #f59e0b !important;
+}
+
+.card:has(> .card-header .avatar):not([style*="border-left"]):not([class*="border-left-"]):has(h2.text-info, h3.text-info),
+.card.fieldora-stat-card:not([style*="border-left"]):not([class*="border-left-"]):not(.active-filter):has(h2.text-info, h3.text-info),
+.card.card-statistics:not([style*="border-left"]):not([class*="border-left-"]):has(h2.text-info, h3.text-info) {
+    border-left-color: #0ea5e9 !important;
+}
+
+/* Smooth hover elevation & icon pulse */
+.card:has(> .card-header .avatar):hover,
+.card.card-statistics:hover,
+.card.fieldora-stat-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 26px rgba(17, 28, 56, 0.095) !important;
+    border-color: #dfd8cc !important;
+    background: #ffffff !important;
+}
+
+.card:has(> .card-header .avatar) .avatar,
+.card.fieldora-stat-card .fieldora-stat-icon-wrapper,
+.card.card-statistics .avatar {
+    transition: transform 0.22s cubic-bezier(.2, .8, .2, 1);
+}
+
+.card:has(> .card-header .avatar):hover .avatar,
+.card.fieldora-stat-card:hover .fieldora-stat-icon-wrapper,
+.card.card-statistics:hover .avatar {
+    transform: scale(1.08);
+}
+
+/* Centered KPI card typography polish (e.g. Worker Invoices / Manufactures) */
+.card.fieldora-stat-card.text-center > .card-body {
+    padding-top: 1.25rem !important;
+    padding-bottom: 1.25rem !important;
+}
+
+.card.fieldora-stat-card.text-center > .card-body p {
+    font-size: 0.78rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--fieldora-text-muted);
+    margin-top: 0.15rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .card:has(> .card-header .avatar),
+    .card.card-statistics,
+    .card.fieldora-stat-card,
+    .card:has(> .card-header .avatar) .avatar,
+    .card.fieldora-stat-card .fieldora-stat-icon-wrapper,
+    .card.card-statistics .avatar {
+        transition: none !important;
+        transform: none !important;
+    }
 }
 
 /* Prevent Select2 and date inputs from overflowing narrow filter columns */
