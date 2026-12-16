@@ -135,6 +135,7 @@ Route::prefix('mypanel')->name('mypanel.')->group(function () {
         Route::post('/logout', [\App\Http\Controllers\WorkerPanel\AuthController::class, 'logout'])->name('logout');
 
         Route::get('/manufactures', [\App\Http\Controllers\WorkerPanel\ManufactureOrderController::class, 'index'])->name('manufactures.index');
+        Route::get('/manufactures/dealer/{dealerId}', [\App\Http\Controllers\WorkerPanel\ManufactureOrderController::class, 'dealerOrders'])->name('manufactures.dealer');
         Route::get('/manufactures/{id}', [\App\Http\Controllers\WorkerPanel\ManufactureOrderController::class, 'show'])->name('manufactures.show');
         Route::get('/manufactures/{id}/print', [\App\Http\Controllers\WorkerPanel\ManufactureOrderController::class, 'print'])->name('manufactures.print');
 

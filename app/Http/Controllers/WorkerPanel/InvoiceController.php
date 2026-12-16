@@ -16,13 +16,81 @@ class InvoiceController extends Controller
         $worker = Auth::guard('worker')->user();
 
         if ($request->ajax()) {
-            $payments = WorkerPayment::with([
+            $query = WorkerPayment::with([
                 'manufacture.items.product.recipe',
                 'manufacture.product.recipe',
                 'creator',
-            ])
-                ->where('worker_id', $worker->id)
-                ->latest();
+            ])->where('worker_id', $worker->id);
+
+            // Real-time search by Invoice # or Product name
+            $searchText = trim((string) $request->input('search_text', ''));
+            if ($searchText !== '') {
+                $query->whereHas('manufacture', function ($mq) use ($searchText) {
+                    $mq->where('invoice_no', 'LIKE', "%{$searchText}%")
+                        ->orWhereHas('product', fn ($pq) => $pq->where('name', 'LIKE', "%{$searchText}%"))
+                        ->orWhereHas('items.product', fn ($ipq) => $ipq->where('name', 'LIKE', "%{$searchText}%"));
+                });
+            }
+
+            // Real-time Payment Status filter
+            $status = trim((string) $request->input('status', ''));
+            if ($status === 'paid') {
+                $query->where(function ($q) {
+                    $q->where('status', 'paid')->orWhere('due_amount', '<=', 0);
+                });
+            } elseif ($status === 'partially_paid') {
+                $query->where('due_amount', '>', 0)
+                    ->where(function ($q) {
+                        $q->where('status', 'partially_paid')->orWhere('paid_amount', '>', 0);
+                    });
+            } elseif ($status === 'pending') {
+                $query->where('due_amount', '>', 0)
+                    ->where(function ($q) {
+                        $q->whereNull('paid_amount')->orWhere('paid_amount', '<=', 0);
+                    })
+                    ->where('status', '!=', 'paid');
+            }
+
+            // Real-time Part Type filter
+            $partType = strtolower(trim((string) $request->input('part_type', '')));
+            if (in_array($partType, ['body', 'finishing', 'both'], true)) {
+                $query->whereHas('manufacture', function ($mq) use ($partType) {
+                    if ($partType === 'body') {
+                        $mq->where(function ($sq) {
+                            $sq->whereHas('items', fn ($iq) => $iq->whereIn('part_type', ['body', 'body part', 'Body', 'Body Part']))
+                                ->orWhere(fn ($fb) => $fb->where('body_total', '>', 0)->where('finishing_total', '<=', 0));
+                        });
+                    } elseif ($partType === 'finishing') {
+                        $mq->where(function ($sq) {
+                            $sq->whereHas('items', fn ($iq) => $iq->whereIn('part_type', ['finishing', 'finishing part', 'Finishing', 'Finishing Part']))
+                                ->orWhere(fn ($fb) => $fb->where('finishing_total', '>', 0)->where('body_total', '<=', 0));
+                        });
+                    } elseif ($partType === 'both') {
+                        $mq->where(function ($sq) {
+                            $sq->whereHas('items', fn ($iq) => $iq->whereIn('part_type', ['both', 'Both']))
+                                ->orWhere(fn ($fb) => $fb->where('body_total', '>', 0)->where('finishing_total', '>', 0));
+                        });
+                    }
+                });
+            }
+
+            // Real-time Date Range filter
+            if ($request->filled('start_date')) {
+                $query->whereRaw('DATE(COALESCE(date, created_at)) >= ?', [$request->start_date]);
+            }
+            if ($request->filled('end_date')) {
+                $query->whereRaw('DATE(COALESCE(date, created_at)) <= ?', [$request->end_date]);
+            }
+
+            // Filtered real-time summary totals
+            $summaryAgg = (clone $query)->selectRaw('
+                COUNT(*) as filtered_count,
+                COALESCE(SUM(total_amount), 0) as total_billed,
+                COALESCE(SUM(paid_amount), 0) as total_paid,
+                COALESCE(SUM(due_amount), 0) as total_due
+            ')->first();
+
+            $payments = $query->latest();
 
             return DataTables::of($payments)
                 ->addIndexColumn()
@@ -93,6 +161,14 @@ class InvoiceController extends Controller
                 ->addColumn('paid_amount', fn ($row) => '৳ ' . number_format($row->paid_amount, 2))
                 ->addColumn('due_amount', fn ($row) => '৳ ' . number_format($row->due_amount, 2))
                 ->rawColumns(['status', 'invoice_no', 'manufacture_image', 'product', 'part_type'])
+                ->with([
+                    'summary' => [
+                        'filtered_count' => (int) ($summaryAgg->filtered_count ?? 0),
+                        'total_billed'   => (float) ($summaryAgg->total_billed ?? 0),
+                        'total_paid'     => (float) ($summaryAgg->total_paid ?? 0),
+                        'total_due'      => (float) ($summaryAgg->total_due ?? 0),
+                    ],
+                ])
                 ->make(true);
         }
 

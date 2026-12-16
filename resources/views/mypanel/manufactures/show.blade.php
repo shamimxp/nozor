@@ -55,7 +55,7 @@
             @if($order->status >= 1)
                 <a href="{{ route('mypanel.manufactures.print', $order->id) }}" target="_blank" class="btn btn-outline-primary btn-sm">Print</a>
             @endif
-            <a href="{{ route('mypanel.manufactures.index') }}" class="btn btn-outline-secondary btn-sm">Back</a>
+            <a href="{{ route('mypanel.manufactures.dealer', (int) ($order->dealer_id ?? 0)) }}" class="btn btn-outline-secondary btn-sm">Back to Dealer Orders</a>
         </div>
     </div>
     <div class="col-md-6 mb-2">
