@@ -158,7 +158,16 @@
                 <div style="width:52px;height:52px;min-width:52px;border-radius:50%;background:#eef2f7;border:1px solid #cbd5e1;color:#111c38;font-weight:700;font-size:15px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">GS</div>
             @endif
             <div>
-                <h4 class="mb-25 font-weight-bold" style="color: #111c38;">{{ $dealer ? $dealer->name : 'General / Stock Orders' }}</h4>
+                <h4 class="mb-25 font-weight-bold" style="color: #111c38;">
+                    {{ $dealer ? $dealer->name : 'General / Stock Orders' }}
+                    @if(!empty($invoiceKey))
+                        @if($isDirectInvoice)
+                            <span class="badge badge-light-secondary ml-50" style="font-size: 0.85rem; vertical-align: middle;">Direct / Without Invoice</span>
+                        @else
+                            <span class="badge badge-light-primary ml-50" style="font-size: 0.85rem; vertical-align: middle;">Invoice: {{ $dealerOrder?->order_number ?? $invoiceKey }}</span>
+                        @endif
+                    @endif
+                </h4>
                 <div class="text-muted small">
                     @if($dealer)
                         @if($dealer->shop_name) <strong>{{ $dealer->shop_name }}</strong> @endif
@@ -167,12 +176,17 @@
                     @else
                         Orders not linked to a specific dealer
                     @endif
+                    @if($dealerOrder && $dealerOrder->order_date)
+                        &bull; Order Date: <strong>{{ $dealerOrder->order_date->format('d M Y') }}</strong>
+                    @endif
                 </div>
             </div>
         </div>
-        <a href="{{ route('mypanel.manufactures.index') }}" class="btn btn-outline-secondary btn-sm">
-            <i data-feather="arrow-left" style="width:14px;height:14px;" class="mr-25"></i> Back to Dealers
-        </a>
+        <div class="d-flex align-items-center" style="gap: 8px;">
+            <a href="{{ route('mypanel.manufactures.dealer', $dealerKey) }}" class="btn btn-outline-secondary btn-sm">
+                <i data-feather="arrow-left" style="width:14px;height:14px;" class="mr-25"></i> Back to Invoices
+            </a>
+        </div>
     </div>
 </div>
 
@@ -181,7 +195,7 @@
     <div class="col-xl-3 col-sm-6 col-12 mb-1">
         <div class="card fieldora-stat-card text-center shadow-sm border filter-stat-card active-filter mb-0 h-100" data-filter="">
             <div class="card-body py-1">
-                <h2 class="font-weight-bolder text-primary mb-25">{{ $totalOrders }}</h2>
+                <h2 class="font-weight-bolder text-primary mb-25" id="kpiTotalOrders">{{ $totalOrders }}</h2>
                 <p class="mb-0 font-weight-bold">Total Orders</p>
             </div>
         </div>
@@ -189,7 +203,7 @@
     <div class="col-xl-3 col-sm-6 col-12 mb-1">
         <div class="card fieldora-stat-card text-center shadow-sm border filter-stat-card mb-0 h-100" data-filter="pending">
             <div class="card-body py-1">
-                <h2 class="font-weight-bolder text-warning mb-25">{{ $pendingOrders }}</h2>
+                <h2 class="font-weight-bolder text-warning mb-25" id="kpiPendingOrders">{{ $pendingOrders }}</h2>
                 <p class="mb-0 font-weight-bold">Pending</p>
             </div>
         </div>
@@ -197,7 +211,7 @@
     <div class="col-xl-3 col-sm-6 col-12 mb-1">
         <div class="card fieldora-stat-card text-center shadow-sm border filter-stat-card mb-0 h-100" data-filter="partial">
             <div class="card-body py-1">
-                <h2 class="font-weight-bolder text-info mb-25">{{ $partialOrders }}</h2>
+                <h2 class="font-weight-bolder text-info mb-25" id="kpiPartialOrders">{{ $partialOrders }}</h2>
                 <p class="mb-0 font-weight-bold">Partial</p>
             </div>
         </div>
@@ -205,7 +219,7 @@
     <div class="col-xl-3 col-sm-6 col-12 mb-1">
         <div class="card fieldora-stat-card text-center shadow-sm border filter-stat-card mb-0 h-100" data-filter="collected">
             <div class="card-body py-1">
-                <h2 class="font-weight-bolder text-success mb-25">{{ $collectedOrders }}</h2>
+                <h2 class="font-weight-bolder text-success mb-25" id="kpiCollectedOrders">{{ $collectedOrders }}</h2>
                 <p class="mb-0 font-weight-bold">Collected</p>
             </div>
         </div>
@@ -216,8 +230,15 @@
 <div class="card shadow-sm border-0">
     <div class="card-header border-bottom">
         <div>
-            <h4 class="card-title mb-0">Orders — {{ $dealer ? $dealer->name : 'General / Stock' }}</h4>
-            <small class="text-muted">Filter updates orders in real time</small>
+            <h4 class="card-title mb-0">
+                Manufacture Orders —
+                @if(!empty($invoiceKey))
+                    {{ $isDirectInvoice ? 'Direct / Without Invoice' : ($dealerOrder?->order_number ?? $invoiceKey) }}
+                @else
+                    {{ $dealer ? $dealer->name : 'General / Stock' }}
+                @endif
+            </h4>
+            <small class="text-muted">Filter updates manufacture orders in real time</small>
         </div>
     </div>
 
@@ -294,8 +315,11 @@ $(function () {
         serverSide: true,
         searching: false,
         ajax: {
-            url: "{{ route('mypanel.manufactures.dealer', $dealerKey) }}",
+            url: "{{ route('mypanel.manufactures.dealer.orders', $dealerKey) }}",
             data: function (d) {
+                @if(!empty($invoiceKey))
+                d.invoice = @json($invoiceKey);
+                @endif
                 d.search_text = $('#filter_search').val();
                 d.status = $('#statusFilter').val();
                 d.part_type = $('#filter_part_type').val();
@@ -318,7 +342,16 @@ $(function () {
             {data: 'collection_status', orderable: false, searchable: false, className: 'col-status'},
             {data: 'action', orderable: false, searchable: false, className: 'col-action'},
         ],
-        drawCallback: function () { if (window.feather) feather.replace({width:14,height:14}); }
+        drawCallback: function (settings) {
+            if (window.feather) feather.replace({width:14,height:14});
+            var json = settings.json;
+            if (json && json.summary) {
+                $('#kpiTotalOrders').text(json.summary.total_orders);
+                $('#kpiPendingOrders').text(json.summary.pending_orders);
+                $('#kpiPartialOrders').text(json.summary.partial_orders);
+                $('#kpiCollectedOrders').text(json.summary.collected_orders);
+            }
+        }
     });
 
     $('#filter_search').on('input', function () {

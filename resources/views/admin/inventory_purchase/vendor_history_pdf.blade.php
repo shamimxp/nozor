@@ -34,7 +34,7 @@
 
 <div class="header">
     <h1>Vendor Inventory Purchase Due List</h1>
-    <p>Generated on {{ date('d M Y, h:i A') }}</p>
+    <p>Scope: <strong>{{ $scopeLabel ?? 'All Branches' }}</strong> &bull; Generated on {{ date('d M Y, h:i A') }}</p>
 </div>
 
 <div class="meta">
@@ -68,7 +68,16 @@
             @endphp
             <tr>
                 <td>{{ $i + 1 }}</td>
-                <td><strong>{{ $row['name'] }}</strong></td>
+                <td>
+                    <strong>{{ $row['name'] }}</strong>
+                    @if(empty($branchId) && !empty($row['branch_breakdown']))
+                        @foreach($row['branch_breakdown'] as $b)
+                            <div style="font-size:8px; color:#555;">
+                                &bull; {{ $b['branch_name'] }} ({{ $b['orders_count'] }}): Due ৳{{ number_format($b['total_due'], 2) }}
+                            </div>
+                        @endforeach
+                    @endif
+                </td>
                 <td>{{ $row['company'] ?? 'N/A' }}</td>
                 <td>{{ $row['phone'] ?? 'N/A' }}</td>
                 <td class="text-right">৳{{ number_format($row['total_purchased'], 2) }}</td>

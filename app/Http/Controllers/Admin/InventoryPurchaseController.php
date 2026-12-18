@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Admin\Concerns\AuthorizesAdminModule;
 use App\Http\Controllers\Controller;
+use App\Models\Branch;
 use App\Models\InventoryPurchase;
 use App\Models\InventoryPurchaseItem;
 use App\Models\InventoryPurchasePayment;
@@ -76,7 +77,11 @@ class InventoryPurchaseController extends Controller
     public function index(Request $request)
     {
         if ($request->ajax()) {
-            $query = InventoryPurchase::with('vendor')->latest();
+            $query = InventoryPurchase::with(['vendor', 'branch'])->latest();
+
+            if ($request->filled('branch_id')) {
+                $query->where('branch_id', (int) $request->branch_id);
+            }
 
             if ($request->filled('purchase_number')) {
                 $query->where('purchase_number', 'like', '%' . $request->purchase_number . '%');
@@ -98,14 +103,20 @@ class InventoryPurchaseController extends Controller
                 $query->whereDate('purchase_date', '<=', $request->date_to);
             }
 
+            $summaryQuery = (clone $query)->reorder()->where('status', '!=', 'cancelled');
             $summary = [
-                'total_amount' => number_format((float) (clone $query)->reorder()->sum('total_amount'), 2),
-                'paid_amount' => number_format((float) (clone $query)->reorder()->sum('paid_amount'), 2),
-                'due_amount' => number_format((float) (clone $query)->reorder()->sum('due_amount'), 2),
+                'total_amount' => number_format((float) (clone $summaryQuery)->sum('total_amount'), 2),
+                'paid_amount' => number_format((float) (clone $summaryQuery)->sum('paid_amount'), 2),
+                'due_amount' => number_format((float) (clone $summaryQuery)->sum('due_amount'), 2),
             ];
 
             return DataTables::of($query)
                 ->addIndexColumn()
+                ->addColumn('branch_name', function ($r) {
+                    $name = $r->branch?->name ?? 'Main Branch';
+                    $cls = ($r->branch?->is_main ?? true) ? 'badge-light-primary' : 'badge-light-info';
+                    return '<span class="badge ' . $cls . '">' . e($name) . '</span>';
+                })
                 ->addColumn('purchase_date', fn($r) => $r->purchase_date ? $r->purchase_date->format('d M, Y') : '-')
                 ->addColumn('vendor_name', function ($r) {
                     $phone = $r->vendor?->phone ?? '-';
@@ -118,13 +129,14 @@ class InventoryPurchaseController extends Controller
                         'pending' => 'warning',
                         'confirm' => 'info',
                         'received' => 'success',
+                        'cancelled' => 'danger',
                     ][$r->status] ?? 'secondary';
                     return '<span class="badge badge-light-'.$class.' text-uppercase">'.$r->status.'</span>';
                 })
                 ->addColumn('action', function($r) {
                     $btn = '<div class="d-flex flex-wrap">';
                     $btn .= perm_html('inventory_purchase.show', '<a href="'.route('admin.inventory-purchase.show', $r->id).'" class="btn btn-info btn-sm mr-1 mb-25"><i data-feather="eye"></i> Details</a>');
-                    if ($r->due_amount > 0) {
+                    if ($r->due_amount > 0 && $r->status !== 'cancelled') {
                         $btn .= perm_html('inventory_purchase.create', '<button type="button" class="btn btn-success btn-sm mr-1 mb-25 payPurchaseBtn"
                             data-id="'.$r->id.'"
                             data-purchase-number="'.$r->purchase_number.'"
@@ -149,13 +161,14 @@ class InventoryPurchaseController extends Controller
                             ->orWhere('phone', 'like', "%{$keyword}%");
                     });
                 })
-                ->rawColumns(['vendor_name', 'status_badge', 'action'])
+                ->rawColumns(['branch_name', 'vendor_name', 'status_badge', 'action'])
                 ->with('summary', $summary)
                 ->make(true);
         }
 
         $vendors = Vendor::orderBy('name')->get();
-        return view('admin.inventory_purchase.index', compact('vendors'));
+        $branches = Branch::orderByDesc('is_main')->orderBy('name')->get();
+        return view('admin.inventory_purchase.index', compact('vendors', 'branches'));
     }
 
     public function create()
@@ -199,6 +212,7 @@ class InventoryPurchaseController extends Controller
             if ($payment['paid_amount'] > 0) {
                 InventoryPurchasePayment::create([
                     'inventory_purchase_id' => $purchase->id,
+                    'branch_id' => $purchase->branch_id ?? Branch::MAIN_BRANCH_ID,
                     'vendor_id' => $purchase->vendor_id,
                     'amount' => $payment['paid_amount'],
                     'payment_date' => now()->toDateString(),
@@ -389,6 +403,14 @@ class InventoryPurchaseController extends Controller
             DB::beginTransaction();
 
             $purchase = InventoryPurchase::lockForUpdate()->findOrFail($id);
+            if ($purchase->status === 'cancelled') {
+                DB::rollBack();
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Cannot add payment to a cancelled purchase.',
+                ], 422);
+            }
+
             $amount = round((float) $request->amount, 2);
             $dueAmount = round((float) $purchase->due_amount, 2);
 
@@ -402,6 +424,7 @@ class InventoryPurchaseController extends Controller
 
             InventoryPurchasePayment::create([
                 'inventory_purchase_id' => $purchase->id,
+                'branch_id' => $purchase->branch_id ?? Branch::MAIN_BRANCH_ID,
                 'vendor_id' => $purchase->vendor_id,
                 'amount' => $amount,
                 'payment_date' => $request->payment_date,
@@ -412,7 +435,7 @@ class InventoryPurchaseController extends Controller
 
             $purchase->update([
                 'paid_amount' => round((float) $purchase->paid_amount + $amount, 2),
-                'due_amount' => round($dueAmount - $amount, 2),
+                'due_amount' => max(0, round($dueAmount - $amount, 2)),
             ]);
 
             DB::commit();
@@ -432,10 +455,15 @@ class InventoryPurchaseController extends Controller
 
     public function paymentHistory($id)
     {
-        $purchase = InventoryPurchase::with(['payments' => fn($query) => $query->latest(), 'vendor'])->findOrFail($id);
+        $purchase = InventoryPurchase::with([
+            'payments' => fn($query) => $query->with(['branchUser', 'creator'])->latest('payment_date')->latest('id'),
+            'vendor',
+            'branch',
+        ])->findOrFail($id);
 
         return response()->json([
             'purchase_number' => $purchase->purchase_number,
+            'branch_name' => $purchase->branch?->name ?? 'Main Branch',
             'vendor_name' => $purchase->vendor->name ?? '-',
             'total_amount' => number_format($purchase->total_amount, 2),
             'paid_amount' => number_format($purchase->paid_amount, 2),
@@ -445,57 +473,152 @@ class InventoryPurchaseController extends Controller
                 'amount' => number_format($payment->amount, 2),
                 'method' => $payment->payment_method,
                 'note' => $payment->note ?: '-',
+                'recorded_by' => $payment->branchUser?->name ?? $payment->creator?->name ?? 'Admin',
             ]),
         ]);
     }
 
-    public function vendorHistory(Request $request)
+    private function buildAdminVendorSummaryData(?int $branchId = null, string $search = ''): array
     {
-        if ($request->ajax()) {
-            $vendors = Vendor::all();
-            $data = [];
-            foreach ($vendors as $vendor) {
-                // For inventory purchase:
-                $total_purchased = InventoryPurchase::where('vendor_id', $vendor->id)->sum('total_amount');
-                $total_paid = InventoryPurchasePayment::where('vendor_id', $vendor->id)->sum('amount');
-                $total_due = $total_purchased - $total_paid;
+        $query = InventoryPurchase::query()
+            ->where('inventory_purchases.status', '!=', 'cancelled')
+            ->whereNotNull('inventory_purchases.vendor_id');
 
-                $data[] = [
-                    'id' => $vendor->id,
-                    'name' => $vendor->name,
-                    'company' => $vendor->company_name,
-                    'phone' => $vendor->phone,
-                    'total_purchased' => number_format($total_purchased, 2),
-                    'total_paid' => number_format($total_paid, 2),
-                    'total_due' => number_format($total_due, 2),
+        if ($branchId && $branchId > 0) {
+            $query->where('inventory_purchases.branch_id', $branchId);
+        }
+
+        $aggregates = (clone $query)
+            ->join('vendors', 'vendors.id', '=', 'inventory_purchases.vendor_id')
+            ->select(
+                'vendors.id as vendor_id',
+                'vendors.name as vendor_name',
+                'vendors.company_name as company_name',
+                'vendors.phone as phone',
+                DB::raw('COUNT(inventory_purchases.id) as total_orders'),
+                DB::raw('COALESCE(SUM(inventory_purchases.total_amount), 0) as total_purchased'),
+                DB::raw('COALESCE(SUM(inventory_purchases.paid_amount), 0) as total_paid'),
+                DB::raw('COALESCE(SUM(inventory_purchases.due_amount), 0) as total_due')
+            )
+            ->when($search !== '', function ($q) use ($search) {
+                $q->where(function ($sq) use ($search) {
+                    $sq->where('vendors.name', 'LIKE', "%{$search}%")
+                        ->orWhere('vendors.company_name', 'LIKE', "%{$search}%")
+                        ->orWhere('vendors.phone', 'LIKE', "%{$search}%");
+                });
+            })
+            ->groupBy('vendors.id', 'vendors.name', 'vendors.company_name', 'vendors.phone')
+            ->orderByDesc('total_due')
+            ->orderByDesc('total_purchased')
+            ->get();
+
+        $branchBreakdownByVendor = [];
+        if (!$branchId && $aggregates->isNotEmpty()) {
+            $vendorIds = $aggregates->pluck('vendor_id')->all();
+            $breakdowns = InventoryPurchase::query()
+                ->where('inventory_purchases.status', '!=', 'cancelled')
+                ->whereIn('inventory_purchases.vendor_id', $vendorIds)
+                ->leftJoin('branches', 'branches.id', '=', 'inventory_purchases.branch_id')
+                ->select(
+                    'inventory_purchases.vendor_id',
+                    'inventory_purchases.branch_id',
+                    DB::raw("COALESCE(branches.name, 'Main Branch') as branch_name"),
+                    DB::raw('COUNT(inventory_purchases.id) as orders_count'),
+                    DB::raw('COALESCE(SUM(inventory_purchases.total_amount), 0) as total_purchased'),
+                    DB::raw('COALESCE(SUM(inventory_purchases.paid_amount), 0) as total_paid'),
+                    DB::raw('COALESCE(SUM(inventory_purchases.due_amount), 0) as total_due')
+                )
+                ->groupBy('inventory_purchases.vendor_id', 'inventory_purchases.branch_id', 'branches.name')
+                ->orderBy('branches.name')
+                ->get();
+
+            foreach ($breakdowns as $b) {
+                $branchBreakdownByVendor[(int) $b->vendor_id][] = [
+                    'branch_id' => (int) $b->branch_id,
+                    'branch_name' => $b->branch_name,
+                    'orders_count' => (int) $b->orders_count,
+                    'total_purchased' => (float) $b->total_purchased,
+                    'total_paid' => (float) $b->total_paid,
+                    'total_due' => (float) $b->total_due,
                 ];
             }
-            return DataTables::of($data)->addIndexColumn()->make(true);
         }
-        return view('admin.inventory_purchase.vendor_history');
+
+        $data = [];
+        foreach ($aggregates as $agg) {
+            $vId = (int) $agg->vendor_id;
+            $data[] = [
+                'id' => $vId,
+                'name' => $agg->vendor_name,
+                'company' => $agg->company_name ?: '-',
+                'phone' => $agg->phone ?: '-',
+                'total_orders' => (int) $agg->total_orders,
+                'total_purchased' => round((float) $agg->total_purchased, 2),
+                'total_paid' => round((float) $agg->total_paid, 2),
+                'total_due' => round((float) $agg->total_due, 2),
+                'branch_breakdown' => $branchBreakdownByVendor[$vId] ?? [],
+            ];
+        }
+
+        return $data;
+    }
+
+    public function vendorHistory(Request $request)
+    {
+        $branchId = $request->filled('branch_id') ? (int) $request->input('branch_id') : null;
+
+        if ($request->ajax()) {
+            $search = trim((string) ($request->input('search_text') ?: $request->input('search.value', '')));
+            $rows = $this->buildAdminVendorSummaryData($branchId, $search);
+
+            $summary = [
+                'vendors_count' => count($rows),
+                'total_purchased' => number_format(array_sum(array_column($rows, 'total_purchased')), 2),
+                'total_paid' => number_format(array_sum(array_column($rows, 'total_paid')), 2),
+                'total_due' => number_format(array_sum(array_column($rows, 'total_due')), 2),
+            ];
+
+            return DataTables::of(collect($rows))
+                ->addIndexColumn()
+                ->addColumn('branch_summary', function ($r) use ($branchId) {
+                    if ($branchId) {
+                        return '<span class="badge badge-light-primary">' . $r['total_orders'] . ' Orders</span>';
+                    }
+                    if (empty($r['branch_breakdown'])) {
+                        return '<span class="text-muted">-</span>';
+                    }
+                    $parts = [];
+                    foreach ($r['branch_breakdown'] as $b) {
+                        $dueCls = $b['total_due'] > 0 ? 'text-danger' : 'text-success';
+                        $parts[] = '<div class="small text-nowrap">'
+                            . '<span class="badge badge-light-info mr-25">' . e($b['branch_name']) . '</span>'
+                            . '<span>(' . $b['orders_count'] . ')</span> '
+                            . '<strong class="' . $dueCls . '">Due: ৳' . number_format($b['total_due'], 2) . '</strong>'
+                            . '</div>';
+                    }
+                    return implode('', $parts);
+                })
+                ->editColumn('total_purchased', fn($r) => number_format($r['total_purchased'], 2))
+                ->editColumn('total_paid', fn($r) => number_format($r['total_paid'], 2))
+                ->editColumn('total_due', fn($r) => number_format($r['total_due'], 2))
+                ->rawColumns(['branch_summary'])
+                ->with('summary', $summary)
+                ->make(true);
+        }
+
+        $branches = Branch::orderByDesc('is_main')->orderBy('name')->get();
+        return view('admin.inventory_purchase.vendor_history', compact('branches'));
     }
 
     public function vendorHistoryPdf(Request $request)
     {
-        $vendors = Vendor::all();
-        $data = [];
-        foreach ($vendors as $vendor) {
-            $total_purchased = InventoryPurchase::where('vendor_id', $vendor->id)->sum('total_amount');
-            $total_paid = InventoryPurchasePayment::where('vendor_id', $vendor->id)->sum('amount');
-            $total_due = $total_purchased - $total_paid;
+        $branchId = $request->filled('branch_id') ? (int) $request->input('branch_id') : null;
+        $data = $this->buildAdminVendorSummaryData($branchId);
+        $scopeLabel = $branchId
+            ? (Branch::where('id', $branchId)->value('name') ?? ('Branch #' . $branchId))
+            : 'All Branches';
 
-            $data[] = [
-                'id' => $vendor->id,
-                'name' => $vendor->name,
-                'company' => $vendor->company_name,
-                'phone' => $vendor->phone,
-                'total_purchased' => $total_purchased,
-                'total_paid' => $total_paid,
-                'total_due' => $total_due,
-            ];
-        }
-
-        $pdf = Pdf::loadView('admin.inventory_purchase.vendor_history_pdf', compact('data'))
+        $pdf = Pdf::loadView('admin.inventory_purchase.vendor_history_pdf', compact('data', 'scopeLabel', 'branchId'))
             ->setPaper('a4', 'portrait');
         return $pdf->download('vendor_inventory_due_list_' . date('Y-m-d') . '.pdf');
     }

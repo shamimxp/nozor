@@ -4,6 +4,7 @@ namespace App\Http\Controllers\WorkerPanel;
 
 use App\Http\Controllers\Controller;
 use App\Models\Dealer;
+use App\Models\DealerOrder;
 use App\Models\Manufacture;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -12,6 +13,55 @@ use Yajra\DataTables\Facades\DataTables;
 
 class ManufactureOrderController extends Controller
 {
+    public const DIRECT_INVOICE_KEY = '__direct__';
+
+    /**
+     * Resolve normalized Dealer Invoice key for a Manufacture order.
+     */
+    private function resolveInvoiceKey(Manufacture $manufacture): string
+    {
+        $ref = trim((string) ($manufacture->reff_invoice ?? ''));
+
+        if ($ref === '' && $manufacture->relationLoaded('items')) {
+            foreach ($manufacture->items as $item) {
+                $itemRef = trim((string) ($item->reff_invoice ?? ''));
+                if ($itemRef !== '') {
+                    $ref = $itemRef;
+                    break;
+                }
+            }
+        }
+
+        $normalized = ltrim($ref, '#');
+
+        return $normalized !== '' ? $normalized : self::DIRECT_INVOICE_KEY;
+    }
+
+    /**
+     * Apply dealer invoice (reff_invoice) scope to a Manufacture query.
+     */
+    private function applyInvoiceFilter($query, string $invoiceKey): void
+    {
+        if ($invoiceKey === self::DIRECT_INVOICE_KEY) {
+            $query->where(function ($q) {
+                $q->whereNull('reff_invoice')->orWhereRaw("TRIM(reff_invoice) = ''");
+            })->whereDoesntHave('items', function ($iq) {
+                $iq->whereNotNull('reff_invoice')->whereRaw("TRIM(reff_invoice) != ''");
+            });
+
+            return;
+        }
+
+        $clean = ltrim(trim($invoiceKey), '#');
+        $variants = array_values(array_unique(array_filter([$clean, '#' . $clean])));
+
+        $query->where(function ($q) use ($variants) {
+            $q->whereIn('reff_invoice', $variants)
+                ->orWhereHas('items', function ($iq) use ($variants) {
+                    $iq->whereIn('reff_invoice', $variants);
+                });
+        });
+    }
     /**
      * Level 1: Dealer-wise grouped summary of Assigned Manufacture Orders for the logged-in worker.
      */
@@ -173,9 +223,9 @@ class ManufactureOrderController extends Controller
     }
 
     /**
-     * Level 2: All Manufacture Orders assigned to this worker for a specific dealer.
+     * Level 2: Dealer Invoice list (only invoices that have at least one manufacture order assigned to this worker).
      */
-    public function dealerOrders(Request $request, $dealerId)
+    public function dealerInvoices(Request $request, $dealerId)
     {
         $worker = Auth::guard('worker')->user();
         $dealerKey = (int) $dealerId;
@@ -186,6 +236,281 @@ class ManufactureOrderController extends Controller
             $baseQuery->whereNull('dealer_id');
         } else {
             $baseQuery->where('dealer_id', $dealerKey);
+        }
+
+        if ($request->ajax()) {
+            $filteredQuery = clone $baseQuery;
+            if ($request->filled('start_date')) {
+                $filteredQuery->whereDate('created_at', '>=', $request->start_date);
+            }
+            if ($request->filled('end_date')) {
+                $filteredQuery->whereDate('created_at', '<=', $request->end_date);
+            }
+
+            $manufactures = $filteredQuery
+                ->with(['items:id,manufacture_id,reff_invoice'])
+                ->select([
+                    'id',
+                    'invoice_no',
+                    'reff_invoice',
+                    'dealer_id',
+                    'manufacture_qty',
+                    'received_qty',
+                    'grand_total',
+                    'collected_by',
+                    'created_at',
+                ])
+                ->get();
+
+            $groups = [];
+            foreach ($manufactures as $mfg) {
+                $invKey = $this->resolveInvoiceKey($mfg);
+
+                if (!isset($groups[$invKey])) {
+                    $groups[$invKey] = [
+                        'invoice_key'        => $invKey,
+                        'is_direct'          => $invKey === self::DIRECT_INVOICE_KEY,
+                        'total_orders'       => 0,
+                        'pending_orders'     => 0,
+                        'partial_orders'     => 0,
+                        'collected_orders'   => 0,
+                        'total_qty'          => 0,
+                        'total_received_qty' => 0,
+                        'total_amount'       => 0.0,
+                        'latest_order_at'    => $mfg->created_at,
+                        'mfg_invoices'       => [],
+                    ];
+                }
+
+                $groups[$invKey]['total_orders']++;
+                $recv = (int) ($mfg->received_qty ?? 0);
+                $qty = (int) $mfg->manufacture_qty;
+
+                if ($mfg->collected_by !== null) {
+                    $groups[$invKey]['collected_orders']++;
+                } elseif ($recv > 0 && $recv < $qty) {
+                    $groups[$invKey]['partial_orders']++;
+                } elseif ($recv <= 0) {
+                    $groups[$invKey]['pending_orders']++;
+                }
+
+                $groups[$invKey]['total_qty'] += $qty;
+                $groups[$invKey]['total_received_qty'] += $recv;
+                $groups[$invKey]['total_amount'] += (float) $mfg->grand_total;
+                if (!empty($mfg->invoice_no)) {
+                    $groups[$invKey]['mfg_invoices'][] = $mfg->invoice_no;
+                }
+                if ($mfg->created_at && (!$groups[$invKey]['latest_order_at'] || $mfg->created_at->gt($groups[$invKey]['latest_order_at']))) {
+                    $groups[$invKey]['latest_order_at'] = $mfg->created_at;
+                }
+            }
+
+            $nonDirectKeys = collect(array_keys($groups))
+                ->filter(fn ($k) => $k !== self::DIRECT_INVOICE_KEY)
+                ->values()
+                ->all();
+
+            $dealerOrdersMap = collect();
+            if (!empty($nonDirectKeys)) {
+                $variants = [];
+                foreach ($nonDirectKeys as $k) {
+                    $variants[] = $k;
+                    $variants[] = '#' . $k;
+                }
+                $dealerOrdersMap = DealerOrder::whereIn('order_number', array_values(array_unique($variants)))
+                    ->get()
+                    ->keyBy(fn ($o) => ltrim(trim((string) $o->order_number), '#'));
+            }
+
+            $statusFilter = trim((string) $request->input('status', ''));
+            $search = mb_strtolower(trim((string) ($request->input('search_text') ?: $request->input('search.value', ''))));
+
+            $rows = collect(array_values($groups))->map(function ($item) use ($dealerOrdersMap) {
+                /** @var DealerOrder|null $dealerOrder */
+                $dealerOrder = !$item['is_direct'] ? $dealerOrdersMap->get($item['invoice_key']) : null;
+                $item['dealer_order'] = $dealerOrder;
+                $item['invoice_label'] = $item['is_direct']
+                    ? 'Direct / Without Invoice'
+                    : ($dealerOrder?->order_number ?? $item['invoice_key']);
+                $item['order_date'] = $dealerOrder?->order_date
+                    ? $dealerOrder->order_date->format('d M Y')
+                    : ($item['latest_order_at'] ? $item['latest_order_at']->format('d M Y') : 'N/A');
+                $item['order_status'] = $dealerOrder?->status ?? null;
+
+                return $item;
+            })->filter(function ($item) use ($statusFilter, $search) {
+                if ($statusFilter === 'pending' && $item['pending_orders'] <= 0) {
+                    return false;
+                }
+                if ($statusFilter === 'partial' && $item['partial_orders'] <= 0) {
+                    return false;
+                }
+                if ($statusFilter === 'collected' && $item['collected_orders'] <= 0) {
+                    return false;
+                }
+                if ($search !== '') {
+                    $haystack = mb_strtolower(
+                        $item['invoice_label'] . ' ' . $item['invoice_key'] . ' ' . implode(' ', $item['mfg_invoices'])
+                    );
+                    if (!str_contains($haystack, $search)) {
+                        return false;
+                    }
+                }
+
+                return true;
+            })->sort(function ($a, $b) {
+                // Keep direct/without-invoice at the bottom when counts tie, prioritize pending & latest
+                if ($a['is_direct'] !== $b['is_direct']) {
+                    return $a['is_direct'] ? 1 : -1;
+                }
+                if ($a['pending_orders'] !== $b['pending_orders']) {
+                    return $b['pending_orders'] <=> $a['pending_orders'];
+                }
+                if ($a['partial_orders'] !== $b['partial_orders']) {
+                    return $b['partial_orders'] <=> $a['partial_orders'];
+                }
+                $tsA = $a['latest_order_at'] ? $a['latest_order_at']->getTimestamp() : 0;
+                $tsB = $b['latest_order_at'] ? $b['latest_order_at']->getTimestamp() : 0;
+
+                return $tsB <=> $tsA;
+            })->values();
+
+            $summary = [
+                'invoices_count'   => $rows->count(),
+                'total_orders'     => $rows->sum('total_orders'),
+                'pending_orders'   => $rows->sum('pending_orders'),
+                'partial_orders'   => $rows->sum('partial_orders'),
+                'collected_orders' => $rows->sum('collected_orders'),
+            ];
+
+            return DataTables::of($rows)
+                ->addIndexColumn()
+                ->addColumn('invoice_info', function ($row) {
+                    if ($row['is_direct']) {
+                        return '<div>'
+                            . '<span class="badge badge-light-secondary font-weight-bolder">Direct / Without Invoice</span>'
+                            . '<div class="text-muted small mt-25">Assigned without dealer invoice reference</div>'
+                            . '</div>';
+                    }
+
+                    $statusBadge = '';
+                    if (!empty($row['order_status'])) {
+                        $statusMap = [
+                            'pending'    => 'badge-light-warning',
+                            'approved'   => 'badge-light-info',
+                            'processing' => 'badge-light-primary',
+                            'completed'  => 'badge-light-success',
+                            'delivered'  => 'badge-light-success',
+                            'cancelled'  => 'badge-light-danger',
+                        ];
+                        $stKey = strtolower((string) $row['order_status']);
+                        $stClass = $statusMap[$stKey] ?? 'badge-light-secondary';
+                        $statusBadge = ' <span class="badge ' . $stClass . ' font-weight-bold ml-25">' . e(ucfirst($stKey)) . '</span>';
+                    }
+
+                    return '<div>'
+                        . '<span class="badge badge-light-primary font-weight-bolder" style="font-size: 0.9rem;">' . e($row['invoice_label']) . '</span>'
+                        . $statusBadge
+                        . '</div>';
+                })
+                ->addColumn('order_date', fn ($row) => '<span class="text-nowrap">' . e($row['order_date']) . '</span>')
+                ->addColumn('total_orders_badge', fn ($row) => '<span class="badge badge-light-primary font-weight-bolder">' . $row['total_orders'] . ' Orders</span>')
+                ->addColumn('pending_badge', fn ($row) => $row['pending_orders'] > 0
+                    ? '<span class="badge badge-light-warning font-weight-bold">' . $row['pending_orders'] . ' Pending</span>'
+                    : '<span class="text-muted">0</span>')
+                ->addColumn('partial_badge', fn ($row) => $row['partial_orders'] > 0
+                    ? '<span class="badge badge-light-info font-weight-bold">' . $row['partial_orders'] . ' Partial</span>'
+                    : '<span class="text-muted">0</span>')
+                ->addColumn('collected_badge', fn ($row) => $row['collected_orders'] > 0
+                    ? '<span class="badge badge-light-success font-weight-bold">' . $row['collected_orders'] . ' Collected</span>'
+                    : '<span class="text-muted">0</span>')
+                ->addColumn('qty_summary', fn ($row) => '<strong>' . $row['total_qty'] . '</strong> <small class="text-muted">/ ' . $row['total_received_qty'] . ' rec.</small>')
+                ->addColumn('total_amount_formatted', fn ($row) => '<strong>৳ ' . number_format($row['total_amount'], 2) . '</strong>')
+                ->addColumn('action', function ($row) use ($dealerKey) {
+                    $url = route('mypanel.manufactures.dealer.orders', [
+                        'dealerId' => $dealerKey,
+                        'invoice'  => $row['invoice_key'],
+                    ]);
+
+                    return '<a href="' . e($url) . '" class="btn btn-sm btn-primary text-nowrap">'
+                        . '<i data-feather="eye" style="width:14px;height:14px;" class="mr-25"></i> Details'
+                        . '</a>';
+                })
+                ->rawColumns(['invoice_info', 'order_date', 'total_orders_badge', 'pending_badge', 'partial_badge', 'collected_badge', 'qty_summary', 'total_amount_formatted', 'action'])
+                ->with(['summary' => $summary])
+                ->make(true);
+        }
+
+        $allForDealer = (clone $baseQuery)
+            ->with(['items:id,manufacture_id,reff_invoice'])
+            ->select(['id', 'reff_invoice', 'manufacture_qty', 'received_qty', 'collected_by'])
+            ->get();
+
+        $invoiceKeys = [];
+        $totalOrders = 0;
+        $pendingOrders = 0;
+        $partialOrders = 0;
+        $collectedOrders = 0;
+
+        foreach ($allForDealer as $mfg) {
+            $invoiceKeys[$this->resolveInvoiceKey($mfg)] = true;
+            $totalOrders++;
+            $recv = (int) ($mfg->received_qty ?? 0);
+            $qty = (int) $mfg->manufacture_qty;
+
+            if ($mfg->collected_by !== null) {
+                $collectedOrders++;
+            } elseif ($recv > 0 && $recv < $qty) {
+                $partialOrders++;
+            } elseif ($recv <= 0) {
+                $pendingOrders++;
+            }
+        }
+
+        $invoicesCount = count($invoiceKeys);
+
+        return view('mypanel.manufactures.dealer_invoices', compact(
+            'worker',
+            'dealer',
+            'dealerKey',
+            'invoicesCount',
+            'totalOrders',
+            'pendingOrders',
+            'partialOrders',
+            'collectedOrders'
+        ));
+    }
+
+    /**
+     * Level 3: All Manufacture Orders assigned to this worker for a specific dealer (and selected dealer invoice).
+     */
+    public function dealerOrders(Request $request, $dealerId)
+    {
+        $worker = Auth::guard('worker')->user();
+        $dealerKey = (int) $dealerId;
+        $dealer = $dealerKey > 0 ? Dealer::findOrFail($dealerKey) : null;
+
+        $rawInvoice = trim((string) $request->query('invoice', ''));
+        $invoiceKey = $rawInvoice === ''
+            ? ''
+            : ($rawInvoice === self::DIRECT_INVOICE_KEY ? self::DIRECT_INVOICE_KEY : ltrim($rawInvoice, '#'));
+        $isDirectInvoice = $invoiceKey === self::DIRECT_INVOICE_KEY;
+
+        $dealerOrder = null;
+        if ($invoiceKey !== '' && !$isDirectInvoice) {
+            $variants = array_values(array_unique([$invoiceKey, '#' . $invoiceKey]));
+            $dealerOrder = DealerOrder::whereIn('order_number', $variants)->first();
+        }
+
+        $baseQuery = Manufacture::where('worker_id', $worker->id);
+        if ($dealerKey === 0) {
+            $baseQuery->whereNull('dealer_id');
+        } else {
+            $baseQuery->where('dealer_id', $dealerKey);
+        }
+
+        if ($invoiceKey !== '') {
+            $this->applyInvoiceFilter($baseQuery, $invoiceKey);
         }
 
         if ($request->ajax()) {
@@ -359,6 +684,9 @@ class ManufactureOrderController extends Controller
             'worker',
             'dealer',
             'dealerKey',
+            'invoiceKey',
+            'isDirectInvoice',
+            'dealerOrder',
             'totalOrders',
             'pendingOrders',
             'partialOrders',
@@ -367,7 +695,7 @@ class ManufactureOrderController extends Controller
     }
 
     /**
-     * Level 3: Single Manufacture Order details.
+     * Level 4: Single Manufacture Order details.
      */
     public function show($id)
     {
@@ -380,7 +708,9 @@ class ManufactureOrderController extends Controller
             'creator',
         ])->where('worker_id', $worker->id)->findOrFail($id);
 
-        return view('mypanel.manufactures.show', compact('order', 'worker'));
+        $invoiceKey = $this->resolveInvoiceKey($order);
+
+        return view('mypanel.manufactures.show', compact('order', 'worker', 'invoiceKey'));
     }
 
     public function print($id)

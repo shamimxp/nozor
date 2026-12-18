@@ -78,7 +78,11 @@ Route::middleware(['auth:branch', 'verified.branch'])->group(function () {
     Route::get('/purchase', [BranchPurchaseController::class, 'index'])->name('branch.purchase.index');
     Route::get('/purchase/create', [BranchPurchaseController::class, 'create'])->name('branch.purchase.create');
     Route::post('/purchase', [BranchPurchaseController::class, 'store'])->name('branch.purchase.store');
+    Route::get('/purchase/vendor-history', [BranchPurchaseController::class, 'vendorHistory'])->name('branch.purchase.vendor-history');
+    Route::get('/purchase/vendor-history-pdf', [BranchPurchaseController::class, 'vendorHistoryPdf'])->name('branch.purchase.vendor-history-pdf');
     Route::get('/purchase/{id}', [BranchPurchaseController::class, 'show'])->name('branch.purchase.show');
+    Route::post('/purchase/{id}/payment', [BranchPurchaseController::class, 'addPayment'])->name('branch.purchase.payment.store');
+    Route::get('/purchase/{id}/payment-history', [BranchPurchaseController::class, 'paymentHistory'])->name('branch.purchase.payment-history');
     Route::post('/purchase/{id}/receive', [BranchPurchaseController::class, 'receive'])->name('branch.purchase.receive');
     Route::post('/purchase/{id}/cancel', [BranchPurchaseController::class, 'cancel'])->name('branch.purchase.cancel');
 

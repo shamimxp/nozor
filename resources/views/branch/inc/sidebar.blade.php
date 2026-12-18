@@ -80,7 +80,7 @@
             </li>
             @endif
 
-            {{-- Centralized Purchase Model: Branch Purchases temporarily hidden from sidebar
+{{--             Centralized Purchase Model: Branch Purchases temporarily hidden from sidebar--}}
             @if(auth('branch')->user()->can('inventory_purchase.list'))
             <li class="nav-item @if(Route::is('branch.purchase.*')) open @endif">
                 <a class="d-flex align-items-center" href="#"><i data-feather="truck"></i><span class="menu-title text-truncate">Purchases</span></a>
@@ -93,10 +93,13 @@
                         <a class="d-flex align-items-center" href="{{ route('branch.purchase.create') }}"><i data-feather="circle"></i><span class="menu-item">Create Purchase</span></a>
                     </li>
                     @endif
+                    <li class="{{ Route::is('branch.purchase.vendor-history') ? 'active' : '' }}">
+                        <a class="d-flex align-items-center" href="{{ route('branch.purchase.vendor-history') }}"><i data-feather="circle"></i><span class="menu-item">Vendor Due History</span></a>
+                    </li>
                 </ul>
             </li>
             @endif
-            --}}
+
 
             @if(auth('branch')->user()->can('stock_transfer.list'))
             <li class="nav-item @if(Route::is('branch.stock-transfer.*')) open @endif">

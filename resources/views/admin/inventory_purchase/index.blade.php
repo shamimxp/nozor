@@ -15,13 +15,24 @@
             <div class="card-body pt-2">
                 <div class="border rounded p-1 mb-2">
                     <div class="row">
-                        <div class="col-md-3">
+                        <div class="col-md-2">
+                            <div class="form-group">
+                                <label>Branch</label>
+                                <select id="filterBranch" class="form-control select2">
+                                    <option value="">All Branches</option>
+                                    @foreach($branches as $b)
+                                        <option value="{{ $b->id }}">{{ $b->name }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-2">
                             <div class="form-group">
                                 <label>Purchase ID</label>
                                 <input type="text" id="filterPurchaseNumber" class="form-control" placeholder="STK-PUR-1001">
                             </div>
                         </div>
-                        <div class="col-md-3">
+                        <div class="col-md-2">
                             <div class="form-group">
                                 <label>Vendor</label>
                                 <select id="filterVendor" class="form-control select2">
@@ -52,6 +63,7 @@
                                     <option value="pending">Pending</option>
                                     <option value="confirm">Confirm</option>
                                     <option value="received">Received</option>
+                                    <option value="cancelled">Cancelled</option>
                                 </select>
                             </div>
                         </div>
@@ -89,6 +101,7 @@
                         <tr>
                             <th>#</th>
                             <th>Purchase ID</th>
+                            <th>Branch</th>
                             <th>Vendor</th>
                             <th>Date</th>
                             <th>Total Amount</th>
@@ -205,6 +218,7 @@
             ajax: {
                 url: "{{ route('admin.inventory-purchase.index') }}",
                 data: function (d) {
+                    d.branch_id = $('#filterBranch').val();
                     d.purchase_number = $('#filterPurchaseNumber').val();
                     d.vendor_id = $('#filterVendor').val();
                     d.date_from = $('#filterDateFrom').val();
@@ -219,6 +233,7 @@
             columns: [
                 {data: 'DT_RowIndex', name: 'DT_RowIndex', orderable: false, searchable: false},
                 {data: 'purchase_number', name: 'purchase_number'},
+                {data: 'branch_name', name: 'branch_id', orderable: false, searchable: false},
                 {data: 'vendor_name', name: 'vendor.name', orderable: false},
                 {data: 'purchase_date', name: 'purchase_date'},
                 {data: 'total_amount', name: 'total_amount'},
@@ -250,7 +265,11 @@
 
         $('#resetFilterBtn').on('click', function() {
             $('#filterPurchaseNumber, #filterDateFrom, #filterDateTo').val('');
-            $('#filterVendor, #filterStatus').val('').trigger('change');
+            $('#filterBranch, #filterVendor, #filterStatus').val('').trigger('change');
+            purchaseTable.ajax.reload();
+        });
+
+        $('#filterBranch').on('change', function() {
             purchaseTable.ajax.reload();
         });
 
