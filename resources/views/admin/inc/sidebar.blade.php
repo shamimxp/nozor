@@ -201,6 +201,19 @@
             </li>
 
                         @endcan
+            @can('expense.list')
+            <li class="nav-item @if(Route::is('admin.expense-types.*') || Route::is('admin.expenses.*')) open @endif">
+                <a class="d-flex align-items-center" href="#"><i data-feather="credit-card"></i><span class="menu-title text-truncate">Expenses</span></a>
+                <ul class="menu-content">
+                    <li class="{{ Route::is('admin.expense-types.*') ? 'active' : '' }}">
+                        <a class="d-flex align-items-center" href="{{ route('admin.expense-types.index') }}"><i data-feather="circle"></i><span class="menu-item">Expense Types</span></a>
+                    </li>
+                    <li class="{{ Route::is('admin.expenses.*') ? 'active' : '' }}">
+                        <a class="d-flex align-items-center" href="{{ route('admin.expenses.index') }}"><i data-feather="circle"></i><span class="menu-item">Expenses</span></a>
+                    </li>
+                </ul>
+            </li>
+            @endcan
 <li class=" navigation-header"><span data-i18n="Apps &amp; Pages">Apps &amp; Pages</span><i data-feather="more-horizontal"></i>
             </li>
             @if(Gate::check('user.list') || Gate::check('role.list'))

@@ -273,6 +273,23 @@ Route::group(['middleware' => ['auth:admin']], function () {
     Route::get('/inventory-purchase/{id}/payment-history', [\App\Http\Controllers\Admin\InventoryPurchaseController::class, 'paymentHistory'])->name('admin.inventory-purchase.payment-history');
     Route::resource('inventory-purchase', \App\Http\Controllers\Admin\InventoryPurchaseController::class, ['as' => 'admin']);
 
+    // Expenses & Expense Types module (Main Branch & Branch-Wise)
+    Route::get('/expense-types', [\App\Http\Controllers\Admin\ExpenseTypeController::class, 'index'])->name('admin.expense-types.index');
+    Route::post('/expense-types', [\App\Http\Controllers\Admin\ExpenseTypeController::class, 'store'])->name('admin.expense-types.store');
+    Route::put('/expense-types/{id}', [\App\Http\Controllers\Admin\ExpenseTypeController::class, 'update'])->name('admin.expense-types.update');
+    Route::delete('/expense-types/{id}', [\App\Http\Controllers\Admin\ExpenseTypeController::class, 'destroy'])->name('admin.expense-types.destroy');
+
+    Route::get('/expenses', [\App\Http\Controllers\Admin\ExpenseController::class, 'index'])->name('admin.expenses.index');
+    Route::get('/expenses/create', [\App\Http\Controllers\Admin\ExpenseController::class, 'create'])->name('admin.expenses.create');
+    Route::post('/expenses', [\App\Http\Controllers\Admin\ExpenseController::class, 'store'])->name('admin.expenses.store');
+    Route::get('/expenses/deposit/create', [\App\Http\Controllers\Admin\ExpenseController::class, 'createDeposit'])->name('admin.expenses.deposit.create');
+    Route::post('/expenses/deposit/store', [\App\Http\Controllers\Admin\ExpenseController::class, 'storeDeposit'])->name('admin.expenses.deposit.store');
+    Route::get('/expenses/deposit/history', [\App\Http\Controllers\Admin\ExpenseController::class, 'depositHistory'])->name('admin.expenses.deposit.history');
+    Route::get('/expenses/export-pdf', [\App\Http\Controllers\Admin\ExpenseController::class, 'exportPdf'])->name('admin.expenses.export-pdf');
+    Route::get('/expenses/{id}/edit', [\App\Http\Controllers\Admin\ExpenseController::class, 'edit'])->name('admin.expenses.edit');
+    Route::put('/expenses/{id}', [\App\Http\Controllers\Admin\ExpenseController::class, 'update'])->name('admin.expenses.update');
+    Route::delete('/expenses/{id}', [\App\Http\Controllers\Admin\ExpenseController::class, 'destroy'])->name('admin.expenses.destroy');
+
     // Manufacture module
     Route::get('/manufacture/pending', [\App\Http\Controllers\Admin\ManufactureListController::class, 'pending'])->name('admin.manufacture.pending');
     Route::get('/manufacture/confirm', [\App\Http\Controllers\Admin\ManufactureListController::class, 'confirm'])->name('admin.manufacture.confirm');

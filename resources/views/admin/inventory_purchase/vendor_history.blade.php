@@ -36,70 +36,70 @@
                 <!-- Summary KPI Cards (FieldOra stat-card style) -->
                 <div class="row match-height mb-2">
                     <div class="col-xl-3 col-sm-6 col-12 mb-1 mb-xl-0">
-                        <div class="card fieldora-stat-card mb-0 h-100 shadow-sm border">
-                            <div class="card-body py-1">
-                                <div class="d-flex justify-content-between align-items-start">
+                        <div class="card fieldora-stat-card mb-0 h-100">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start w-100">
                                     <div>
-                                        <span class="fieldora-stat-label">Total Vendors</span>
-                                        <h3 class="fieldora-stat-value mt-50 mb-25 text-primary" style="font-weight: 700;" id="kpiVendors">0</h3>
+                                        <span class="fieldora-stat-label d-block">Total Vendors</span>
+                                        <h3 class="fieldora-stat-value mt-25 mb-50 text-primary" style="font-weight: 700;" id="kpiVendors">0</h3>
                                         <span class="badge badge-light-primary py-25 px-50 font-weight-bold">Active Suppliers</span>
                                     </div>
-                                    <div class="fieldora-stat-icon-wrapper" style="background: rgba(115, 103, 240, 0.12); color: #7367f0; width: 42px; height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center;">
-                                        <i data-feather="users" style="width: 18px; height: 18px;"></i>
+                                    <div class="fieldora-stat-icon-wrapper" style="background: rgba(115, 103, 240, 0.12); color: #7367f0;">
+                                        <i data-feather="users"></i>
                                     </div>
                                 </div>
                             </div>
                         </div>
                     </div>
                     <div class="col-xl-3 col-sm-6 col-12 mb-1 mb-xl-0">
-                        <div class="card fieldora-stat-card mb-0 h-100 shadow-sm border">
-                            <div class="card-body py-1">
-                                <div class="d-flex justify-content-between align-items-start">
+                        <div class="card fieldora-stat-card mb-0 h-100">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start w-100">
                                     <div>
-                                        <span class="fieldora-stat-label">Total Purchased</span>
-                                        <h3 class="fieldora-stat-value mt-50 mb-25" style="color: #111c38; font-weight: 700;">
+                                        <span class="fieldora-stat-label d-block">Total Purchased</span>
+                                        <h3 class="fieldora-stat-value mt-25 mb-50" style="color: #111c38; font-weight: 700;">
                                             ৳ <span id="kpiPurchased">0.00</span>
                                         </h3>
                                         <span class="badge badge-light-secondary py-25 px-50 font-weight-bold">Excl. Cancelled</span>
                                     </div>
-                                    <div class="fieldora-stat-icon-wrapper" style="background: rgba(17, 28, 56, 0.08); color: #111c38; width: 42px; height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center;">
-                                        <i data-feather="shopping-bag" style="width: 18px; height: 18px;"></i>
+                                    <div class="fieldora-stat-icon-wrapper" style="background: rgba(17, 28, 56, 0.08); color: #111c38;">
+                                        <i data-feather="shopping-bag"></i>
                                     </div>
                                 </div>
                             </div>
                         </div>
                     </div>
                     <div class="col-xl-3 col-sm-6 col-12 mb-1 mb-sm-0">
-                        <div class="card fieldora-stat-card mb-0 h-100 shadow-sm border">
-                            <div class="card-body py-1">
-                                <div class="d-flex justify-content-between align-items-start">
+                        <div class="card fieldora-stat-card mb-0 h-100">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start w-100">
                                     <div>
-                                        <span class="fieldora-stat-label">Total Paid</span>
-                                        <h3 class="fieldora-stat-value mt-50 mb-25 text-success" style="font-weight: 700;">
+                                        <span class="fieldora-stat-label d-block">Total Paid</span>
+                                        <h3 class="fieldora-stat-value mt-25 mb-50 text-success" style="font-weight: 700;">
                                             ৳ <span id="kpiPaid">0.00</span>
                                         </h3>
                                         <span class="badge badge-light-success py-25 px-50 font-weight-bold">Settled Amount</span>
                                     </div>
-                                    <div class="fieldora-stat-icon-wrapper" style="background: rgba(40, 199, 111, 0.12); color: #28c76f; width: 42px; height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center;">
-                                        <i data-feather="check-circle" style="width: 18px; height: 18px;"></i>
+                                    <div class="fieldora-stat-icon-wrapper" style="background: rgba(40, 199, 111, 0.12); color: #28c76f;">
+                                        <i data-feather="check-circle"></i>
                                     </div>
                                 </div>
                             </div>
                         </div>
                     </div>
                     <div class="col-xl-3 col-sm-6 col-12">
-                        <div class="card fieldora-stat-card mb-0 h-100 shadow-sm border">
-                            <div class="card-body py-1">
-                                <div class="d-flex justify-content-between align-items-start">
+                        <div class="card fieldora-stat-card mb-0 h-100">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start w-100">
                                     <div>
-                                        <span class="fieldora-stat-label">Total Due</span>
-                                        <h3 class="fieldora-stat-value mt-50 mb-25 text-danger" style="font-weight: 700;">
+                                        <span class="fieldora-stat-label d-block">Total Due</span>
+                                        <h3 class="fieldora-stat-value mt-25 mb-50 text-danger" style="font-weight: 700;">
                                             ৳ <span id="kpiDue">0.00</span>
                                         </h3>
                                         <span class="badge badge-light-danger py-25 px-50 font-weight-bold">Payable Balance</span>
                                     </div>
-                                    <div class="fieldora-stat-icon-wrapper" style="background: rgba(234, 84, 85, 0.12); color: #ea5455; width: 42px; height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center;">
-                                        <i data-feather="alert-circle" style="width: 18px; height: 18px;"></i>
+                                    <div class="fieldora-stat-icon-wrapper" style="background: rgba(234, 84, 85, 0.12); color: #ea5455;">
+                                        <i data-feather="alert-circle"></i>
                                     </div>
                                 </div>
                             </div>

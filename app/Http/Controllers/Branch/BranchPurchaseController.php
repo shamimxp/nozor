@@ -150,22 +150,22 @@ class BranchPurchaseController extends Controller
                     return '<span class="badge badge-light-' . $cls . ' text-uppercase">' . e($p->status) . '</span>';
                 })
                 ->addColumn('action', function ($p) use ($canPay) {
-                    $btn = '<div class="d-inline-flex flex-wrap justify-content-end" style="gap: 4px;">';
-                    $btn .= '<a href="' . route('branch.purchase.show', $p->id) . '" class="btn btn-sm btn-info text-nowrap"><i data-feather="eye"></i> Details</a>';
+                    $btn = '<div class="d-inline-flex flex-wrap justify-content-end" style="gap: 5px;">';
+                    $btn .= '<a href="' . route('branch.purchase.show', $p->id) . '" class="btn btn-sm btn-info d-inline-flex align-items-center text-nowrap" style="gap: 4px;"><i data-feather="eye"></i><span>Details</span></a>';
 
                     if ($canPay && (float) $p->due_amount > 0 && $p->status !== 'cancelled') {
-                        $btn .= '<button type="button" class="btn btn-sm btn-success text-nowrap payPurchaseBtn"'
+                        $btn .= '<button type="button" class="btn btn-sm btn-success d-inline-flex align-items-center text-nowrap payPurchaseBtn" style="gap: 4px;"'
                             . ' data-id="' . $p->id . '"'
                             . ' data-purchase-number="' . e($p->purchase_number) . '"'
                             . ' data-vendor-name="' . e($p->vendor?->name ?? '-') . '"'
                             . ' data-due="' . round((float) $p->due_amount, 2) . '">'
-                            . '<i data-feather="dollar-sign"></i> Pay</button>';
+                            . '<i data-feather="dollar-sign"></i><span>Pay</span></button>';
                     }
 
-                    $btn .= '<button type="button" class="btn btn-sm btn-outline-info text-nowrap paymentHistoryBtn"'
+                    $btn .= '<button type="button" class="btn btn-sm btn-outline-info d-inline-flex align-items-center text-nowrap paymentHistoryBtn" style="gap: 4px;"'
                         . ' data-id="' . $p->id . '"'
                         . ' data-purchase-number="' . e($p->purchase_number) . '">'
-                        . '<i data-feather="clock"></i> History</button>';
+                        . '<i data-feather="clock"></i><span>History</span></button>';
                     $btn .= '</div>';
 
                     return $btn;
@@ -576,8 +576,8 @@ class BranchPurchaseController extends Controller
                         $params['branch_id'] = $requestedBranchId;
                     }
 
-                    return '<a href="' . route('branch.purchase.index', $params) . '" class="btn btn-sm btn-outline-primary text-nowrap">'
-                        . '<i data-feather="list"></i> Purchases</a>';
+                    return '<a href="' . route('branch.purchase.index', $params) . '" class="btn btn-sm btn-outline-primary d-inline-flex align-items-center text-nowrap" style="gap: 4px;">'
+                        . '<i data-feather="list"></i><span>Purchases</span></a>';
                 })
                 ->rawColumns(['vendor_info', 'branch_summary', 'total_orders', 'total_purchased', 'total_paid', 'total_due', 'action'])
                 ->with(['summary' => $summary])

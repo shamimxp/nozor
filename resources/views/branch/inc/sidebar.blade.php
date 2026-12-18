@@ -100,6 +100,20 @@
             </li>
             @endif
 
+            @if(auth('branch')->user()->can('expense.list'))
+            <li class="nav-item @if(Route::is('branch.expense-types.*') || Route::is('branch.expenses.*')) open @endif">
+                <a class="d-flex align-items-center" href="#"><i data-feather="credit-card"></i><span class="menu-title text-truncate">Expenses</span></a>
+                <ul class="menu-content">
+                    <li class="{{ Route::is('branch.expense-types.*') ? 'active' : '' }}">
+                        <a class="d-flex align-items-center" href="{{ route('branch.expense-types.index') }}"><i data-feather="circle"></i><span class="menu-item">Expense Types</span></a>
+                    </li>
+                    <li class="{{ Route::is('branch.expenses.*') ? 'active' : '' }}">
+                        <a class="d-flex align-items-center" href="{{ route('branch.expenses.index') }}"><i data-feather="circle"></i><span class="menu-item">Expenses</span></a>
+                    </li>
+                </ul>
+            </li>
+            @endif
+
 
             @if(auth('branch')->user()->can('stock_transfer.list'))
             <li class="nav-item @if(Route::is('branch.stock-transfer.*')) open @endif">

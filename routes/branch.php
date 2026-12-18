@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\Branch\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Branch\BranchDashboardController;
+use App\Http\Controllers\Branch\BranchExpenseController;
+use App\Http\Controllers\Branch\BranchExpenseTypeController;
 use App\Http\Controllers\Branch\BranchPosController;
 use App\Http\Controllers\Branch\BranchProductController;
 use App\Http\Controllers\Branch\BranchPurchaseController;
@@ -95,4 +97,21 @@ Route::middleware(['auth:branch', 'verified.branch'])->group(function () {
     Route::post('/stock-transfer/{id}/approve', [BranchStockTransferController::class, 'approve'])->name('branch.stock-transfer.approve');
     Route::post('/stock-transfer/{id}/receive', [BranchStockTransferController::class, 'receive'])->name('branch.stock-transfer.receive');
     Route::post('/stock-transfer/{id}/cancel', [BranchStockTransferController::class, 'cancel'])->name('branch.stock-transfer.cancel');
+
+    // Branch Expenses & Expense Types
+    Route::get('/expense-types', [BranchExpenseTypeController::class, 'index'])->name('branch.expense-types.index');
+    Route::post('/expense-types', [BranchExpenseTypeController::class, 'store'])->name('branch.expense-types.store');
+    Route::put('/expense-types/{id}', [BranchExpenseTypeController::class, 'update'])->name('branch.expense-types.update');
+    Route::delete('/expense-types/{id}', [BranchExpenseTypeController::class, 'destroy'])->name('branch.expense-types.destroy');
+
+    Route::get('/expenses', [BranchExpenseController::class, 'index'])->name('branch.expenses.index');
+    Route::get('/expenses/create', [BranchExpenseController::class, 'create'])->name('branch.expenses.create');
+    Route::post('/expenses', [BranchExpenseController::class, 'store'])->name('branch.expenses.store');
+    Route::get('/expenses/deposit/create', [BranchExpenseController::class, 'createDeposit'])->name('branch.expenses.deposit.create');
+    Route::post('/expenses/deposit/store', [BranchExpenseController::class, 'storeDeposit'])->name('branch.expenses.deposit.store');
+    Route::get('/expenses/deposit/history', [BranchExpenseController::class, 'depositHistory'])->name('branch.expenses.deposit.history');
+    Route::get('/expenses/export-pdf', [BranchExpenseController::class, 'exportPdf'])->name('branch.expenses.export-pdf');
+    Route::get('/expenses/{id}/edit', [BranchExpenseController::class, 'edit'])->name('branch.expenses.edit');
+    Route::put('/expenses/{id}', [BranchExpenseController::class, 'update'])->name('branch.expenses.update');
+    Route::delete('/expenses/{id}', [BranchExpenseController::class, 'destroy'])->name('branch.expenses.destroy');
 });

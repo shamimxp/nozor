@@ -1,15 +1,20 @@
 @extends('layouts.branch')
 @section('title', 'Branch Purchases')
 @section('content')
-<div class="d-flex justify-content-between align-items-center flex-wrap mb-2" style="gap: 8px;">
-    <h2 class="mb-0">{{ $isMainBranch ? 'Purchases (All Branches)' : 'Branch Purchases' }}</h2>
-    <div class="d-flex flex-wrap" style="gap: 8px;">
-        <a href="{{ route('branch.purchase.vendor-history') }}" class="btn btn-outline-info">
-            <i data-feather="file-text" class="mr-25"></i> Vendor Due History
+<div class="d-flex justify-content-between align-items-center flex-wrap mb-2" style="gap: 10px;">
+    <div>
+        <h2 class="mb-0 font-weight-bold" style="color: #111c38;">{{ $isMainBranch ? 'Purchases (All Branches)' : 'Branch Purchases' }}</h2>
+        <small class="text-muted">Manage stock purchases, record due payments, and track vendor balances</small>
+    </div>
+    <div class="d-flex align-items-center flex-wrap" style="gap: 8px;">
+        <a href="{{ route('branch.purchase.vendor-history') }}" class="btn btn-outline-info d-inline-flex align-items-center text-nowrap" style="gap: 6px;">
+            <i data-feather="file-text" style="width: 15px; height: 15px; flex-shrink: 0;"></i>
+            <span>Vendor Due History</span>
         </a>
         @if(auth('branch')->user()->can('inventory_purchase.create'))
-        <a href="{{ route('branch.purchase.create') }}" class="btn btn-primary">
-            <i data-feather="plus" class="mr-25"></i> Create Purchase
+        <a href="{{ route('branch.purchase.create') }}" class="btn btn-primary d-inline-flex align-items-center text-nowrap" style="gap: 6px;">
+            <i data-feather="plus" style="width: 15px; height: 15px; flex-shrink: 0;"></i>
+            <span>Create Purchase</span>
         </a>
         @endif
     </div>
@@ -18,54 +23,54 @@
 <!-- Summary KPI Cards (FieldOra stat-card style) -->
 <div class="row match-height mb-2">
     <div class="col-md-4 col-12 mb-1 mb-md-0">
-        <div class="card fieldora-stat-card mb-0 h-100 shadow-sm border-0">
+        <div class="card fieldora-stat-card mb-0 h-100">
             <div class="card-body">
-                <div class="d-flex justify-content-between align-items-start">
+                <div class="d-flex justify-content-between align-items-start w-100">
                     <div>
-                        <span class="fieldora-stat-label">Total Purchased</span>
-                        <h3 class="fieldora-stat-value mt-50 mb-50" style="color: #111c38; font-weight: 700;">
+                        <span class="fieldora-stat-label d-block">Total Purchased</span>
+                        <h3 class="fieldora-stat-value mt-25 mb-50" style="color: #111c38; font-weight: 700;">
                             ৳ <span id="summaryTotalAmount">0.00</span>
                         </h3>
                         <span class="badge badge-light-primary py-25 px-50 font-weight-bold">Excl. Cancelled</span>
                     </div>
-                    <div class="fieldora-stat-icon-wrapper" style="background: rgba(17, 28, 56, 0.08); color: #111c38; width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center;">
-                        <i data-feather="shopping-bag" style="width: 20px; height: 20px;"></i>
+                    <div class="fieldora-stat-icon-wrapper" style="background: rgba(17, 28, 56, 0.08); color: #111c38;">
+                        <i data-feather="shopping-bag"></i>
                     </div>
                 </div>
             </div>
         </div>
     </div>
     <div class="col-md-4 col-12 mb-1 mb-md-0">
-        <div class="card fieldora-stat-card mb-0 h-100 shadow-sm border-0">
+        <div class="card fieldora-stat-card mb-0 h-100">
             <div class="card-body">
-                <div class="d-flex justify-content-between align-items-start">
+                <div class="d-flex justify-content-between align-items-start w-100">
                     <div>
-                        <span class="fieldora-stat-label">Total Paid</span>
-                        <h3 class="fieldora-stat-value mt-50 mb-50 text-success" style="font-weight: 700;">
+                        <span class="fieldora-stat-label d-block">Total Paid</span>
+                        <h3 class="fieldora-stat-value mt-25 mb-50 text-success" style="font-weight: 700;">
                             ৳ <span id="summaryPaidAmount">0.00</span>
                         </h3>
                         <span class="badge badge-light-success py-25 px-50 font-weight-bold">Paid to Vendors</span>
                     </div>
-                    <div class="fieldora-stat-icon-wrapper" style="background: rgba(40, 199, 111, 0.12); color: #28c76f; width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center;">
-                        <i data-feather="check-circle" style="width: 20px; height: 20px;"></i>
+                    <div class="fieldora-stat-icon-wrapper" style="background: rgba(40, 199, 111, 0.12); color: #28c76f;">
+                        <i data-feather="check-circle"></i>
                     </div>
                 </div>
             </div>
         </div>
     </div>
     <div class="col-md-4 col-12">
-        <div class="card fieldora-stat-card mb-0 h-100 shadow-sm border-0">
+        <div class="card fieldora-stat-card mb-0 h-100">
             <div class="card-body">
-                <div class="d-flex justify-content-between align-items-start">
+                <div class="d-flex justify-content-between align-items-start w-100">
                     <div>
-                        <span class="fieldora-stat-label">Total Due</span>
-                        <h3 class="fieldora-stat-value mt-50 mb-50 text-danger" style="font-weight: 700;">
+                        <span class="fieldora-stat-label d-block">Total Due</span>
+                        <h3 class="fieldora-stat-value mt-25 mb-50 text-danger" style="font-weight: 700;">
                             ৳ <span id="summaryDueAmount">0.00</span>
                         </h3>
                         <span class="badge badge-light-danger py-25 px-50 font-weight-bold">Payable Balance</span>
                     </div>
-                    <div class="fieldora-stat-icon-wrapper" style="background: rgba(234, 84, 85, 0.12); color: #ea5455; width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center;">
-                        <i data-feather="alert-circle" style="width: 20px; height: 20px;"></i>
+                    <div class="fieldora-stat-icon-wrapper" style="background: rgba(234, 84, 85, 0.12); color: #ea5455;">
+                        <i data-feather="alert-circle"></i>
                     </div>
                 </div>
             </div>

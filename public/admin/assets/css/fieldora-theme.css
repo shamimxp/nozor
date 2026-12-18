@@ -445,10 +445,34 @@ body.vertical-layout {
 .fieldora-stat-icon-wrapper {
     width: 44px;
     height: 44px;
+    min-width: 44px;
     border-radius: 10px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
+}
+
+.fieldora-stat-icon-wrapper svg,
+.fieldora-stat-icon-wrapper i {
+    width: 20px !important;
+    height: 20px !important;
+    flex-shrink: 0;
+    display: block;
+}
+
+.card.fieldora-stat-card > .card-body {
+    padding: 0 !important;
+}
+
+.card.fieldora-stat-card > .card-body > .d-flex {
+    width: 100%;
+    gap: 12px;
+}
+
+.card.fieldora-stat-card > .card-body > .d-flex > div:first-child {
+    min-width: 0;
+    flex: 1 1 auto;
 }
 
 /* 6. FieldOra Deep Navy Data Tables & #FDFAF5 Surface */
