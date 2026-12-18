@@ -62,6 +62,175 @@ class ManufactureOrderController extends Controller
                 });
         });
     }
+
+    /**
+     * Resolve normalized part type ('body', 'finishing', 'both', or '') for a Manufacture order.
+     */
+    private function resolvePartType(Manufacture $order): string
+    {
+        $firstItem = $order->relationLoaded('items') ? $order->items->first() : null;
+        $raw = strtolower(trim((string) ($firstItem?->part_type ?? '')));
+
+        if (in_array($raw, ['body', 'body part'], true)) {
+            return 'body';
+        }
+        if (in_array($raw, ['finishing', 'finishing part'], true)) {
+            return 'finishing';
+        }
+        if ($raw === 'both') {
+            return 'both';
+        }
+
+        if ((float) $order->body_total > 0 && (float) $order->finishing_total > 0) {
+            return 'both';
+        }
+        if ((float) $order->body_total > 0) {
+            return 'body';
+        }
+        if ((float) $order->finishing_total > 0) {
+            return 'finishing';
+        }
+
+        return '';
+    }
+
+    /**
+     * Resolve primary product ID for a Manufacture order.
+     */
+    private function resolveProductId(Manufacture $order): int
+    {
+        $firstItem = $order->relationLoaded('items') ? $order->items->first() : null;
+
+        return (int) ($firstItem?->product_id ?? $order->product_id ?? 0);
+    }
+
+    /**
+     * Batch-resolve Body Part progress & unlock status for a collection of Manufacture orders (zero N+1).
+     *
+     * @param  iterable<Manufacture>  $orders
+     * @return array<int, array<string, mixed>>
+     */
+    private function resolveBodyProgressMap(iterable $orders): array
+    {
+        $map = [];
+        $finishingTargets = [];
+        $refVariants = [];
+
+        foreach ($orders as $order) {
+            $part = $this->resolvePartType($order);
+            $invKey = $this->resolveInvoiceKey($order);
+            $productId = $this->resolveProductId($order);
+
+            $map[$order->id] = [
+                'is_finishing'   => $part === 'finishing',
+                'has_body_order' => false,
+                'workers'        => [],
+                'total_qty'      => 0,
+                'completed_qty'  => 0,
+                'state'          => 'not_required', // waiting | partial | completed | not_required
+                'unlocked'       => true,
+            ];
+
+            if ($part === 'finishing' && $invKey !== self::DIRECT_INVOICE_KEY && $productId > 0) {
+                $finishingTargets[$order->id] = [
+                    'invoice_key' => $invKey,
+                    'product_id'  => $productId,
+                ];
+                $refVariants[$invKey] = true;
+                $refVariants['#' . $invKey] = true;
+            }
+        }
+
+        if (empty($finishingTargets)) {
+            return $map;
+        }
+
+        $variantsList = array_keys($refVariants);
+
+        $bodyCandidates = Manufacture::with([
+            'worker:id,name,phone',
+            'items:id,manufacture_id,product_id,part_type,reff_invoice,qty,received_qty',
+        ])
+            ->where(function ($q) use ($variantsList) {
+                $q->whereIn('reff_invoice', $variantsList)
+                    ->orWhereHas('items', fn ($iq) => $iq->whereIn('reff_invoice', $variantsList));
+            })
+            ->where(function ($sq) {
+                $sq->whereHas('items', fn ($iq) => $iq->whereIn('part_type', ['body', 'body part', 'Body', 'Body Part']))
+                    ->orWhere(fn ($fb) => $fb->where('body_total', '>', 0)->where('finishing_total', '<=', 0));
+            })
+            ->get();
+
+        // Index body orders by "invoiceKey|productId"
+        $bodyIndex = [];
+        foreach ($bodyCandidates as $bodyOrder) {
+            if ($this->resolvePartType($bodyOrder) !== 'body') {
+                continue;
+            }
+            $bInvKey = $this->resolveInvoiceKey($bodyOrder);
+            $bProductId = $this->resolveProductId($bodyOrder);
+            if ($bInvKey === self::DIRECT_INVOICE_KEY || $bProductId <= 0) {
+                continue;
+            }
+            $bodyIndex[$bInvKey . '|' . $bProductId][] = $bodyOrder;
+        }
+
+        foreach ($finishingTargets as $orderId => $target) {
+            $lookupKey = $target['invoice_key'] . '|' . $target['product_id'];
+            $matchedBodies = $bodyIndex[$lookupKey] ?? [];
+
+            // Exclude self just in case
+            $matchedBodies = array_values(array_filter($matchedBodies, fn ($b) => (int) $b->id !== (int) $orderId));
+            if (empty($matchedBodies)) {
+                continue;
+            }
+
+            $workers = [];
+            $seenWorkers = [];
+            $totalQty = 0;
+            $completedQty = 0;
+
+            foreach ($matchedBodies as $b) {
+                $qty = (int) $b->manufacture_qty;
+                // Legacy/full-collect orders may have collected_by set while received_qty is 0
+                $done = $b->collected_by !== null
+                    ? $qty
+                    : min($qty, max(0, (int) ($b->received_qty ?? 0)));
+
+                $totalQty += $qty;
+                $completedQty += $done;
+
+                $wId = (int) ($b->worker_id ?? 0);
+                if (!isset($seenWorkers[$wId])) {
+                    $seenWorkers[$wId] = true;
+                    $workers[] = [
+                        'name'  => $b->worker?->name ?? 'Unassigned Worker',
+                        'phone' => $b->worker?->phone ?? '',
+                    ];
+                }
+            }
+
+            if ($completedQty <= 0) {
+                $state = 'waiting';
+            } elseif ($completedQty < $totalQty) {
+                $state = 'partial';
+            } else {
+                $state = 'completed';
+            }
+
+            $map[$orderId] = [
+                'is_finishing'   => true,
+                'has_body_order' => true,
+                'workers'        => $workers,
+                'total_qty'      => $totalQty,
+                'completed_qty'  => $completedQty,
+                'state'          => $state,
+                'unlocked'       => $state !== 'waiting',
+            ];
+        }
+
+        return $map;
+    }
     /**
      * Level 1: Dealer-wise grouped summary of Assigned Manufacture Orders for the logged-in worker.
      */
@@ -581,10 +750,20 @@ class ManufactureOrderController extends Controller
                 )
                 ->first();
 
-            return DataTables::of($orders->latest('id'))
+            $orderCollection = $orders->latest('id')->get();
+            $bodyProgressMap = $this->resolveBodyProgressMap($orderCollection);
+
+            return DataTables::of($orderCollection)
                 ->addIndexColumn()
                 ->addColumn('date', fn ($row) => $row->created_at ? $row->created_at->format('d M Y') : 'N/A')
-                ->addColumn('invoice_no', function ($row) {
+                ->addColumn('invoice_no', function ($row) use ($bodyProgressMap) {
+                    $bp = $bodyProgressMap[$row->id] ?? null;
+                    if ($bp && !$bp['unlocked']) {
+                        return '<span class="badge badge-light-secondary font-weight-bolder" title="Locked until Body Part has partial or full completion">'
+                            . '<i data-feather="lock" style="width:11px;height:11px;" class="mr-25"></i>' . e($row->invoice_no)
+                            . '</span>';
+                    }
+
                     return '<a href="' . route('mypanel.manufactures.show', $row->id) . '" class="badge badge-light-primary font-weight-bolder">' . e($row->invoice_no) . '</a>';
                 })
                 ->addColumn('manufacture_image', function ($row) {
@@ -629,6 +808,79 @@ class ManufactureOrderController extends Controller
 
                     return '<span class="badge badge-light-secondary font-weight-bold">' . e(ucfirst($type ?: 'N/A')) . '</span>';
                 })
+                ->addColumn('body_status', function ($row) use ($bodyProgressMap) {
+                    $bp = $bodyProgressMap[$row->id] ?? null;
+                    if (!$bp || !$bp['is_finishing']) {
+                        $part = $this->resolvePartType($row);
+                        $qty = (int) $row->manufacture_qty;
+                        $done = $row->collected_by !== null
+                            ? $qty
+                            : min($qty, max(0, (int) ($row->received_qty ?? 0)));
+                        $pct = $qty > 0 ? min(100, (int) round(($done / $qty) * 100)) : 0;
+                        $ratio = $done . ' / ' . $qty . ' pcs';
+                        $label = $part === 'both' ? 'Body + Finishing (Own Work)' : 'Body Part (Own Work)';
+
+                        if ($done >= $qty && $qty > 0) {
+                            $boxClass = 'body-status-completed';
+                            $barColor = '#28c76f';
+                            $badge = '<span class="badge badge-success font-weight-bold">Completed &bull; ' . $ratio . '</span>';
+                        } elseif ($done > 0) {
+                            $boxClass = 'body-status-partial';
+                            $barColor = '#00cfe8';
+                            $badge = '<span class="badge badge-info font-weight-bold">Partial &bull; ' . $ratio . '</span>';
+                        } else {
+                            $boxClass = 'body-status-waiting';
+                            $barColor = '#ea5455';
+                            $badge = '<span class="badge badge-warning font-weight-bold">Pending &bull; ' . $ratio . '</span>';
+                        }
+
+                        return '<div class="body-status-box ' . $boxClass . '">'
+                            . '<div class="body-status-label">' . $label . '</div>'
+                            . '<div class="body-progress-track"><div class="body-progress-fill" style="width:' . $pct . '%; background:' . $barColor . ';"></div></div>'
+                            . '<div class="mt-25">' . $badge . '</div>'
+                            . '</div>';
+                    }
+                    if (!$bp['has_body_order']) {
+                        return '<div class="body-status-box body-status-direct">'
+                            . '<span class="badge badge-light-secondary font-weight-bold">Direct Finishing</span>'
+                            . '<div class="small text-muted mt-25">No Body dependency &bull; Ready</div>'
+                            . '</div>';
+                    }
+
+                    $workerLines = [];
+                    foreach ($bp['workers'] as $w) {
+                        $phoneHtml = !empty($w['phone'])
+                            ? '<div class="body-worker-phone"><i data-feather="phone" style="width:11px;height:11px;"></i> <a href="tel:' . e($w['phone']) . '" class="text-muted">' . e($w['phone']) . '</a></div>'
+                            : '';
+                        $workerLines[] = '<div class="body-worker-name"><i data-feather="user" style="width:12px;height:12px;"></i> <strong>' . e($w['name']) . '</strong></div>' . $phoneHtml;
+                    }
+
+                    $done = (int) $bp['completed_qty'];
+                    $total = max(1, (int) $bp['total_qty']);
+                    $pct = min(100, (int) round(($done / $total) * 100));
+                    $ratio = $done . ' / ' . (int) $bp['total_qty'] . ' pcs';
+
+                    if ($bp['state'] === 'waiting') {
+                        $boxClass = 'body-status-waiting';
+                        $barColor = '#ea5455';
+                        $badge = '<span class="badge badge-danger font-weight-bold">Waiting &bull; ' . $ratio . '</span>';
+                    } elseif ($bp['state'] === 'partial') {
+                        $boxClass = 'body-status-partial';
+                        $barColor = '#00cfe8';
+                        $badge = '<span class="badge badge-info font-weight-bold">Partial Ready &bull; ' . $ratio . '</span>';
+                    } else {
+                        $boxClass = 'body-status-completed';
+                        $barColor = '#28c76f';
+                        $badge = '<span class="badge badge-success font-weight-bold">Completed &bull; ' . $ratio . '</span>';
+                    }
+
+                    return '<div class="body-status-box ' . $boxClass . '">'
+                        . '<div class="body-status-label">Body Worker</div>'
+                        . implode('', $workerLines)
+                        . '<div class="body-progress-track"><div class="body-progress-fill" style="width:' . $pct . '%; background:' . $barColor . ';"></div></div>'
+                        . '<div class="mt-25">' . $badge . '</div>'
+                        . '</div>';
+                })
                 ->addColumn('manufacture_qty', fn ($row) => '<span class="badge badge-light-primary font-weight-bold">' . (int) $row->manufacture_qty . ' pcs</span>')
                 ->addColumn('received_qty', fn ($row) => '<span class="badge badge-light-success font-weight-bold">' . (int) ($row->received_qty ?? 0) . ' pcs</span>')
                 ->addColumn('total_price', fn ($row) => '<strong>৳ ' . number_format($row->grand_total, 2) . '</strong>')
@@ -644,7 +896,16 @@ class ManufactureOrderController extends Controller
 
                     return '<span class="badge badge-light-warning font-weight-bold">Pending</span>';
                 })
-                ->addColumn('action', function ($row) {
+                ->addColumn('action', function ($row) use ($bodyProgressMap) {
+                    $bp = $bodyProgressMap[$row->id] ?? null;
+                    if ($bp && !$bp['unlocked']) {
+                        return '<div class="mfg-actions">'
+                            . '<button type="button" class="btn btn-sm btn-outline-secondary" disabled title="Locked: Waiting for Body Part completion (0/' . $bp['total_qty'] . ')">'
+                            . '<i data-feather="lock" style="width:13px;height:13px;" class="mr-25"></i> Locked'
+                            . '</button>'
+                            . '</div>';
+                    }
+
                     $html = '<div class="mfg-actions">'
                         . '<a href="' . route('mypanel.manufactures.show', $row->id) . '" class="btn btn-sm btn-info" title="View"><i data-feather="eye"></i></a>';
                     if ($row->status >= 1) {
@@ -654,7 +915,7 @@ class ManufactureOrderController extends Controller
 
                     return $html;
                 })
-                ->rawColumns(['invoice_no', 'manufacture_image', 'product', 'part_type', 'manufacture_qty', 'received_qty', 'total_price', 'collection_status', 'action'])
+                ->rawColumns(['invoice_no', 'manufacture_image', 'product', 'part_type', 'body_status', 'manufacture_qty', 'received_qty', 'total_price', 'collection_status', 'action'])
                 ->with([
                     'summary' => [
                         'total_orders'     => (int) ($summaryAgg->total_orders ?? 0),
@@ -709,8 +970,21 @@ class ManufactureOrderController extends Controller
         ])->where('worker_id', $worker->id)->findOrFail($id);
 
         $invoiceKey = $this->resolveInvoiceKey($order);
+        $bodyProgress = $this->resolveBodyProgressMap([$order])[$order->id] ?? null;
 
-        return view('mypanel.manufactures.show', compact('order', 'worker', 'invoiceKey'));
+        if ($bodyProgress && !$bodyProgress['unlocked']) {
+            $workerNames = collect($bodyProgress['workers'])->pluck('name')->implode(', ');
+            $msg = "This Finishing Order is locked until Body Part ({$workerNames}) has at least partial completion (currently 0/{$bodyProgress['total_qty']} pcs).";
+
+            return redirect()
+                ->route('mypanel.manufactures.dealer.orders', [
+                    'dealerId' => (int) ($order->dealer_id ?? 0),
+                    'invoice'  => $invoiceKey,
+                ])
+                ->with('error', $msg);
+        }
+
+        return view('mypanel.manufactures.show', compact('order', 'worker', 'invoiceKey', 'bodyProgress'));
     }
 
     public function print($id)
@@ -725,6 +999,14 @@ class ManufactureOrderController extends Controller
 
         if ($manufacture->status < 1) {
             return "<script>alert('This order must be confirmed before printing.'); window.close();</script>";
+        }
+
+        $bodyProgress = $this->resolveBodyProgressMap([$manufacture])[$manufacture->id] ?? null;
+        if ($bodyProgress && !$bodyProgress['unlocked']) {
+            $workerNames = e(collect($bodyProgress['workers'])->pluck('name')->implode(', '));
+            $total = (int) $bodyProgress['total_qty'];
+
+            return "<script>alert('Locked: Body Part ({$workerNames}) is still 0/{$total} pcs completed. Printing will unlock once Body Part has partial or full completion.'); window.close();</script>";
         }
 
         $setting = \App\Models\WebSetting::first();

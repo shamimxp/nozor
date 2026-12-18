@@ -58,6 +58,38 @@
             <a href="{{ route('mypanel.manufactures.dealer.orders', ['dealerId' => (int) ($order->dealer_id ?? 0), 'invoice' => $invoiceKey]) }}" class="btn btn-outline-secondary btn-sm">Back to Invoice Orders</a>
         </div>
     </div>
+
+    @if(!empty($bodyProgress) && !empty($bodyProgress['has_body_order']))
+    <div class="col-12 mb-2">
+        <div class="card border-0 shadow-sm mb-0" style="border-left: 4px solid {{ $bodyProgress['state'] === 'completed' ? '#28c76f' : '#00cfe8' }} !important;">
+            <div class="card-body py-1 d-flex justify-content-between align-items-center flex-wrap" style="gap: 10px;">
+                <div>
+                    <span class="small text-muted text-uppercase font-weight-bold d-block">Body Part Dependency Status</span>
+                    <div class="mt-25">
+                        @foreach($bodyProgress['workers'] as $idx => $bw)
+                            @if($idx > 0) &bull; @endif
+                            <strong class="text-dark">{{ $bw['name'] }}</strong>
+                            @if(!empty($bw['phone']))
+                                <span class="text-muted">({{ $bw['phone'] }})</span>
+                            @endif
+                        @endforeach
+                    </div>
+                </div>
+                <div class="text-md-right">
+                    @if($bodyProgress['state'] === 'completed')
+                        <span class="badge badge-light-success font-weight-bolder" style="font-size: 0.9rem;">
+                            Body Completed: {{ $bodyProgress['completed_qty'] }} / {{ $bodyProgress['total_qty'] }} pcs
+                        </span>
+                    @else
+                        <span class="badge badge-light-info font-weight-bolder" style="font-size: 0.9rem;">
+                            Body Partial Ready: {{ $bodyProgress['completed_qty'] }} / {{ $bodyProgress['total_qty'] }} pcs
+                        </span>
+                    @endif
+                </div>
+            </div>
+        </div>
+    </div>
+    @endif
     <div class="col-md-6 mb-2">
         <div class="card">
             <div class="card-header border-bottom"><h4 class="card-title mb-0">Order Info</h4></div>

@@ -34,6 +34,70 @@
         min-width: 180px;
         line-height: 1.35;
     }
+    #mfgTable td.col-body-status {
+        min-width: 210px;
+        white-space: normal !important;
+        line-height: 1.35;
+    }
+    .body-status-box {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-left: 4px solid #94a3b8;
+        border-radius: 8px;
+        padding: 7px 10px;
+        text-align: left;
+    }
+    .body-status-waiting { border-left-color: #ea5455; background: #fff8f8; }
+    .body-status-partial { border-left-color: #00cfe8; background: #f4fcfe; }
+    .body-status-completed { border-left-color: #28c76f; background: #f3fcf7; }
+    .body-status-direct { border-left-color: #64748b; background: #f8fafc; }
+    .body-status-label {
+        font-size: 10.5px;
+        font-weight: 800 !important;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #000000 !important;
+        margin-bottom: 3px;
+    }
+    .body-worker-name {
+        font-size: 13.5px;
+        font-weight: 800 !important;
+        color: #000000 !important;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+    }
+    .body-worker-name strong {
+        font-weight: 800 !important;
+        color: #000000 !important;
+    }
+    .body-worker-phone,
+    .body-worker-phone a {
+        font-size: 12.5px;
+        font-weight: 700 !important;
+        color: #000000 !important;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        margin-top: 2px;
+    }
+    .body-status-box .text-muted {
+        color: #000000 !important;
+        font-weight: 700 !important;
+    }
+    .body-progress-track {
+        width: 100%;
+        height: 6px;
+        background: #e2e8f0;
+        border-radius: 999px;
+        overflow: hidden;
+        margin: 6px 0 4px;
+    }
+    .body-progress-fill {
+        height: 100%;
+        border-radius: 999px;
+        transition: width 0.25s ease;
+    }
     #mfgTable td.col-image {
         width: 112px;
         min-width: 112px;
@@ -148,6 +212,12 @@
 @endpush
 
 @section('content')
+@if(session('error'))
+<div class="alert alert-danger alert-dismissible fade show mb-2" role="alert">
+    <div class="alert-body">{{ session('error') }}</div>
+    <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+</div>
+@endif
 <!-- Dealer Header Card -->
 <div class="card shadow-sm border-0 mb-2">
     <div class="card-body py-1 d-flex justify-content-between align-items-center flex-wrap" style="gap: 12px;">
@@ -293,6 +363,7 @@
                     <th>Image</th>
                     <th>Product</th>
                     <th>Part</th>
+                    <th>Body Status</th>
                     <th>Qty</th>
                     <th>Received</th>
                     <th>Total</th>
@@ -336,6 +407,7 @@ $(function () {
             {data: 'manufacture_image', orderable: false, searchable: false, className: 'col-image text-center'},
             {data: 'product', orderable: false, searchable: false, className: 'col-product'},
             {data: 'part_type', orderable: false, searchable: false, className: 'col-part'},
+            {data: 'body_status', orderable: false, searchable: false, className: 'col-body-status'},
             {data: 'manufacture_qty', name: 'manufacture_qty', searchable: false, className: 'col-qty'},
             {data: 'received_qty', name: 'received_qty', searchable: false, className: 'col-received'},
             {data: 'total_price', name: 'grand_total', searchable: false, className: 'col-total'},
