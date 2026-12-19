@@ -50,8 +50,8 @@ class ActivityLogger
         try {
             $causer = self::resolveCauser();
 
-            // Exclude customers and dealers per requirements (staff only: admin, worker, system)
-            if (!in_array($causer['role'], ['admin', 'worker'], true)) {
+            // Exclude customers and dealers per requirements (staff only: admin, branch, worker)
+            if (!in_array($causer['role'], ['admin', 'branch', 'worker'], true)) {
                 return null;
             }
 
@@ -168,41 +168,60 @@ class ActivityLogger
     }
 
     /**
-     * Resolve active actor across auth guards (Staff only: Admin or Worker)
+     * Resolve active actor across auth guards (Staff only: Admin, Branch Staff, or Worker)
+     * Uses URL prefix priority so same-browser multi-guard sessions log under the exact panel being used.
      */
     protected static function resolveCauser(): array
     {
-        try {
-            if (Auth::guard('admin')->check()) {
-                $user = Auth::guard('admin')->user();
-                return [
-                    'type' => get_class($user),
-                    'id' => $user->getKey(),
-                    'name' => $user->name ?? $user->email ?? 'Admin #' . $user->getKey(),
-                    'role' => 'admin',
-                ];
+        $guardOrder = ['admin', 'branch', 'worker'];
+
+        if (app()->bound('request') && request()) {
+            if (request()->is('branch') || request()->is('branch/*')) {
+                $guardOrder = ['branch', 'admin', 'worker'];
+            } elseif (request()->is('mypanel') || request()->is('mypanel/*')) {
+                $guardOrder = ['worker', 'admin', 'branch'];
+            } elseif (request()->is('admin') || request()->is('admin/*')) {
+                $guardOrder = ['admin', 'branch', 'worker'];
             }
-        } catch (\Throwable $e) {}
+        }
+
+        foreach ($guardOrder as $guard) {
+            try {
+                if (Auth::guard($guard)->check()) {
+                    $user = Auth::guard($guard)->user();
+                    $defaultLabel = ucfirst($guard) . ' #' . $user->getKey();
+
+                    return [
+                        'type' => get_class($user),
+                        'id'   => $user->getKey(),
+                        'name' => $user->name ?? $user->email ?? $defaultLabel,
+                        'role' => $guard,
+                    ];
+                }
+            } catch (\Throwable $e) {
+            }
+        }
 
         try {
-            // Check if worker session or guard exists
+            // Fallback for legacy web-guard worker accounts if any
             if (Auth::guard('web')->check()) {
                 $user = Auth::guard('web')->user();
                 if (isset($user->is_worker) && $user->is_worker) {
                     return [
                         'type' => get_class($user),
-                        'id' => $user->getKey(),
+                        'id'   => $user->getKey(),
                         'name' => $user->name ?? 'Worker #' . $user->getKey(),
                         'role' => 'worker',
                     ];
                 }
             }
-        } catch (\Throwable $e) {}
+        } catch (\Throwable $e) {
+        }
 
         if (app()->runningInConsole()) {
             return [
                 'type' => 'System/CLI',
-                'id' => 1,
+                'id'   => 1,
                 'name' => 'System Admin (CLI)',
                 'role' => 'admin',
             ];
@@ -210,7 +229,7 @@ class ActivityLogger
 
         return [
             'type' => null,
-            'id' => null,
+            'id'   => null,
             'name' => 'Guest / Other',
             'role' => 'guest',
         ];

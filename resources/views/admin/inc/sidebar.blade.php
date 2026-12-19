@@ -214,6 +214,34 @@
                 </ul>
             </li>
             @endcan
+            @can('hr.list')
+            <li class="nav-item @if(Route::is('admin.hr.*')) open @endif">
+                <a class="d-flex align-items-center" href="#"><i data-feather="briefcase"></i><span class="menu-title text-truncate">HR</span></a>
+                <ul class="menu-content">
+                    <li class="{{ Route::is('admin.hr.employees.*') ? 'active' : '' }}">
+                        <a class="d-flex align-items-center" href="{{ route('admin.hr.employees.index') }}"><i data-feather="circle"></i><span class="menu-item">Employees</span></a>
+                    </li>
+                    <li class="{{ Route::is('admin.hr.attendance.index') ? 'active' : '' }}">
+                        <a class="d-flex align-items-center" href="{{ route('admin.hr.attendance.index') }}"><i data-feather="circle"></i><span class="menu-item">Daily Attendance</span></a>
+                    </li>
+                    <li class="{{ Route::is('admin.hr.attendance.sheet') ? 'active' : '' }}">
+                        <a class="d-flex align-items-center" href="{{ route('admin.hr.attendance.sheet') }}"><i data-feather="circle"></i><span class="menu-item">Attendance Sheet</span></a>
+                    </li>
+                    <li class="{{ Route::is('admin.hr.leaves.*') ? 'active' : '' }}">
+                        <a class="d-flex align-items-center" href="{{ route('admin.hr.leaves.index') }}"><i data-feather="circle"></i><span class="menu-item">Leave Management</span></a>
+                    </li>
+                    <li class="{{ Route::is('admin.hr.holidays.*') ? 'active' : '' }}">
+                        <a class="d-flex align-items-center" href="{{ route('admin.hr.holidays.index') }}"><i data-feather="circle"></i><span class="menu-item">Holidays</span></a>
+                    </li>
+                    <li class="{{ Route::is('admin.hr.bonuses.*') ? 'active' : '' }}">
+                        <a class="d-flex align-items-center" href="{{ route('admin.hr.bonuses.index') }}"><i data-feather="circle"></i><span class="menu-item">Bonuses</span></a>
+                    </li>
+                    <li class="{{ Route::is('admin.hr.payroll.*') ? 'active' : '' }}">
+                        <a class="d-flex align-items-center" href="{{ route('admin.hr.payroll.index') }}"><i data-feather="circle"></i><span class="menu-item">Payroll &amp; Payslips</span></a>
+                    </li>
+                </ul>
+            </li>
+            @endcan
 <li class=" navigation-header"><span data-i18n="Apps &amp; Pages">Apps &amp; Pages</span><i data-feather="more-horizontal"></i>
             </li>
             @if(Gate::check('user.list') || Gate::check('role.list'))

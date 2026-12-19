@@ -49,5 +49,9 @@ return [
             'label' => 'Stock Transfers',
             'actions' => ['list', 'create', 'edit', 'show', 'delete'],
         ],
+        'expense' => [
+            'label' => 'Expenses',
+            'actions' => ['list', 'create', 'edit', 'delete'],
+        ],
     ],
 ];

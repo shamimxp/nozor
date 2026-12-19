@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Admin\Concerns\AuthorizesAdminModule;
 use App\Http\Controllers\Controller;
 use App\Models\Admin\Admin;
+use App\Models\Branch\BranchUser;
 use App\Models\UserActivity;
 use App\Models\Worker;
 use Carbon\Carbon;
@@ -51,6 +52,23 @@ class UserActivityController extends Controller
                     'role_bg' => '#fef3c7',
                     'role_color' => '#b45309',
                     'role_border' => '#fde68a',
+                ]);
+            }
+
+            // Branch Panel Staff
+            $branchUsers = BranchUser::with('branch')->get();
+            foreach ($branchUsers as $bu) {
+                $branchLabel = $bu->branch?->name ? ('Branch: ' . $bu->branch->name) : 'Branch Staff';
+                $usersCollection->push([
+                    'id' => $bu->id,
+                    'name' => $bu->name ?? 'Branch User #' . $bu->id,
+                    'email' => $bu->email ?? '-',
+                    'phone' => $bu->phone ?? '-',
+                    'role' => 'branch',
+                    'role_label' => $branchLabel,
+                    'role_bg' => '#e0f2fe',
+                    'role_color' => '#0369a1',
+                    'role_border' => '#bae6fd',
                 ]);
             }
 
@@ -221,7 +239,7 @@ class UserActivityController extends Controller
 
         // Summary KPI Metrics for the selected date (Staff only)
         $allDayActivities = UserActivity::where('date', $selectedDate)
-            ->whereIn('user_role', ['admin', 'worker'])
+            ->whereIn('user_role', ['admin', 'branch', 'worker'])
             ->orderBy('id', 'desc')
             ->get();
         $totalActivitiesCount = $allDayActivities->count();
@@ -251,11 +269,12 @@ class UserActivityController extends Controller
             }
         }
 
-        $totalUsersCount = Admin::count() + Worker::count();
+        $totalUsersCount = Admin::count() + BranchUser::count() + Worker::count();
 
         $rolesList = [
             'all' => 'All Staff / Users',
             'admin' => 'Admin / Staff',
+            'branch' => 'Branch Staff',
             'worker' => 'Factory Worker',
         ];
 
@@ -283,6 +302,9 @@ class UserActivityController extends Controller
         if ($role === 'admin') {
             $userObj = Admin::findOrFail($id);
             $roleLabel = 'Admin / Staff';
+        } elseif ($role === 'branch') {
+            $userObj = BranchUser::with('branch')->findOrFail($id);
+            $roleLabel = $userObj->branch?->name ? ('Branch Staff — ' . $userObj->branch->name) : 'Branch Staff';
         } elseif ($role === 'worker') {
             $userObj = Worker::findOrFail($id);
             $roleLabel = 'Factory Worker';

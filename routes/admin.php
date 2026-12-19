@@ -290,6 +290,56 @@ Route::group(['middleware' => ['auth:admin']], function () {
     Route::put('/expenses/{id}', [\App\Http\Controllers\Admin\ExpenseController::class, 'update'])->name('admin.expenses.update');
     Route::delete('/expenses/{id}', [\App\Http\Controllers\Admin\ExpenseController::class, 'destroy'])->name('admin.expenses.destroy');
 
+    // HR Management module (Main Branch & Multi-Branch Ready)
+    Route::prefix('hr')->name('admin.hr.')->group(function () {
+        // Employees
+        Route::get('/employees', [\App\Http\Controllers\Admin\HrEmployeeController::class, 'index'])->name('employees.index');
+        Route::get('/employees/create', [\App\Http\Controllers\Admin\HrEmployeeController::class, 'create'])->name('employees.create');
+        Route::post('/employees', [\App\Http\Controllers\Admin\HrEmployeeController::class, 'store'])->name('employees.store');
+        Route::get('/employees/{id}', [\App\Http\Controllers\Admin\HrEmployeeController::class, 'show'])->name('employees.show');
+        Route::get('/employees/{id}/edit', [\App\Http\Controllers\Admin\HrEmployeeController::class, 'edit'])->name('employees.edit');
+        Route::put('/employees/{id}', [\App\Http\Controllers\Admin\HrEmployeeController::class, 'update'])->name('employees.update');
+        Route::delete('/employees/{id}', [\App\Http\Controllers\Admin\HrEmployeeController::class, 'destroy'])->name('employees.destroy');
+
+        // Attendance (Daily Bulk + Full Month Professional Sheet)
+        Route::get('/attendance', [\App\Http\Controllers\Admin\HrAttendanceController::class, 'index'])->name('attendance.index');
+        Route::post('/attendance/store-bulk', [\App\Http\Controllers\Admin\HrAttendanceController::class, 'storeBulk'])->name('attendance.store-bulk');
+        Route::get('/attendance/sheet', [\App\Http\Controllers\Admin\HrAttendanceController::class, 'monthlySheet'])->name('attendance.sheet');
+        Route::get('/attendance/sheet-pdf', [\App\Http\Controllers\Admin\HrAttendanceController::class, 'monthlySheetPdf'])->name('attendance.sheet-pdf');
+
+        // Leave Management (Leave Types + Requests + Approval)
+        Route::get('/leaves', [\App\Http\Controllers\Admin\HrLeaveController::class, 'index'])->name('leaves.index');
+        Route::get('/leaves/balance/{employeeId}', [\App\Http\Controllers\Admin\HrLeaveController::class, 'employeeBalance'])->name('leaves.balance');
+        Route::post('/leaves', [\App\Http\Controllers\Admin\HrLeaveController::class, 'store'])->name('leaves.store');
+        Route::post('/leaves/{id}/approve', [\App\Http\Controllers\Admin\HrLeaveController::class, 'approve'])->name('leaves.approve');
+        Route::post('/leaves/{id}/reject', [\App\Http\Controllers\Admin\HrLeaveController::class, 'reject'])->name('leaves.reject');
+        Route::delete('/leaves/{id}', [\App\Http\Controllers\Admin\HrLeaveController::class, 'destroy'])->name('leaves.destroy');
+        Route::post('/leave-types', [\App\Http\Controllers\Admin\HrLeaveController::class, 'storeType'])->name('leave-types.store');
+        Route::put('/leave-types/{id}', [\App\Http\Controllers\Admin\HrLeaveController::class, 'updateType'])->name('leave-types.update');
+        Route::delete('/leave-types/{id}', [\App\Http\Controllers\Admin\HrLeaveController::class, 'destroyType'])->name('leave-types.destroy');
+
+        // Payroll & Banking Payslip
+        Route::get('/payroll', [\App\Http\Controllers\Admin\HrPayrollController::class, 'index'])->name('payroll.index');
+        Route::post('/payroll/generate', [\App\Http\Controllers\Admin\HrPayrollController::class, 'generateMonth'])->name('payroll.generate');
+        Route::post('/payroll/{id}/adjust', [\App\Http\Controllers\Admin\HrPayrollController::class, 'adjust'])->name('payroll.adjust');
+        Route::post('/payroll/{id}/pay', [\App\Http\Controllers\Admin\HrPayrollController::class, 'addPayment'])->name('payroll.pay');
+        Route::get('/payroll/{id}/payments', [\App\Http\Controllers\Admin\HrPayrollController::class, 'paymentHistory'])->name('payroll.payments');
+        Route::get('/payroll/{id}/payslip', [\App\Http\Controllers\Admin\HrPayrollController::class, 'payslip'])->name('payroll.payslip');
+        Route::get('/payroll/{id}/payslip-pdf', [\App\Http\Controllers\Admin\HrPayrollController::class, 'payslipPdf'])->name('payroll.payslip-pdf');
+
+        // Holidays
+        Route::get('/holidays', [\App\Http\Controllers\Admin\HrHolidayController::class, 'index'])->name('holidays.index');
+        Route::post('/holidays', [\App\Http\Controllers\Admin\HrHolidayController::class, 'store'])->name('holidays.store');
+        Route::put('/holidays/{id}', [\App\Http\Controllers\Admin\HrHolidayController::class, 'update'])->name('holidays.update');
+        Route::delete('/holidays/{id}', [\App\Http\Controllers\Admin\HrHolidayController::class, 'destroy'])->name('holidays.destroy');
+
+        // Bonuses
+        Route::get('/bonuses', [\App\Http\Controllers\Admin\HrBonusController::class, 'index'])->name('bonuses.index');
+        Route::post('/bonuses', [\App\Http\Controllers\Admin\HrBonusController::class, 'store'])->name('bonuses.store');
+        Route::put('/bonuses/{id}', [\App\Http\Controllers\Admin\HrBonusController::class, 'update'])->name('bonuses.update');
+        Route::delete('/bonuses/{id}', [\App\Http\Controllers\Admin\HrBonusController::class, 'destroy'])->name('bonuses.destroy');
+    });
+
     // Manufacture module
     Route::get('/manufacture/pending', [\App\Http\Controllers\Admin\ManufactureListController::class, 'pending'])->name('admin.manufacture.pending');
     Route::get('/manufacture/confirm', [\App\Http\Controllers\Admin\ManufactureListController::class, 'confirm'])->name('admin.manufacture.confirm');

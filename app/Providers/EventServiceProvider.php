@@ -65,10 +65,41 @@ class EventServiceProvider extends ServiceProvider
         \App\Models\VendorPayment::class,
         \App\Models\Purchase::class,
         \App\Models\InventoryPurchase::class,
+        \App\Models\InventoryPurchasePayment::class,
         \App\Models\Manufacture::class,
+        \App\Models\Worker::class,
         \App\Models\WorkerPayment::class,
+        \App\Models\WorkerPayout::class,
+        \App\Models\DealerIncentive::class,
         \App\Models\Customer::class,
         \App\Models\Vendor::class,
+
+        // Multi-Branch & Settings & Access Control
+        \App\Models\Branch::class,
+        \App\Models\Branch\BranchUser::class,
+        \App\Models\StockTransfer::class,
+        \App\Models\Admin\Admin::class,
+        \App\Models\WebSetting::class,
+        \App\Models\ProductOffer::class,
+        \App\Models\RawMaterialProduct::class,
+        \App\Models\ProductRecipe::class,
+        \App\Models\CostHead::class,
+        \App\Models\CostSetting::class,
+
+        // Expenses Module
+        \App\Models\ExpenseType::class,
+        \App\Models\Expense::class,
+        \App\Models\ExpenseDeposit::class,
+
+        // HR & Payroll Module
+        \App\Models\HrEmployee::class,
+        \App\Models\HrLeaveType::class,
+        \App\Models\HrLeave::class,
+        \App\Models\HrAttendance::class,
+        \App\Models\HrPayroll::class,
+        \App\Models\HrPayrollPayment::class,
+        \App\Models\HrHoliday::class,
+        \App\Models\HrBonus::class,
     ];
 
     /**

@@ -216,6 +216,18 @@ return [
             'label' => 'Stock Transfers',
             'actions' => ['list', 'create', 'edit', 'show', 'delete'],
         ],
+
+        // Expenses
+        'expense' => [
+            'label' => 'Expenses',
+            'actions' => ['list', 'create', 'edit', 'delete'],
+        ],
+
+        // HR Management
+        'hr' => [
+            'label' => 'HR',
+            'actions' => ['list', 'create', 'edit', 'show', 'delete', 'approve', 'payroll'],
+        ],
     ],
 ];
 
