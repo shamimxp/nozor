@@ -10,9 +10,14 @@
     $whatsapp = $settings->whatsapp ?? '';
     $phoneTel = preg_replace('/\s+/', '', $phone1);
     $phone2Tel = $phone2 ? preg_replace('/\s+/', '', $phone2) : '';
-    $mapQuery = urlencode($address);
-    $whatsappLink = $whatsapp !== ''
-        ? 'https://wa.me/' . preg_replace('/\D+/', '', $whatsapp)
+    $cleanAddress = trim(preg_replace('/\s+/', ', ', (string) $address));
+    $mapQuery = urlencode($cleanAddress);
+    $waDigits = preg_replace('/\D+/', '', (string) $whatsapp);
+    if (strlen($waDigits) === 11 && str_starts_with($waDigits, '01')) {
+        $waDigits = '88' . $waDigits;
+    }
+    $whatsappLink = $waDigits !== ''
+        ? 'https://wa.me/' . $waDigits
         : null;
 @endphp
 

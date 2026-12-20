@@ -2233,3 +2233,154 @@ footer.main .newsletter {
         transform: none;
     }
 }
+
+
+/* ==========================================================================
+   UI/UX & Responsiveness Fixes (Mobile Header, Price Wrapping, Tabs, ScrollUp)
+   ========================================================================== */
+#scrollUp {
+    bottom: 76px !important;
+    right: 20px !important;
+    z-index: 990 !important;
+}
+
+.product-cart-wrap .product-card-bottom .product-price span,
+.product-cart-wrap .product-price span {
+    white-space: nowrap;
+}
+
+.section-title .nav-tabs .nav-link.active,
+.product-info .nav-tabs .nav-link.active {
+    color: #cb2127 !important;
+}
+
+#shipping_area.form-control {
+    appearance: auto;
+    -webkit-appearance: menulist;
+    padding: 6px 26px 6px 10px !important;
+    height: auto !important;
+    line-height: 1.4;
+}
+
+@media (max-width: 991.98px) {
+    .header-style-1 .header-bottom .logo.logo-width-1 a img,
+    .header-bottom .logo-width-1 img {
+        max-height: 40px !important;
+        width: auto !important;
+        object-fit: contain;
+    }
+    .header-style-1 .header-bottom.sticky-bar.stick {
+        padding-top: 8px !important;
+        padding-bottom: 8px !important;
+    }
+}
+
+/* Mobile Menu Drawer Brand Colors (Replace Nest Green/Orange with WOOD Machinery Red) */
+.mobile-header-wrapper-style .mobile-header-wrapper-inner .mobile-header-top .mobile-menu-close .close-style {
+    background-color: #fce8e9 !important;
+}
+.mobile-header-wrapper-style .mobile-header-wrapper-inner .mobile-header-top .mobile-menu-close .close-style i {
+    background-color: #cb2127 !important;
+}
+.mobile-header-wrapper-style .mobile-header-wrapper-inner .mobile-header-content-area .mobile-menu-wrap nav .mobile-menu li.active > a,
+.mobile-header-wrapper-style .mobile-header-wrapper-inner .mobile-header-content-area .mobile-menu-wrap nav .mobile-menu li a:hover {
+    color: #cb2127 !important;
+}
+
+/* Cart Page Responsive Polish */
+.wm-cart-totals {
+    margin-left: 24px;
+    border-radius: 14px;
+    background: #ffffff;
+}
+@media (max-width: 991.98px) {
+    .wm-cart-totals {
+        margin-left: 0 !important;
+        margin-top: 20px;
+    }
+    .cart-action {
+        flex-direction: column;
+        align-items: stretch !important;
+    }
+    .cart-action > a.btn {
+        width: 100%;
+        text-align: center;
+    }
+    .wm-cart-coupon-wrap {
+        max-width: 100% !important;
+        width: 100%;
+    }
+}
+
+/* Mobile Drawer Info Icons & Social Circles — Brand Red */
+.mobile-header-wrapper-style .mobile-header-wrapper-inner .mobile-header-content-area .mobile-header-info-wrap .single-mobile-header-info a i {
+    color: #cb2127 !important;
+}
+.mobile-header-wrapper-style .mobile-header-wrapper-inner .mobile-header-content-area .mobile-social-icon a {
+    background-color: #cb2127 !important;
+}
+.mobile-header-wrapper-style .mobile-header-wrapper-inner .mobile-header-content-area .mobile-social-icon a:hover {
+    background-color: #a81a1f !important;
+}
+
+/* Fix 992px–1199px (e.g. 1024x880) Header Dead-Zone: keep Wishlist, Cart, Login & Hotline visible */
+@media only screen and (min-width: 992px) and (max-width: 1199.98px) {
+    .wm-header .header-middle .logo.logo-width-1 {
+        margin-right: 20px !important;
+        flex-shrink: 0;
+    }
+    .wm-header .header-middle .logo.logo-width-1 a img {
+        width: 135px !important;
+        min-width: 135px !important;
+    }
+    .wm-header .header-middle .header-right {
+        display: flex !important;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+    .wm-header .header-middle .search-style-2 {
+        flex: 1 1 auto;
+        max-width: 440px !important;
+        min-width: 240px;
+        margin-right: 0 !important;
+    }
+    .wm-header .header-middle .search-style-2 form {
+        max-width: 100% !important;
+    }
+    .wm-header .header-middle .header-action-right {
+        display: flex !important;
+        align-items: center;
+        flex-shrink: 0;
+    }
+    .wm-header .header-middle .header-action-2 .header-action-icon-2 {
+        padding: 0 8px !important;
+    }
+    .wm-header .header-middle .header-action-2 .header-action-icon-2 span.lable {
+        display: inline-block !important;
+        font-size: 13px !important;
+        margin-left: 4px;
+    }
+    .wm-header .header-bottom .et {
+        display: inline !important;
+    }
+    .wm-header .header-bottom .main-menu.main-menu-padding-1 > nav > ul > li {
+        padding: 0 10px !important;
+    }
+    .wm-header .header-bottom .hotline {
+        display: flex !important;
+        align-items: center;
+        flex-shrink: 0;
+    }
+    .wm-header .header-bottom .hotline img {
+        min-width: 28px !important;
+        max-width: 28px !important;
+        margin-right: 8px !important;
+    }
+    .wm-header .header-bottom .hotline p {
+        font-size: 18px !important;
+        line-height: 1.15 !important;
+    }
+}

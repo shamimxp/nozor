@@ -16,9 +16,9 @@
                 @php
                     $currency = $settings->currency_symbol ?? 'TK';
                     $discountLabel = null;
-                    if ($product->discount_type == 'amount' && !empty($product->discount_amount)) {
+                    if ($product->discount_type == 'amount' && (float) ($product->discount_amount ?? 0) > 0) {
                         $discountLabel = '- ' . $currency . ' ' . number_format($product->discount_amount, 2);
-                    } elseif ($product->discount_type == 'percent' && !empty($product->discount_amount)) {
+                    } elseif ($product->discount_type == 'percent' && (float) ($product->discount_amount ?? 0) > 0) {
                         $discountLabel = '- ' . number_format($product->discount_amount, 0) . '%';
                     }
                 @endphp

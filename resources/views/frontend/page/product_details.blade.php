@@ -44,9 +44,9 @@
                                     $currency = $settings->currency_symbol ?? 'TK';
                                     $discount = null;
 
-                                    if ($product->discount_type == 'amount' && !empty($product->discount_amount)) {
+                                    if ($product->discount_type == 'amount' && (float) ($product->discount_amount ?? 0) > 0) {
                                         $discount = '- ' . $currency . ' ' . number_format($product->discount_amount, 2);
-                                    } elseif ($product->discount_type == 'percent' && !empty($product->discount_amount)) {
+                                    } elseif ($product->discount_type == 'percent' && (float) ($product->discount_amount ?? 0) > 0) {
                                         $discount = '- ' . number_format($product->discount_amount, 0) . '%';
                                     }
                                 @endphp
@@ -296,9 +296,9 @@
                                                     @php
                                                         $currency = $settings->currency_symbol ?? 'TK';
                                                         $discountLabel = null;
-                                                        if ($relProduct->discount_type == 'amount' && !empty($relProduct->discount_amount)) {
+                                                        if ($relProduct->discount_type == 'amount' && (float) ($relProduct->discount_amount ?? 0) > 0) {
                                                             $discountLabel = '- ' . $currency . ' ' . number_format($relProduct->discount_amount, 2);
-                                                        } elseif ($relProduct->discount_type == 'percent' && !empty($relProduct->discount_amount)) {
+                                                        } elseif ($relProduct->discount_type == 'percent' && (float) ($relProduct->discount_amount ?? 0) > 0) {
                                                             $discountLabel = '- ' . number_format($relProduct->discount_amount, 0) . '%';
                                                         }
                                                     @endphp

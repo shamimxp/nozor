@@ -73,6 +73,7 @@
     font-weight: 700;
     font-size: clamp(1.65rem, 3.2vw, 2.45rem);
     line-height: 1.15;
+    color: #ffffff !important;
     max-width: 18ch;
     margin: 0 0 0.75rem;
     animation: wm-rise 0.75s ease both;
@@ -82,7 +83,7 @@
     font-family: "Lato", sans-serif;
     font-size: clamp(0.95rem, 1.3vw, 1.05rem);
     line-height: 1.6;
-    color: rgba(255, 255, 255, 0.82);
+    color: rgba(255, 255, 255, 0.88) !important;
     max-width: 36rem;
     margin: 0 0 1.25rem;
     animation: wm-rise 0.75s ease 0.08s both;

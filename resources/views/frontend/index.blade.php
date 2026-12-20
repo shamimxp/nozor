@@ -160,7 +160,7 @@
                 <div class="tab-pane fade show active" id="tab-one" role="tabpanel" aria-labelledby="tab-one">
                     <div class="row product-grid-4">
                         @foreach($products as $product)
-                        <div class="col-lg-1-5 col-md-4 col-12 col-sm-6">
+                        <div class="col-lg-1-5 col-md-4 col-6 col-sm-6">
                             <div class="product-cart-wrap mb-30 wow animate__animated animate__fadeIn" data-wow-delay=".1s">
                                     <div class="product-img-action-wrap">
                                         <div class="product-img product-img-zoom">
@@ -188,13 +188,13 @@
                                             $currency = $settings->currency_symbol ?? 'TK';
                                             $discount = null;
 
-                                            if ($product->discount_type == 'amount' && !empty($product->discount_amount)) {
+                                            if ($product->discount_type == 'amount' && (float) ($product->discount_amount ?? 0) > 0) {
                                                 $discount = '- ' . $currency . ' ' . number_format($product->discount_amount, 2);
-                                            } elseif ($product->discount_type == 'percent' && !empty($product->discount_amount)) {
+                                            } elseif ($product->discount_type == 'percent' && (float) ($product->discount_amount ?? 0) > 0) {
                                                 $discount = '- ' . number_format($product->discount_amount, 0) . '%';
                                             }
                                         @endphp
-                                        @if($product->discount_type)
+                                        @if($discount)
                                             <div class="product-badges product-badges-position product-badges-mrg">
                                                 <span class="new">{{$discount}}</span>
                                             </div>
@@ -281,7 +281,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="col-lg-9 col-md-12 wow animate__animated animate__fadeIn" data-wow-delay=".4s">
+                <div class="col-lg-9 col-md-12">
                     <div class="tab-content" id="myTabContent-1">
                         <div class="tab-pane fade show active" id="tab-one-1" role="tabpanel" aria-labelledby="tab-one-1">
                             <div class="carausel-4-columns-cover arrow-center position-relative">
@@ -309,13 +309,13 @@
                                                     $currency = $settings->currency_symbol ?? 'TK';
                                                     $discount = null;
 
-                                                    if ($featuredProduct->discount_type == 'amount' && !empty($featuredProduct->discount_amount)) {
+                                                    if ($featuredProduct->discount_type == 'amount' && (float) ($featuredProduct->discount_amount ?? 0) > 0) {
                                                         $discount = '- ' . $currency . ' ' . number_format($featuredProduct->discount_amount, 2);
-                                                    } elseif ($featuredProduct->discount_type == 'percent' && !empty($featuredProduct->discount_amount)) {
+                                                    } elseif ($featuredProduct->discount_type == 'percent' && (float) ($featuredProduct->discount_amount ?? 0) > 0) {
                                                         $discount = '- ' . number_format($featuredProduct->discount_amount, 0) . '%';
                                                     }
                                                 @endphp
-                                                @if($featuredProduct->discount_type)
+                                                @if($discount)
                                                     <div class="product-badges product-badges-position product-badges-mrg">
                                                         <span class="new">{{$discount}}</span>
                                                     </div>
@@ -599,13 +599,13 @@
                                                     $currency = $settings->currency_symbol ?? 'TK';
                                                     $discount = null;
 
-                                                    if ($product->discount_type == 'amount' && !empty($product->discount_amount)) {
+                                                    if ($product->discount_type == 'amount' && (float) ($product->discount_amount ?? 0) > 0) {
                                                         $discount = '- ' . $currency . ' ' . number_format($product->discount_amount, 2);
-                                                    } elseif ($product->discount_type == 'percent' && !empty($product->discount_amount)) {
+                                                    } elseif ($product->discount_type == 'percent' && (float) ($product->discount_amount ?? 0) > 0) {
                                                         $discount = '- ' . number_format($product->discount_amount, 0) . '%';
                                                     }
                                                 @endphp
-                                                @if($product->discount_type)
+                                                @if($discount)
                                                     <div class="product-badges product-badges-position product-badges-mrg">
                                                         <span class="new">{{$discount}}</span>
                                                     </div>

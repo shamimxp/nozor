@@ -3,7 +3,7 @@
     <div class="page-header breadcrumb-wrap">
         <div class="container">
             <div class="breadcrumb">
-                <a href="index.html" rel="nofollow"><i class="fi-rs-home mr-5"></i>Home</a>
+                <a href="{{ url('/') }}" rel="nofollow"><i class="fi-rs-home mr-5"></i>Home</a>
                 <span></span> Shop
                 <span></span> Cart
             </div>
@@ -25,7 +25,6 @@
                         <thead>
                         <tr class="main-heading">
                             <th class="custome-checkbox start pl-30">#</th>
-                            <th scope="col">Unit Price</th>
                             <th scope="col" colspan="2">Product</th>
                             <th scope="col">Unit Price</th>
                             <th scope="col">Quantity</th>
@@ -43,8 +42,8 @@
                             <td class="custome-checkbox pl-30">
                                 {{ $index+1 }}
                             </td>
-                            <td class="image product-thumbnail pt-40"><a href="{{ $detailUrl }}"><img style="max-width: 80px!important;" src="{{ $imageUrl }}" alt="#"></a></td>
-                            <td class="product-des product-name" style="max-width: 150px;">
+                            <td class="image product-thumbnail pt-40"><a href="{{ $detailUrl }}"><img style="max-width: 80px!important;" src="{{ $imageUrl }}" alt="{{ $cItem->product->name ?? 'Product' }}"></a></td>
+                            <td class="product-des product-name" style="min-width: 170px; max-width: 260px;">
                                 <h6 class="mb-5"><a class="product-name mb-10 text-heading" href="{{ $detailUrl }}" style="display: block; white-space: normal; word-wrap: break-word;">{{ \Illuminate\Support\Str::limit($cItem->product->name, 45) }}</a></h6>
                                 @if($cItem->product->variations && $cItem->product->variations->count() > 0)
                                     @php
@@ -70,7 +69,7 @@
                             <td class="price" data-title="Price">
                                 <h4 class="text-body" style="white-space: nowrap;">{{ $settings->currency_symbol ?? 'TK' }} {{ number_format($cItem->price, 2) }} </h4>
                             </td>
-                            <td class="text-center detail-info" data-title="Stock">
+                            <td class="text-center detail-info" data-title="Quantity">
                                 <div class="detail-extralink mr-15">
                                     <div class="detail-qty border radius mt-1">
                                         <input type="text" name="quantity[{{ $cItem->id }}]" class="qty-val cart-page-qty-val" value="{{ $cItem->quantity }}" min="1" inputmode="numeric" pattern="[0-9]*" autocomplete="off">
@@ -92,20 +91,20 @@
                     </table>
                 </div>
                 <div class="divider-2 mb-30"></div>
-                <div class="cart-action d-flex justify-content-between">
-                    <a href="{{route('shop')}}" class="btn"><i class="fi-rs-arrow-left mr-10"></i>Continue Shopping</a>
-                    <div class="col-lg-5">
-                            <form id="coupon-form" action="#">
-                                <div class="d-flex justify-content-between">
-                                    <input class="font-medium mr-15 coupon" id="coupon_code_input" name="Coupon" placeholder="Enter Your Coupon" value="{{ session()->has('coupon') ? session('coupon')['code'] : '' }}">
-                                    <button class="btn"><i class="fi-rs-label mr-10"></i>Apply</button>
-                                </div>
-                            </form>
+                <div class="cart-action d-flex flex-wrap justify-content-between align-items-center mb-30" style="gap: 12px;">
+                    <a href="{{route('shop')}}" class="btn" style="white-space: nowrap;"><i class="fi-rs-arrow-left mr-10"></i>Continue Shopping</a>
+                    <div class="wm-cart-coupon-wrap" style="flex: 1 1 280px; max-width: 420px;">
+                        <form id="coupon-form" action="#">
+                            <div class="d-flex align-items-center" style="gap: 8px;">
+                                <input class="font-medium coupon flex-grow-1" style="min-width: 0; margin-right: 0;" id="coupon_code_input" name="Coupon" placeholder="Enter Your Coupon" value="{{ session()->has('coupon') ? session('coupon')['code'] : '' }}">
+                                <button class="btn" style="white-space: nowrap; flex-shrink: 0;"><i class="fi-rs-label mr-10"></i>Apply</button>
+                            </div>
+                        </form>
                     </div>
                 </div>
             </div>
             <div class="col-lg-4">
-                <div class="border p-md-4 cart-totals ml-30">
+                <div class="border p-3 p-md-4 cart-totals wm-cart-totals">
                     <div class="table-responsive">
                         <table class="table no-border">
                             <tbody>
@@ -122,7 +121,7 @@
                                     <h6 class="text-muted">Delivery for</h6>
                                 </td>
                                 <td class="cart_total_amount">
-                                    <select id="shipping_area" class="form-control" style="padding: 5px; height: auto;">
+                                    <select id="shipping_area" class="form-control">
                                         <option value="{{ $settings->inside_dhaka ?? 0 }}">Inside Dhaka ({{ $settings->currency_symbol ?? 'TK' }} {{ $settings->inside_dhaka ?? 0 }})</option>
                                         <option value="{{ $settings->subcity ?? 0 }}">Sub City ({{ $settings->currency_symbol ?? 'TK' }} {{ $settings->subcity ?? 0 }})</option>
                                         <option value="{{ $settings->outside_dhaka ?? 0 }}">Outside Dhaka ({{ $settings->currency_symbol ?? 'TK' }} {{ $settings->outside_dhaka ?? 0 }})</option>
@@ -134,7 +133,7 @@
                                     <h6 class="text-muted">Shipping</h6>
                                 </td>
                                 <td class="cart_total_amount">
-                                    <h5 class="text-heading text-end" id="cart-page-shipping">{{ $settings->currency_symbol ?? 'TK' }} {{ $settings->inside_dhaka ?? 50 }}</h5>
+                                    <h5 class="text-heading text-end" id="cart-page-shipping">{{ $settings->currency_symbol ?? 'TK' }} {{ $cartItems->isEmpty() ? '0.00' : number_format($settings->inside_dhaka ?? 50, 2) }}</h5>
                                 </td>
                             </tr>
                             <tr>
@@ -150,13 +149,17 @@
                                     <h6 class="text-muted">Total</h6>
                                 </td>
                                 <td class="cart_total_amount">
-                                    <h4 class="text-brand text-end" id="cart-page-total">{{ $settings->currency_symbol ?? 'TK' }} {{ number_format($cartTotal + ($settings->inside_dhaka ?? 50), 2) }}</h4>
+                                    <h4 class="text-brand text-end" id="cart-page-total">{{ $settings->currency_symbol ?? 'TK' }} {{ $cartItems->isEmpty() ? '0.00' : number_format($cartTotal + ($settings->inside_dhaka ?? 50), 2) }}</h4>
                                 </td>
                             </tr>
                             </tbody>
                         </table>
                     </div>
-                    <a href="{{ route('checkout') }}" class="btn mb-20 w-100">Proceed To CheckOut<i class="fi-rs-sign-out ml-15"></i></a>
+                    @if($cartItems->isNotEmpty())
+                        <a href="{{ route('checkout') }}" id="cart-checkout-btn" class="btn mb-20 w-100">Proceed To CheckOut<i class="fi-rs-sign-out ml-15"></i></a>
+                    @else
+                        <a href="{{ route('shop') }}" id="cart-checkout-btn" class="btn mb-20 w-100">Browse Products<i class="fi-rs-arrow-right ml-15"></i></a>
+                    @endif
                 </div>
             </div>
 
@@ -171,23 +174,23 @@
                             subtotal += parseFloat(text) || 0;
                         });
 
-                        let shipping = parseFloat($('#shipping_area').val()) || 0;
+                        let shipping = subtotal > 0 ? (parseFloat($('#shipping_area').val()) || 0) : 0;
                         let discountData = $('#cart-page-discount').attr('data-amount') || '0';
                         let discount = 0;
 
-                        if (discountData.toString().includes('percent_')) {
-                            let percentage = parseFloat(discountData.toString().replace('percent_', ''));
-                            discount = (subtotal * percentage) / 100;
-                        } else {
-                            discount = parseFloat(discountData);
+                        if (subtotal > 0) {
+                            if (discountData.toString().includes('percent_')) {
+                                let percentage = parseFloat(discountData.toString().replace('percent_', ''));
+                                discount = (subtotal * percentage) / 100;
+                            } else {
+                                discount = parseFloat(discountData);
+                            }
+                            if (discount > subtotal) {
+                                discount = subtotal;
+                            }
                         }
 
-                        // Prevent discount from being more than subtotal
-                        if (discount > subtotal) {
-                            discount = subtotal;
-                        }
-
-                        let total = subtotal + shipping - discount;
+                        let total = subtotal > 0 ? Math.max(0, subtotal + shipping - discount) : 0;
 
                         $('#cart-page-subtotal').text(currency + ' ' + subtotal.toFixed(2));
                         $('#cart-page-shipping').text(currency + ' ' + shipping.toFixed(2));
