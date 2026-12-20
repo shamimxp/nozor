@@ -71,7 +71,7 @@
 
                 <div class="border-top pt-2">
                     <p class="small text-muted mb-1">Assign all active products in the catalog to <strong>{{ $branch->name }}</strong> in one click.</p>
-                    <form action="{{ route('admin.branch.assign-products.store', $branch->id) }}" method="POST" onsubmit="return confirm('Assign ALL active products to {{ $branch->name }}?')">
+                    <form action="{{ route('admin.branch.assign-products.store', $branch->id) }}" method="POST" data-confirm="Assign ALL active products to {{ $branch->name }}?" data-confirm-btn="Yes, assign all">
                         @csrf
                         <input type="hidden" name="assign_mode" value="all">
                         <button type="submit" class="btn btn-success btn-block">Assign All Active Products</button>
@@ -132,7 +132,7 @@
                         <td><strong>৳{{ number_format($bp->effective_selling_price, 2) }}</strong></td>
                         <td class="text-right">
                             @if((float)$bp->stock <= 0)
-                            <form action="{{ route('admin.branch.assign-products.remove', [$branch->id, $bp->id]) }}" method="POST" class="d-inline" onsubmit="return confirm('Unassign this product?')">
+                            <form action="{{ route('admin.branch.assign-products.remove', [$branch->id, $bp->id]) }}" method="POST" class="d-inline" data-confirm="Unassign this product?" data-confirm-btn="Yes, remove">
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>

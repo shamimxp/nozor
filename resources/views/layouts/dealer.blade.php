@@ -15,7 +15,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
     <!-- BEGIN:CSS-->
      <link rel="stylesheet" type="text/css" href="{{ asset(mix('css/admin.css')) }}">
-     <link rel="stylesheet" type="text/css" href="{{ asset('admin/assets/css/fieldora-theme.css') }}?v={{ time() }}">
+     <link rel="stylesheet" type="text/css" href="{{ asset('admin/assets/css/fieldora-theme.css') }}?v={{ filemtime(public_path('admin/assets/css/fieldora-theme.css')) }}">
     <!-- END: CSS-->
     @stack('styles')
     <script>

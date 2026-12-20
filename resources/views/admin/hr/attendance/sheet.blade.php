@@ -87,6 +87,13 @@
         background: #f8fafc !important;
         min-width: 36px;
     }
+    @media (max-width: 767.98px) {
+        .att-sheet-table thead th.col-emp,
+        .att-sheet-table tbody td.col-emp {
+            position: static;
+            min-width: 140px;
+        }
+    }
     .att-legend {
         display: flex;
         flex-wrap: wrap;

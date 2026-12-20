@@ -219,21 +219,21 @@ $(function() {
 
     $(document).on('click', '.deleteExpenseBtn', function() {
         var id = $(this).data('id');
-        if (!confirm('Are you sure you want to delete this expense?')) return;
-
-        $.ajax({
-            url: "{{ url('admin/expenses') }}/" + id,
-            type: 'POST',
-            data: { _token: "{{ csrf_token() }}", _method: 'DELETE' },
-            success: function(res) {
-                if (window.toastr) toastr.success(res.message || 'Expense deleted.');
-                table.ajax.reload(null, false);
-            },
-            error: function(xhr) {
-                var msg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Failed to delete.';
-                if (window.toastr) toastr.error(msg); else alert(msg);
-            }
-        });
+        window.fieldoraConfirm('Are you sure you want to delete this expense?', function() {
+            $.ajax({
+                url: "{{ url('admin/expenses') }}/" + id,
+                type: 'POST',
+                data: { _token: "{{ csrf_token() }}", _method: 'DELETE' },
+                success: function(res) {
+                    if (window.toastr) toastr.success(res.message || 'Expense deleted.');
+                    table.ajax.reload(null, false);
+                },
+                error: function(xhr) {
+                    var msg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Failed to delete.';
+                    if (window.toastr) toastr.error(msg);
+                }
+            });
+        }, 'Yes, delete');
     });
 });
 </script>

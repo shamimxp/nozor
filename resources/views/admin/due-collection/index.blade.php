@@ -20,7 +20,7 @@
                         <div class="card-header border-bottom">
                             <h4 class="card-title">Due Collection History</h4>
                         </div>
-                        <div class="card-datatable p-2">
+                        <div class="card-datatable table-responsive p-2">
                             <table class="table" id="due-collection-table">
                                 <thead>
                                     <tr>

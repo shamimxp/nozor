@@ -5,7 +5,7 @@
     <div class="col-12">
         <div class="card">
             <div class="card-header border-bottom p-1">
-                <div class="d-flex justify-content-between align-items-center w-100">
+                <div class="d-flex flex-wrap justify-content-between align-items-center w-100" style="gap: 8px;">
                     <h4 class="card-title mb-0">Stock Purchase List</h4>
                     @can('inventory_purchase.create')
                         <a href="{{ route('admin.inventory-purchase.create') }}" class="btn btn-primary">Create Purchase</a>

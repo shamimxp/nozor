@@ -180,20 +180,21 @@ $(function() {
     $(document).on('click', '.deleteEmployeeBtn', function() {
         var id = $(this).data('id');
         var name = $(this).data('name');
-        if (!confirm('Delete employee "' + name + '"?')) return;
-        $.ajax({
-            url: "{{ url('admin/hr/employees') }}/" + id,
-            type: 'POST',
-            data: { _token: "{{ csrf_token() }}", _method: 'DELETE' },
-            success: function(res) {
-                if (window.toastr) toastr.success(res.message || 'Deleted.');
-                table.ajax.reload(null, false);
-            },
-            error: function(xhr) {
-                var msg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Failed to delete.';
-                if (window.toastr) toastr.error(msg); else alert(msg);
-            }
-        });
+        window.fieldoraConfirm('Delete employee "' + name + '"?', function() {
+            $.ajax({
+                url: "{{ url('admin/hr/employees') }}/" + id,
+                type: 'POST',
+                data: { _token: "{{ csrf_token() }}", _method: 'DELETE' },
+                success: function(res) {
+                    if (window.toastr) toastr.success(res.message || 'Deleted.');
+                    table.ajax.reload(null, false);
+                },
+                error: function(xhr) {
+                    var msg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Failed to delete.';
+                    if (window.toastr) toastr.error(msg);
+                }
+            });
+        }, 'Yes, delete');
     });
 });
 </script>

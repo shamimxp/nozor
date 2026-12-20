@@ -13,7 +13,7 @@
     <!-- BEGIN: CSS (Exact same FieldOra theme as Admin Panel) -->
     <link rel="stylesheet" type="text/css" href="{{ asset('admin/app-assets/vendors/css/extensions/sweetalert2.min.css') }}">
     <link rel="stylesheet" type="text/css" href="{{ asset(mix('css/admin.css')) }}">
-    <link rel="stylesheet" type="text/css" href="{{ asset('admin/assets/css/fieldora-theme.css') }}?v={{ time() }}">
+    <link rel="stylesheet" type="text/css" href="{{ asset('admin/assets/css/fieldora-theme.css') }}?v={{ filemtime(public_path('admin/assets/css/fieldora-theme.css')) }}">
     <!-- END: CSS -->
     @stack('styles')
     <script>
@@ -87,7 +87,7 @@
                 var href = ($btn.attr('href') || '').toLowerCase();
                 var icon = '';
 
-                if (text.includes('add') || text.includes('create') || text.includes('new') || href.includes('create')) {
+                if (!text.startsWith('+') && (text.includes('add') || text.includes('create') || text.includes('new') || href.includes('create'))) {
                     icon = 'plus';
                 } else if (text === 'filter') {
                     icon = 'filter';
@@ -134,14 +134,50 @@
             if ($el.hasClass('select2-hidden-accessible')) {
                 $el.select2('destroy');
             }
-            $el.select2({
+            var $modal = $el.closest('.modal');
+            var opts = {
                 width: '100%',
                 templateResult: formatSelect2Option,
                 templateSelection: formatSelect2Option,
                 escapeMarkup: function(m) { return m; }
-            });
+            };
+            if ($modal.length) {
+                opts.dropdownParent = $modal;
+            }
+            $el.select2(opts);
         });
     };
+
+    window.fieldoraConfirm = function(message, onConfirm, confirmText) {
+        if (window.Swal) {
+            Swal.fire({
+                title: 'Are you sure?',
+                text: message || 'Please confirm this action.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: confirmText || 'Yes, proceed',
+                cancelButtonText: 'Cancel',
+                customClass: { confirmButton: 'btn btn-danger', cancelButton: 'btn btn-outline-secondary ml-1' },
+                buttonsStyling: false
+            }).then(function(result) {
+                if (result.isConfirmed && typeof onConfirm === 'function') {
+                    onConfirm();
+                }
+            });
+        } else if (window.confirm(message || 'Are you sure?')) {
+            if (typeof onConfirm === 'function') onConfirm();
+        }
+    };
+
+    $(document).on('submit', 'form[data-confirm]', function(e) {
+        var form = this;
+        if ($(form).data('confirmed')) return true;
+        e.preventDefault();
+        window.fieldoraConfirm($(form).attr('data-confirm'), function() {
+            $(form).data('confirmed', true);
+            form.submit();
+        }, $(form).attr('data-confirm-btn') || 'Yes, proceed');
+    });
 
     $(document).ready(function() { applyFieldoraIcons(); window.initBranchSelect2(document); });
     $(window).on('load', function() { applyFieldoraIcons(); });

@@ -408,7 +408,7 @@
                 @if($canCancel)
                 <div class="mt-2 p-2 rounded border d-print-none" style="background: #fff5f5; border-color: #fecdd3 !important;">
                     <h6 class="text-danger font-weight-bold mb-1">Cancel Transfer Request</h6>
-                    <form action="{{ route('branch.stock-transfer.cancel', $transfer->id) }}" method="POST" class="d-flex flex-wrap align-items-center" style="gap: 8px;" onsubmit="return confirm('Cancel this stock transfer request?')">
+                    <form action="{{ route('branch.stock-transfer.cancel', $transfer->id) }}" method="POST" class="d-flex flex-wrap align-items-center" style="gap: 8px;" data-confirm="Cancel this stock transfer request?" data-confirm-btn="Yes, cancel">
                         @csrf
                         <input type="text" name="cancel_reason" class="form-control form-control-sm flex-grow-1" placeholder="Enter reason for cancellation (optional)">
                         <button type="submit" class="btn btn-sm btn-danger">Cancel Request</button>

@@ -36,7 +36,7 @@
                             @endif
                         </div>
                     </div>
-                    <div class="col-md-8 mb-2">
+                    <div class="col-md-8 mb-2 table-responsive">
                         <table class="table table-bordered">
                             <tbody>
                                 <tr>

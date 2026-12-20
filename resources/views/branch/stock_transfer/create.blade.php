@@ -30,21 +30,23 @@
                 </div>
             </div>
 
-            <div class="d-flex justify-content-between align-items-center mb-1">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-1" style="gap: 8px;">
                 <h5 class="mb-0">Products</h5>
                 <button type="button" id="addRowBtn" class="btn btn-sm btn-outline-primary">+ Add Product</button>
             </div>
-            <table class="table table-bordered" id="transferItemsTable">
-                <thead>
-                    <tr>
-                        <th style="width:55%">Product</th>
-                        <th style="width:20%">Available in Source</th>
-                        <th style="width:15%">Requested Qty</th>
-                        <th style="width:10%">Remove</th>
-                    </tr>
-                </thead>
-                <tbody></tbody>
-            </table>
+            <div class="table-responsive">
+                <table class="table table-bordered" id="transferItemsTable">
+                    <thead>
+                        <tr>
+                            <th style="width:55%">Product</th>
+                            <th style="width:20%">Available in Source</th>
+                            <th style="width:15%">Requested Qty</th>
+                            <th style="width:10%">Remove</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
             <button type="submit" class="btn btn-primary mt-2">Submit Request (Pending)</button>
         </form>
     </div>
@@ -94,7 +96,7 @@
     });
 
     $('#addRowBtn').on('click', function() {
-        if (!$('#from_branch_id').val()) { alert('Select a supplying branch first.'); return; }
+        if (!$('#from_branch_id').val()) { if (window.toastr) toastr.warning('Select a supplying branch first.'); return; }
         addRow();
     });
 

@@ -62,7 +62,7 @@
                     </div>
                 </form>
             </div>
-            <div class="card-datatable p-2">
+            <div class="card-datatable table-responsive p-2">
                 <table class="table" id="reportTable">
                     <thead>
                         <tr>

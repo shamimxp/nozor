@@ -593,16 +593,17 @@ $(function() {
 
     $(document).on('click', '.deleteLeaveTypeBtn', function() {
         var id = $(this).data('id');
-        if (!confirm('Delete this leave type?')) return;
-        $.post("{{ url('admin/hr/leave-types') }}/" + id, { _token: "{{ csrf_token() }}", _method: 'DELETE' })
-            .done(function(res) {
-                if (window.toastr) toastr.success(res.message || 'Deleted.');
-                window.location.reload();
-            })
-            .fail(function(xhr) {
-                var msg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Cannot delete.';
-                if (window.toastr) toastr.error(msg);
-            });
+        window.fieldoraConfirm('Delete this leave type?', function() {
+            $.post("{{ url('admin/hr/leave-types') }}/" + id, { _token: "{{ csrf_token() }}", _method: 'DELETE' })
+                .done(function(res) {
+                    if (window.toastr) toastr.success(res.message || 'Deleted.');
+                    window.location.reload();
+                })
+                .fail(function(xhr) {
+                    var msg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Cannot delete.';
+                    if (window.toastr) toastr.error(msg);
+                });
+        }, 'Yes, delete');
     });
 });
 </script>

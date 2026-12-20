@@ -125,7 +125,7 @@
 
     $('#addRowBtn').on('click', function() {
         if (!$('#from_branch_id').val()) {
-            alert('Please select a Source Branch first.');
+            if (window.toastr) toastr.warning('Please select a Source Branch first.');
             return;
         }
         addRow();

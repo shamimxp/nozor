@@ -16,7 +16,7 @@
     <!-- start:CSS-->
     <link rel="stylesheet" type="text/css" href="{{ asset('admin/app-assets/vendors/css/extensions/sweetalert2.min.css') }}">
     <link rel="stylesheet" type="text/css" href="{{ asset(mix('css/admin.css')) }}">
-    <link rel="stylesheet" type="text/css" href="{{ asset('admin/assets/css/fieldora-theme.css') }}?v={{ time() }}">
+    <link rel="stylesheet" type="text/css" href="{{ asset('admin/assets/css/fieldora-theme.css') }}?v={{ filemtime(public_path('admin/assets/css/fieldora-theme.css')) }}">
     <!-- END:CSS-->
     @stack('styles')
     <script>
@@ -52,7 +52,7 @@
 
         @if($hasCustomBreadcrumb)
             <div class="content-header row">
-                <div class="content-header-left {{ $hasHeaderRight ? 'col-md-8 col-12' : 'col-12' }} mb-2">
+                <div class="content-header-left {{ $hasHeaderRight ? 'col-lg-7 col-md-6 col-12' : 'col-12' }} mb-2">
                     <div class="row breadcrumbs-top">
                         <div class="col-12">
                             @yield('breadcrumb')
@@ -60,7 +60,7 @@
                     </div>
                 </div>
                 @if($hasHeaderRight)
-                <div class="content-header-right col-md-4 col-12 text-md-right mb-2">
+                <div class="content-header-right col-lg-5 col-md-6 col-12 text-md-right mb-2">
                     <div class="form-group breadcrumb-right mb-0">
                         @yield('content-header-right')
                     </div>
@@ -69,7 +69,7 @@
             </div>
         @elseif(!empty($cleanTitle) && !Route::is('admin.dashboard'))
             <div class="content-header row">
-                <div class="content-header-left {{ $hasHeaderRight ? 'col-md-8 col-12' : 'col-12' }} mb-2">
+                <div class="content-header-left {{ $hasHeaderRight ? 'col-lg-7 col-md-6 col-12' : 'col-12' }} mb-2">
                     <div class="row breadcrumbs-top">
                         <div class="col-12">
                             <h2 class="content-header-title float-left mb-0">{{ $cleanTitle }}</h2>
@@ -83,7 +83,7 @@
                     </div>
                 </div>
                 @if($hasHeaderRight)
-                <div class="content-header-right col-md-4 col-12 text-md-right mb-2">
+                <div class="content-header-right col-lg-5 col-md-6 col-12 text-md-right mb-2">
                     <div class="form-group breadcrumb-right mb-0">
                         @yield('content-header-right')
                     </div>
@@ -154,7 +154,7 @@
                 var href = ($btn.attr('href') || '').toLowerCase();
                 var icon = '';
 
-                if (text.includes('add') || text.includes('create') || text.includes('new') || href.includes('create')) {
+                if (!text.startsWith('+') && (text.includes('add') || text.includes('create') || text.includes('new') || href.includes('create'))) {
                     icon = 'plus';
                 } else if (text === 'filter' || id.includes('filter')) {
                     icon = 'filter';
@@ -200,6 +200,58 @@
 
     $(document).ajaxComplete(function() {
         applyFieldoraIcons();
+    });
+
+    // Global SweetAlert2 confirmation helper & delegated form[data-confirm] handler
+    window.fieldoraConfirm = function(message, onConfirm, confirmText) {
+        if (window.Swal) {
+            Swal.fire({
+                title: 'Are you sure?',
+                text: message || 'Please confirm this action.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: confirmText || 'Yes, proceed',
+                cancelButtonText: 'Cancel',
+                customClass: { confirmButton: 'btn btn-danger', cancelButton: 'btn btn-outline-secondary ml-1' },
+                buttonsStyling: false
+            }).then(function(result) {
+                if (result.isConfirmed && typeof onConfirm === 'function') {
+                    onConfirm();
+                }
+            });
+        } else if (window.confirm(message || 'Are you sure?')) {
+            if (typeof onConfirm === 'function') onConfirm();
+        }
+    };
+
+    $(document).on('submit', 'form[data-confirm]', function(e) {
+        var form = this;
+        if ($(form).data('confirmed')) return true;
+        e.preventDefault();
+        window.fieldoraConfirm($(form).attr('data-confirm'), function() {
+            $(form).data('confirmed', true);
+            form.submit();
+        }, $(form).attr('data-confirm-btn') || 'Yes, proceed');
+    });
+
+    // Ensure Select2 inside Bootstrap modals attaches its dropdown to the modal (fixes search focus & z-index)
+    $(document).on('shown.bs.modal', '.modal', function() {
+        if (!$.fn.select2) return;
+        var $modal = $(this);
+        $modal.find('select.select2').each(function() {
+            var $sel = $(this);
+            var instance = $sel.data('select2');
+            if (instance && instance.options && instance.options.options && instance.options.options.dropdownParent && instance.options.options.dropdownParent.is($modal)) {
+                return;
+            }
+            if ($sel.hasClass('select2-hidden-accessible')) {
+                $sel.select2('destroy');
+            }
+            $sel.select2({
+                width: '100%',
+                dropdownParent: $modal
+            });
+        });
     });
     @if ($errors->any())
     @foreach ($errors->all() as $error)

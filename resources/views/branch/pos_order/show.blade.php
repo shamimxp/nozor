@@ -171,7 +171,7 @@
                     <i data-feather="download" class="mr-25"></i> Download PDF
                 </a>
                 @if($order->order_status != 'cancelled')
-                <form action="{{ route('branch.pos-order.cancel', $order->id) }}" method="POST" onsubmit="return confirm('Cancel this order and restore branch stock?')">
+                <form action="{{ route('branch.pos-order.cancel', $order->id) }}" method="POST" data-confirm="Cancel this order and restore branch stock?" data-confirm-btn="Yes, cancel order">
                     @csrf
                     <button type="submit" class="btn btn-danger btn-block mb-75">
                         <i data-feather="x-circle" class="mr-25"></i> Cancel Order

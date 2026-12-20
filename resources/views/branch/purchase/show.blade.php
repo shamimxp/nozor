@@ -10,11 +10,11 @@
         </button>
         @endif
         @if($purchase->status === 'pending')
-        <form action="{{ route('branch.purchase.receive', $purchase->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Receive stock into this branch?')">
+        <form action="{{ route('branch.purchase.receive', $purchase->id) }}" method="POST" class="d-inline" data-confirm="Receive stock into this branch?" data-confirm-btn="Yes, receive">
             @csrf
             <button type="submit" class="btn btn-primary">Receive Stock</button>
         </form>
-        <form action="{{ route('branch.purchase.cancel', $purchase->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Cancel this purchase?')">
+        <form action="{{ route('branch.purchase.cancel', $purchase->id) }}" method="POST" class="d-inline" data-confirm="Cancel this purchase?" data-confirm-btn="Yes, cancel">
             @csrf
             <button type="submit" class="btn btn-outline-danger">Cancel</button>
         </form>

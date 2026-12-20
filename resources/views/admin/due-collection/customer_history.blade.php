@@ -42,7 +42,7 @@
                         <div class="card-header border-bottom">
                             <h4 class="card-title">Payments from {{ $customer->name }}</h4>
                         </div>
-                        <div class="card-datatable p-2">
+                        <div class="card-datatable table-responsive p-2">
                             <table class="table table-bordered" id="customer-payments-table">
                                 <thead>
                                     <tr>

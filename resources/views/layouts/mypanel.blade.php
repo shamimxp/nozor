@@ -15,7 +15,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
     <!-- BEGIN:CSS-->
      <link rel="stylesheet" type="text/css" href="{{ asset(mix('css/admin.css')) }}">
-     <link rel="stylesheet" type="text/css" href="{{ asset('admin/assets/css/fieldora-theme.css') }}?v={{ time() }}">
+     <link rel="stylesheet" type="text/css" href="{{ asset('admin/assets/css/fieldora-theme.css') }}?v={{ filemtime(public_path('admin/assets/css/fieldora-theme.css')) }}">
     <!-- END: CSS-->
     @stack('styles')
     <script>
@@ -51,7 +51,7 @@
 
         @if($hasCustomBreadcrumb)
             <div class="content-header row">
-                <div class="content-header-left {{ $hasHeaderRight ? 'col-md-8 col-12' : 'col-12' }} mb-2">
+                <div class="content-header-left {{ $hasHeaderRight ? 'col-lg-7 col-md-6 col-12' : 'col-12' }} mb-2">
                     <div class="row breadcrumbs-top">
                         <div class="col-12">
                             @yield('breadcrumb')
@@ -59,7 +59,7 @@
                     </div>
                 </div>
                 @if($hasHeaderRight)
-                <div class="content-header-right col-md-4 col-12 text-md-right mb-2">
+                <div class="content-header-right col-lg-5 col-md-6 col-12 text-md-right mb-2">
                     <div class="form-group breadcrumb-right mb-0">
                         @yield('content-header-right')
                     </div>
@@ -68,7 +68,7 @@
             </div>
         @elseif(!empty($cleanTitle) && !Route::is('mypanel.dashboard'))
             <div class="content-header row">
-                <div class="content-header-left {{ $hasHeaderRight ? 'col-md-8 col-12' : 'col-12' }} mb-2">
+                <div class="content-header-left {{ $hasHeaderRight ? 'col-lg-7 col-md-6 col-12' : 'col-12' }} mb-2">
                     <div class="row breadcrumbs-top">
                         <div class="col-12">
                             <h2 class="content-header-title float-left mb-0">{{ $cleanTitle }}</h2>
@@ -82,7 +82,7 @@
                     </div>
                 </div>
                 @if($hasHeaderRight)
-                <div class="content-header-right col-md-4 col-12 text-md-right mb-2">
+                <div class="content-header-right col-lg-5 col-md-6 col-12 text-md-right mb-2">
                     <div class="form-group breadcrumb-right mb-0">
                         @yield('content-header-right')
                     </div>

@@ -1474,6 +1474,11 @@ html {
 }
 
 @media (max-width: 991.98px) {
+    /* Reset desktop 0.9 zoom on tablets and mobile so touch targets & text stay legible */
+    html {
+        zoom: 1;
+    }
+
     .card-header {
         padding: 12px 14px !important;
     }
@@ -1737,5 +1742,34 @@ input[type="date"].form-control {
     .card > .card-header > .d-flex.justify-content-between {
         flex-wrap: wrap !important;
         gap: 8px;
+    }
+
+    .content-header-right .breadcrumb-right {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        justify-content: flex-start;
+    }
+}
+
+.content-header-right .breadcrumb-right {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: flex-end;
+    align-items: center;
+}
+
+@media (max-width: 575.98px) {
+    .content-header-right .breadcrumb-right {
+        justify-content: flex-start;
+    }
+    .content-header-right .breadcrumb-right > .btn,
+    .content-header-right .breadcrumb-right > a.btn {
+        flex: 1 1 auto;
+    }
+    .mfg-table-wrap,
+    .table-responsive {
+        box-shadow: inset -10px 0 10px -10px rgba(15, 23, 42, 0.14);
     }
 }
