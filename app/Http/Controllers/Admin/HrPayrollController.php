@@ -10,6 +10,7 @@ use App\Models\HrBonus;
 use App\Models\HrEmployee;
 use App\Models\HrHoliday;
 use App\Models\HrLeave;
+use App\Models\HrLoanInstallment;
 use App\Models\HrPayroll;
 use App\Models\HrPayrollPayment;
 use App\Models\WebSetting;
@@ -27,7 +28,7 @@ class HrPayrollController extends Controller
     public function __construct()
     {
         $this->authorizeAdminModule('hr', [
-            'hr.payroll' => ['generateMonth', 'adjust', 'addPayment'],
+            'hr.payroll' => ['generateMonth', 'adjust', 'addPayment', 'adjustLoan', 'adjustAllLoans'],
             'hr.list'    => ['paymentHistory', 'payslip', 'payslipPdf'],
         ]);
     }
@@ -53,6 +54,7 @@ class HrPayrollController extends Controller
 
         $deduction = (float) $payroll->deduction_amount;
         $deductionNote = $payroll->deduction_note;
+        $loanDeduction = round((float) $payroll->loan_deduction, 2);
 
         if (!$payroll->deduction_overridden) {
             $deductDays = (int) $payroll->absent_days + (int) $payroll->unpaid_leave_days;
@@ -61,7 +63,7 @@ class HrPayrollController extends Controller
                 : 0.0;
 
             // Never let auto-deduction push net_salary below already-paid amount
-            $maxAllowedDeduction = max(0, round((float) $payroll->base_salary + $bonus - $paid, 2));
+            $maxAllowedDeduction = max(0, round((float) $payroll->base_salary + $bonus - $loanDeduction - $paid, 2));
             $deduction = min($rawDeduction, $maxAllowedDeduction);
 
             if ($deductDays > 0) {
@@ -78,7 +80,7 @@ class HrPayrollController extends Controller
             }
         }
 
-        $net = max(0, round((float) $payroll->base_salary + $bonus - $deduction, 2));
+        $net = max(0, round((float) $payroll->base_salary + $bonus - $deduction - $loanDeduction, 2));
         $due = max(0, round($net - $paid, 2));
 
         if ($due <= 0 && ($net > 0 || $paid > 0)) {
@@ -184,7 +186,7 @@ class HrPayrollController extends Controller
         $daysInMonth = Carbon::createFromDate($year, $month, 1)->daysInMonth;
 
         if ($request->ajax()) {
-            $query = HrPayroll::with(['employee.branch'])
+            $query = HrPayroll::with(['employee.branch', 'loanInstallments.loan'])
                 ->withCount('payments')
                 ->where('year', $year)
                 ->where('month', $month)
@@ -209,11 +211,35 @@ class HrPayrollController extends Controller
                 });
             }
 
+            // Fetch active-loan installments for this month in one batch (only for employees with active loans)
+            $activeMonthInstallments = HrLoanInstallment::with('loan')
+                ->where('year', $year)
+                ->where('month', $month)
+                ->whereHas('loan', fn ($lq) => $lq->where('status', 'active'))
+                ->when($branchId > 0, fn ($q) => $q->where('branch_id', $branchId))
+                ->get();
+
+            $unpaidLoanByEmp = $activeMonthInstallments
+                ->where('status', 'unpaid')
+                ->groupBy('employee_id');
+
+            $manualPaidLoanByEmp = $activeMonthInstallments
+                ->where('status', 'paid')
+                ->where('payment_source', 'manual')
+                ->groupBy('employee_id');
+
+            $payrollEmpIds = (clone $query)->reorder()->pluck('employee_id')->all();
+            $eligibleUnpaidInstallments = $activeMonthInstallments
+                ->where('status', 'unpaid')
+                ->whereIn('employee_id', $payrollEmpIds);
+
             $summary = [
-                'total_net'  => number_format((float) (clone $query)->reorder()->sum('net_salary'), 2),
-                'total_paid' => number_format((float) (clone $query)->reorder()->sum('paid_amount'), 2),
-                'total_due'  => number_format((float) (clone $query)->reorder()->sum('due_amount'), 2),
-                'paid_count' => (clone $query)->reorder()->where('status', 'paid')->count(),
+                'total_net'          => number_format((float) (clone $query)->reorder()->sum('net_salary'), 2),
+                'total_paid'         => number_format((float) (clone $query)->reorder()->sum('paid_amount'), 2),
+                'total_due'          => number_format((float) (clone $query)->reorder()->sum('due_amount'), 2),
+                'paid_count'         => (clone $query)->reorder()->where('status', 'paid')->count(),
+                'pending_loan_count' => $eligibleUnpaidInstallments->pluck('employee_id')->unique()->count(),
+                'pending_loan_total' => number_format((float) $eligibleUnpaidInstallments->sum('amount'), 2),
             ];
 
             return DataTables::of($query)
@@ -257,6 +283,43 @@ class HrPayrollController extends Controller
 
                     return $html;
                 })
+                ->addColumn('loan_deduction_col', function ($r) use ($unpaidLoanByEmp, $manualPaidLoanByEmp) {
+                    $adjustedInsts = $r->loanInstallments ?? collect();
+                    $unpaidInsts = $unpaidLoanByEmp->get($r->employee_id, collect());
+                    $manualInsts = $manualPaidLoanByEmp->get($r->employee_id, collect());
+                    $parts = [];
+
+                    if ((float) $r->loan_deduction > 0) {
+                        $subLines = $adjustedInsts->map(function ($inst) {
+                            $loanNo = $inst->loan?->loan_no ?? ('LN#' . $inst->loan_id);
+                            $totalM = (int) ($inst->loan?->total_months ?? 0);
+
+                            return e($loanNo) . ' (Inst. ' . (int) $inst->installment_no . ($totalM > 0 ? '/' . $totalM : '') . ')';
+                        })->implode(', ');
+
+                        $parts[] = '<strong class="text-danger">- ৳' . number_format((float) $r->loan_deduction, 2) . '</strong>'
+                            . '<div class="small text-muted" style="font-size:10.5px;">Loan: ' . ($subLines ?: 'Adjusted from Salary') . '</div>';
+                    }
+
+                    if ($unpaidInsts->isNotEmpty()) {
+                        $dueLoanAmt = round((float) $unpaidInsts->sum('amount'), 2);
+                        $dueLines = $unpaidInsts->map(function ($inst) {
+                            $loanNo = $inst->loan?->loan_no ?? ('LN#' . $inst->loan_id);
+                            $totalM = (int) ($inst->loan?->total_months ?? 0);
+
+                            return e($loanNo) . ' (' . (int) $inst->installment_no . ($totalM > 0 ? '/' . $totalM : '') . ')';
+                        })->implode(', ');
+
+                        $parts[] = '<span class="badge badge-light-warning font-weight-bold">Pending: ৳' . number_format($dueLoanAmt, 2) . '</span>'
+                            . '<div class="small text-muted" style="font-size:10.5px;">' . $dueLines . '</div>';
+                    } elseif ((float) $r->loan_deduction <= 0 && $manualInsts->isNotEmpty()) {
+                        $manualAmt = round((float) $manualInsts->sum('amount'), 2);
+                        $parts[] = '<span class="badge badge-light-success">Paid Manually</span>'
+                            . '<div class="small text-muted" style="font-size:10.5px;">৳' . number_format($manualAmt, 2) . ' (Skipped)</div>';
+                    }
+
+                    return !empty($parts) ? implode('<div class="mt-25"></div>', $parts) : '<span class="text-muted small">৳0.00</span>';
+                })
                 ->editColumn('net_salary', fn ($r) => '<strong>৳' . number_format((float) $r->net_salary, 2) . '</strong>')
                 ->editColumn('paid_amount', function ($r) {
                     $cnt = (int) $r->payments_count;
@@ -270,13 +333,33 @@ class HrPayrollController extends Controller
 
                     return '<span class="badge badge-light-' . $cls . ' text-uppercase font-weight-bold">' . e($r->status) . '</span>';
                 })
-                ->addColumn('action', function ($r) use ($canPayroll, $daysInMonth) {
+                ->addColumn('action', function ($r) use ($canPayroll, $daysInMonth, $unpaidLoanByEmp) {
                     $deductDays = (int) $r->absent_days + (int) $r->unpaid_leave_days;
                     $suggestedDeduction = $daysInMonth > 0
                         ? round(((float) $r->base_salary / $daysInMonth) * $deductDays, 2)
                         : 0.0;
 
                     $html = '<div class="d-inline-flex align-items-center flex-wrap justify-content-end" style="gap: 4px;">';
+
+                    $unpaidInsts = $unpaidLoanByEmp->get($r->employee_id, collect());
+                    if ($canPayroll && $unpaidInsts->isNotEmpty() && (float) $r->due_amount > 0) {
+                        $loanAmt = round((float) $unpaidInsts->sum('amount'), 2);
+                        $loanBreakdown = $unpaidInsts->map(function ($inst) {
+                            $loanNo = $inst->loan?->loan_no ?? ('LN#' . $inst->loan_id);
+                            $totalM = (int) ($inst->loan?->total_months ?? 0);
+
+                            return $loanNo . ' — Inst. #' . (int) $inst->installment_no . ($totalM > 0 ? '/' . $totalM : '') . ' (৳' . number_format((float) $inst->amount, 2) . ')';
+                        })->implode('; ');
+
+                        $html .= '<button type="button" class="btn btn-sm btn-warning d-inline-flex align-items-center text-nowrap adjustLoanBtn" style="gap:4px;"'
+                            . ' data-id="' . $r->id . '"'
+                            . ' data-employee="' . e($r->employee?->name ?? '') . '"'
+                            . ' data-loan-amount="' . $loanAmt . '"'
+                            . ' data-loan-breakdown="' . e($loanBreakdown) . '"'
+                            . ' data-net="' . round((float) $r->net_salary, 2) . '"'
+                            . ' data-due="' . round((float) $r->due_amount, 2) . '">'
+                            . '<i data-feather="credit-card"></i><span>Adjust Loan</span></button>';
+                    }
 
                     if ($canPayroll && (float) $r->due_amount > 0) {
                         $html .= '<button type="button" class="btn btn-sm btn-success d-inline-flex align-items-center text-nowrap paySalaryBtn" style="gap:4px;"'
@@ -288,13 +371,14 @@ class HrPayrollController extends Controller
                             . '<i data-feather="dollar-sign"></i><span>Pay</span></button>';
                     }
 
-                    if ($canPayroll) {
+                    if ($canPayroll && $r->status !== 'paid') {
                         $html .= '<button type="button" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center text-nowrap adjustSalaryBtn" style="gap:4px;"'
                             . ' data-id="' . $r->id . '"'
                             . ' data-employee="' . e($r->employee?->name ?? '') . '"'
                             . ' data-base="' . round((float) $r->base_salary, 2) . '"'
                             . ' data-bonus="' . round((float) $r->bonus_amount, 2) . '"'
                             . ' data-deduction="' . round((float) $r->deduction_amount, 2) . '"'
+                            . ' data-loan-deduction="' . round((float) $r->loan_deduction, 2) . '"'
                             . ' data-note="' . e($r->deduction_note ?? '') . '"'
                             . ' data-absent="' . $deductDays . '"'
                             . ' data-suggested="' . $suggestedDeduction . '">'
@@ -307,7 +391,7 @@ class HrPayrollController extends Controller
                         . '<i data-feather="clock"></i><span>History</span></button>';
 
                     if ($r->status === 'paid' && (float) $r->due_amount <= 0) {
-                        $html .= '<a href="' . route('admin.hr.payroll.payslip', $r->id) . '" target="_blank" class="btn btn-sm btn-primary d-inline-flex align-items-center text-nowrap" style="gap:4px;">'
+                        $html .= '<a href="' . route('admin.hr.payroll.payslip', $r->id) . '" target="_blank" class="btn btn-sm btn-outline-primary payslip-btn d-inline-flex align-items-center text-nowrap" style="gap:4px;">'
                             . '<i data-feather="file-text"></i><span>Payslip</span></a>';
                     }
 
@@ -315,7 +399,7 @@ class HrPayrollController extends Controller
 
                     return $html;
                 })
-                ->rawColumns(['employee_info', 'attendance_summary', 'bonus_col', 'deduction_col', 'net_salary', 'paid_amount', 'due_amount', 'status_badge', 'action'])
+                ->rawColumns(['employee_info', 'attendance_summary', 'bonus_col', 'deduction_col', 'loan_deduction_col', 'net_salary', 'paid_amount', 'due_amount', 'status_badge', 'action'])
                 ->with(['summary' => $summary])
                 ->make(true);
         }
@@ -406,9 +490,20 @@ class HrPayrollController extends Controller
             DB::beginTransaction();
 
             $payroll = HrPayroll::lockForUpdate()->findOrFail($id);
+
+            if ($payroll->status === 'paid' && (float) $payroll->due_amount <= 0) {
+                DB::rollBack();
+
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Cannot adjust a salary that is already fully paid.',
+                ], 422);
+            }
+
             $bonus = round((float) ($validated['bonus_amount'] ?? 0), 2);
             $deduction = round((float) ($validated['deduction_amount'] ?? 0), 2);
-            $newNet = max(0, round((float) $payroll->base_salary + $bonus - $deduction, 2));
+            $loanDeduction = round((float) $payroll->loan_deduction, 2);
+            $newNet = max(0, round((float) $payroll->base_salary + $bonus - $deduction - $loanDeduction, 2));
             $alreadyPaid = round((float) $payroll->payments()->sum('amount'), 2);
 
             if ($newNet < $alreadyPaid) {
@@ -514,24 +609,224 @@ class HrPayrollController extends Controller
     }
 
     /**
+     * One-Click Loan Adjustment for a single employee's monthly payroll.
+     */
+    public function adjustLoan(string $id)
+    {
+        try {
+            DB::beginTransaction();
+
+            $payroll = HrPayroll::with('employee')->lockForUpdate()->findOrFail($id);
+            $result = $this->applyActiveLoanAdjustmentToPayroll($payroll, (int) auth('admin')->id());
+
+            if (!$result['success']) {
+                DB::rollBack();
+
+                return response()->json([
+                    'success' => false,
+                    'message' => $result['message'],
+                ], 422);
+            }
+
+            DB::commit();
+
+            return response()->json([
+                'success' => true,
+                'message' => $result['message'],
+            ]);
+        } catch (\Exception $e) {
+            DB::rollBack();
+
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * Bulk One-Click Loan Adjustment for all employees with active unpaid installments in the selected month.
+     */
+    public function adjustAllLoans(Request $request)
+    {
+        $validated = $request->validate([
+            'year'      => 'required|integer|min:2020|max:2100',
+            'month'     => 'required|integer|min:1|max:12',
+            'branch_id' => 'nullable|integer|exists:branches,id',
+        ]);
+
+        $year = (int) $validated['year'];
+        $month = (int) $validated['month'];
+        $branchId = !empty($validated['branch_id']) ? (int) $validated['branch_id'] : 0;
+        $adminId = (int) auth('admin')->id();
+
+        $eligibleEmployeeIds = HrLoanInstallment::where('year', $year)
+            ->where('month', $month)
+            ->where('status', 'unpaid')
+            ->whereHas('loan', fn ($q) => $q->where('status', 'active'))
+            ->when($branchId > 0, fn ($q) => $q->where('branch_id', $branchId))
+            ->pluck('employee_id')
+            ->unique()
+            ->values();
+
+        if ($eligibleEmployeeIds->isEmpty()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'No active unpaid loan installments found for this month.',
+            ], 422);
+        }
+
+        $adjustedCount = 0;
+        $totalDeducted = 0.0;
+        $skipped = [];
+
+        DB::transaction(function () use ($eligibleEmployeeIds, $year, $month, $adminId, &$adjustedCount, &$totalDeducted, &$skipped) {
+            foreach ($eligibleEmployeeIds as $empId) {
+                $payroll = HrPayroll::with('employee')
+                    ->where('employee_id', $empId)
+                    ->where('year', $year)
+                    ->where('month', $month)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (!$payroll) {
+                    $empName = HrEmployee::where('id', $empId)->value('name') ?? ('Emp#' . $empId);
+                    $skipped[] = "{$empName} (Payroll not generated yet)";
+                    continue;
+                }
+
+                $res = $this->applyActiveLoanAdjustmentToPayroll($payroll, $adminId);
+                if ($res['success']) {
+                    $adjustedCount++;
+                    $totalDeducted = round($totalDeducted + $res['amount'], 2);
+                } else {
+                    $skipped[] = ($payroll->employee?->name ?? ('Emp#' . $empId)) . ' (' . $res['message'] . ')';
+                }
+            }
+        });
+
+        if ($adjustedCount === 0) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Could not adjust any loan. ' . implode('; ', $skipped),
+            ], 422);
+        }
+
+        $msg = "Loan adjusted for {$adjustedCount} employee(s) — Total deducted: ৳" . number_format($totalDeducted, 2) . '.';
+        if (!empty($skipped)) {
+            $msg .= ' Skipped: ' . implode('; ', $skipped);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => $msg,
+        ]);
+    }
+
+    /**
+     * Core atomic helper: checks active loans & unpaid installments for payroll's (year, month) and deducts from salary.
+     *
+     * @return array{success:bool, message:string, amount:float}
+     */
+    private function applyActiveLoanAdjustmentToPayroll(HrPayroll $payroll, int $adminId): array
+    {
+        // Only check employees who have an ACTIVE loan with an UNPAID installment in this (year, month)
+        $installments = HrLoanInstallment::with('loan')
+            ->where('employee_id', $payroll->employee_id)
+            ->where('year', $payroll->year)
+            ->where('month', $payroll->month)
+            ->where('status', 'unpaid')
+            ->whereHas('loan', fn ($q) => $q->where('status', 'active'))
+            ->lockForUpdate()
+            ->get();
+
+        if ($installments->isEmpty()) {
+            return [
+                'success' => false,
+                'message' => 'No unpaid active loan installment due for this month (already paid or no active loan).',
+                'amount'  => 0.0,
+            ];
+        }
+
+        $totalToDeduct = round((float) $installments->sum('amount'), 2);
+        $currentDue = round((float) $payroll->due_amount, 2);
+
+        if ($currentDue < $totalToDeduct) {
+            return [
+                'success' => false,
+                'message' => 'Remaining payable salary (৳' . number_format($currentDue, 2) . ') is less than loan installment (৳' . number_format($totalToDeduct, 2) . ').',
+                'amount'  => 0.0,
+            ];
+        }
+
+        $periodLabel = Carbon::createFromDate((int) $payroll->year, (int) $payroll->month, 1)->format('F Y');
+        $today = now()->toDateString();
+        $labels = [];
+
+        foreach ($installments as $inst) {
+            $loanNo = $inst->loan?->loan_no ?? ('LN#' . $inst->loan_id);
+            $totalM = (int) ($inst->loan?->total_months ?? 0);
+            $labels[] = "{$loanNo} (Inst. #{$inst->installment_no}" . ($totalM > 0 ? "/{$totalM}" : '') . ')';
+
+            $inst->update([
+                'paid_amount'    => round((float) $inst->amount, 2),
+                'status'         => 'paid',
+                'payment_source' => 'salary_adjustment',
+                'payroll_id'     => $payroll->id,
+                'payment_date'   => $today,
+                'payment_method' => 'Salary Deduction',
+                'reference_no'   => $payroll->payslip_no,
+                'note'           => "Auto-deducted from {$periodLabel} salary ({$payroll->payslip_no})",
+                'paid_by'        => $adminId,
+            ]);
+
+            if ($inst->loan) {
+                $inst->loan->recalculateProgress();
+            }
+        }
+
+        $payroll->update([
+            'loan_deduction' => round((float) $payroll->loan_deduction + $totalToDeduct, 2),
+        ]);
+
+        $this->recalculatePayroll($payroll, syncBonuses: false);
+
+        return [
+            'success' => true,
+            'message' => 'Loan adjusted: ৳' . number_format($totalToDeduct, 2) . ' deducted for ' . implode(', ', $labels) . '.',
+            'amount'  => $totalToDeduct,
+        ];
+    }
+
+    /**
      * Return JSON payment / advance history for a monthly payroll.
      */
     public function paymentHistory(string $id)
     {
         $payroll = HrPayroll::with([
             'employee.branch',
-            'payments' => fn ($q) => $q->with('payer')->orderBy('payment_date')->orderBy('id'),
+            'payments'         => fn ($q) => $q->with('payer')->orderBy('payment_date')->orderBy('id'),
+            'loanInstallments' => fn ($q) => $q->with('loan')->orderBy('installment_no'),
         ])->findOrFail($id);
 
         return response()->json([
-            'payslip_no'  => $payroll->payslip_no,
-            'period'      => Carbon::createFromDate($payroll->year, $payroll->month, 1)->format('F Y'),
-            'employee'    => $payroll->employee?->name ?? '-',
-            'net_salary'  => number_format((float) $payroll->net_salary, 2),
-            'paid_amount' => number_format((float) $payroll->paid_amount, 2),
-            'due_amount'  => number_format((float) $payroll->due_amount, 2),
-            'status'      => $payroll->status,
-            'payments'    => $payroll->payments->map(fn ($p) => [
+            'payslip_no'       => $payroll->payslip_no,
+            'period'           => Carbon::createFromDate($payroll->year, $payroll->month, 1)->format('F Y'),
+            'employee'         => $payroll->employee?->name ?? '-',
+            'base_salary'      => number_format((float) $payroll->base_salary, 2),
+            'bonus_amount'     => number_format((float) $payroll->bonus_amount, 2),
+            'deduction_amount' => number_format((float) $payroll->deduction_amount, 2),
+            'deduction_note'   => $payroll->deduction_note ?: '',
+            'loan_deduction'   => number_format((float) $payroll->loan_deduction, 2),
+            'net_salary'       => number_format((float) $payroll->net_salary, 2),
+            'paid_amount'      => number_format((float) $payroll->paid_amount, 2),
+            'due_amount'       => number_format((float) $payroll->due_amount, 2),
+            'status'           => $payroll->status,
+            'loan_deductions'  => $payroll->loanInstallments->map(fn ($inst) => [
+                'loan_no'        => $inst->loan?->loan_no ?? ('LN#' . $inst->loan_id),
+                'installment_no' => (int) $inst->installment_no,
+                'total_months'   => (int) ($inst->loan?->total_months ?? 0),
+                'amount'         => number_format((float) $inst->paid_amount, 2),
+                'date'           => $inst->payment_date?->format('d M, Y') ?? '-',
+            ]),
+            'payments'         => $payroll->payments->map(fn ($p) => [
                 'date'      => $p->payment_date?->format('d M, Y') ?? '-',
                 'type'      => ucwords(str_replace('_', ' ', (string) $p->payment_type)),
                 'method'    => $p->payment_method ?: 'Cash',
@@ -606,7 +901,8 @@ class HrPayrollController extends Controller
     {
         $payroll = HrPayroll::with([
             'employee.branch',
-            'payments' => fn ($q) => $q->with('payer')->orderBy('payment_date')->orderBy('id'),
+            'payments'         => fn ($q) => $q->with('payer')->orderBy('payment_date')->orderBy('id'),
+            'loanInstallments' => fn ($q) => $q->with('loan')->orderBy('installment_no'),
         ])->findOrFail($id);
 
         if ($payroll->status !== 'paid' || (float) $payroll->due_amount > 0) {
@@ -623,9 +919,10 @@ class HrPayrollController extends Controller
             ->where('year', $payroll->year)
             ->where('month', $payroll->month)
             ->get();
+        $loanInstallments = $payroll->loanInstallments;
         $isPdf = false;
 
-        return view('admin.hr.payroll.payslip', compact('payroll', 'setting', 'periodLabel', 'amountInWords', 'bonuses', 'isPdf'));
+        return view('admin.hr.payroll.payslip', compact('payroll', 'setting', 'periodLabel', 'amountInWords', 'bonuses', 'loanInstallments', 'isPdf'));
     }
 
     /**
@@ -635,7 +932,8 @@ class HrPayrollController extends Controller
     {
         $payroll = HrPayroll::with([
             'employee.branch',
-            'payments' => fn ($q) => $q->with('payer')->orderBy('payment_date')->orderBy('id'),
+            'payments'         => fn ($q) => $q->with('payer')->orderBy('payment_date')->orderBy('id'),
+            'loanInstallments' => fn ($q) => $q->with('loan')->orderBy('installment_no'),
         ])->findOrFail($id);
 
         if ($payroll->status !== 'paid' || (float) $payroll->due_amount > 0) {
@@ -649,9 +947,10 @@ class HrPayrollController extends Controller
             ->where('year', $payroll->year)
             ->where('month', $payroll->month)
             ->get();
+        $loanInstallments = $payroll->loanInstallments;
         $isPdf = true;
 
-        $pdf = Pdf::loadView('admin.hr.payroll.payslip', compact('payroll', 'setting', 'periodLabel', 'amountInWords', 'bonuses', 'isPdf'))
+        $pdf = Pdf::loadView('admin.hr.payroll.payslip', compact('payroll', 'setting', 'periodLabel', 'amountInWords', 'bonuses', 'loanInstallments', 'isPdf'))
             ->setPaper('a4', 'portrait');
 
         return $pdf->download('Payslip-' . $payroll->payslip_no . '.pdf');

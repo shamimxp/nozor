@@ -321,7 +321,9 @@ Route::group(['middleware' => ['auth:admin']], function () {
         // Payroll & Banking Payslip
         Route::get('/payroll', [\App\Http\Controllers\Admin\HrPayrollController::class, 'index'])->name('payroll.index');
         Route::post('/payroll/generate', [\App\Http\Controllers\Admin\HrPayrollController::class, 'generateMonth'])->name('payroll.generate');
+        Route::post('/payroll/adjust-all-loans', [\App\Http\Controllers\Admin\HrPayrollController::class, 'adjustAllLoans'])->name('payroll.adjust-all-loans');
         Route::post('/payroll/{id}/adjust', [\App\Http\Controllers\Admin\HrPayrollController::class, 'adjust'])->name('payroll.adjust');
+        Route::post('/payroll/{id}/adjust-loan', [\App\Http\Controllers\Admin\HrPayrollController::class, 'adjustLoan'])->name('payroll.adjust-loan');
         Route::post('/payroll/{id}/pay', [\App\Http\Controllers\Admin\HrPayrollController::class, 'addPayment'])->name('payroll.pay');
         Route::get('/payroll/{id}/payments', [\App\Http\Controllers\Admin\HrPayrollController::class, 'paymentHistory'])->name('payroll.payments');
         Route::get('/payroll/{id}/payslip', [\App\Http\Controllers\Admin\HrPayrollController::class, 'payslip'])->name('payroll.payslip');
@@ -338,6 +340,15 @@ Route::group(['middleware' => ['auth:admin']], function () {
         Route::post('/bonuses', [\App\Http\Controllers\Admin\HrBonusController::class, 'store'])->name('bonuses.store');
         Route::put('/bonuses/{id}', [\App\Http\Controllers\Admin\HrBonusController::class, 'update'])->name('bonuses.update');
         Route::delete('/bonuses/{id}', [\App\Http\Controllers\Admin\HrBonusController::class, 'destroy'])->name('bonuses.destroy');
+
+        // Employee Loans
+        Route::get('/loans', [\App\Http\Controllers\Admin\HrLoanController::class, 'index'])->name('loans.index');
+        Route::post('/loans', [\App\Http\Controllers\Admin\HrLoanController::class, 'store'])->name('loans.store');
+        Route::put('/loans/{id}', [\App\Http\Controllers\Admin\HrLoanController::class, 'update'])->name('loans.update');
+        Route::post('/loans/{id}/activate', [\App\Http\Controllers\Admin\HrLoanController::class, 'activate'])->name('loans.activate');
+        Route::post('/loans/{id}/pay-installment', [\App\Http\Controllers\Admin\HrLoanController::class, 'payInstallment'])->name('loans.pay-installment');
+        Route::get('/loans/{id}/history', [\App\Http\Controllers\Admin\HrLoanController::class, 'history'])->name('loans.history');
+        Route::delete('/loans/{id}', [\App\Http\Controllers\Admin\HrLoanController::class, 'destroy'])->name('loans.destroy');
     });
 
     // Manufacture module

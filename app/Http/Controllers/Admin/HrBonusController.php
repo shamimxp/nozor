@@ -44,7 +44,7 @@ class HrBonusController extends Controller
             ->where('month', $month)
             ->sum('amount'), 2);
 
-        $net = max(0, round((float) $payroll->base_salary + $totalBonus - (float) $payroll->deduction_amount, 2));
+        $net = max(0, round((float) $payroll->base_salary + $totalBonus - (float) $payroll->deduction_amount - (float) $payroll->loan_deduction, 2));
         $paid = round((float) $payroll->payments()->sum('amount'), 2);
         $due = max(0, round($net - $paid, 2));
 

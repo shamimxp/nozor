@@ -43,7 +43,10 @@
         @php
             $hasCustomBreadcrumb = View::hasSection('breadcrumb');
             $hasHeaderRight = View::hasSection('content-header-right');
-            $rawTitle = trim($__env->yieldContent('page-title', $__env->yieldContent('title', '')));
+            $rawTitle = View::hasSection('page-title')
+                ? trim($__env->yieldContent('page-title'))
+                : trim($__env->yieldContent('title', ''));
+            $rawTitle = html_entity_decode($rawTitle, ENT_QUOTES, 'UTF-8');
             $cleanTitle = preg_replace('/\s*[|\-]\s*(Wood\s*Machinery|Nozor).*$/i', '', $rawTitle);
             if (empty($cleanTitle)) {
                 $cleanTitle = $rawTitle;

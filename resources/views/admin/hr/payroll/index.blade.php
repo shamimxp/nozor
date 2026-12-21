@@ -3,11 +3,19 @@
 
 @section('content-header-right')
 <div class="d-inline-flex align-items-center flex-wrap justify-content-end" style="gap: 8px;">
+    <a href="{{ route('admin.hr.loans.index') }}" class="btn btn-outline-warning d-inline-flex align-items-center text-nowrap" style="gap: 6px;">
+        <i data-feather="credit-card" style="width: 15px; height: 15px; flex-shrink: 0;"></i>
+        <span>Employee Loans</span>
+    </a>
     <a href="{{ route('admin.hr.bonuses.index') }}" class="btn btn-outline-success d-inline-flex align-items-center text-nowrap" style="gap: 6px;">
         <i data-feather="gift" style="width: 15px; height: 15px; flex-shrink: 0;"></i>
         <span>Manage Bonuses</span>
     </a>
     @can('hr.payroll')
+    <button type="button" id="adjustAllLoansBtn" class="btn btn-warning d-inline-flex align-items-center text-nowrap" style="gap: 6px; display: none !important;">
+        <i data-feather="check-square" style="width: 15px; height: 15px; flex-shrink: 0;"></i>
+        <span>Adjust Active Loans (<span id="pendingLoanBadge">0</span>)</span>
+    </button>
     <button type="button" id="generatePayrollBtn" class="btn btn-primary d-inline-flex align-items-center text-nowrap" style="gap: 6px;">
         <i data-feather="refresh-cw" style="width: 15px; height: 15px; flex-shrink: 0;"></i>
         <span>Generate / Sync Month Payroll</span>
@@ -17,6 +25,34 @@
 @endsection
 
 @section('content')
+<style>
+    #payrollTable {
+        width: 100% !important;
+        margin-bottom: 0;
+    }
+    #payrollTable thead th {
+        font-size: 11px;
+        letter-spacing: 0.35px;
+        padding: 9px 8px;
+        white-space: nowrap;
+        vertical-align: middle;
+    }
+    #payrollTable tbody td {
+        padding: 9px 8px;
+        vertical-align: middle;
+        font-size: 12.5px;
+    }
+    #payrollTable .btn-sm {
+        padding: 4px 7px;
+        font-size: 11.5px;
+        line-height: 1.25;
+    }
+    #payrollTable .payslip-btn::after,
+    #payrollTable .payslip-btn::before {
+        content: none !important;
+        display: none !important;
+    }
+</style>
 @if(session('error'))
 <div class="alert alert-danger alert-dismissible fade show mb-2" role="alert">
     <div class="alert-body">{{ session('error') }}</div>
@@ -146,6 +182,7 @@
                         <th class="text-right">Base Salary</th>
                         <th class="text-right">Bonus</th>
                         <th class="text-right">Deduction</th>
+                        <th class="text-right">Loan Ded.</th>
                         <th class="text-right">Net Salary</th>
                         <th class="text-right">Paid</th>
                         <th class="text-right">Due</th>
@@ -234,6 +271,9 @@
             <div class="modal-body">
                 <div class="border rounded p-1 mb-1 bg-light small">
                     <div>Base Salary: <strong>৳<span id="adjBase">0.00</span></strong> &bull; Absent Days: <strong class="text-danger" id="adjAbsent">0</strong></div>
+                    <div id="adjLoanInfoRow" class="mt-25 text-danger" style="display:none;">
+                        Loan Installment Deduction (Separate): <strong>- ৳<span id="adjLoanDeduction">0.00</span></strong>
+                    </div>
                     <div class="mt-25 d-flex justify-content-between align-items-center">
                         <span>Suggested Absent Deduction: <strong class="text-danger">৳<span id="adjSuggested">0.00</span></strong></span>
                         <button type="button" id="applySuggestedDedBtn" class="btn btn-xs btn-outline-danger">Apply Suggested</button>
@@ -271,6 +311,15 @@
                 <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
             </div>
             <div class="modal-body">
+                <div class="border rounded p-1 mb-2 bg-light small">
+                    <div class="row">
+                        <div class="col-6 col-md-3 mb-25">Base: <strong>৳<span id="histBase">0.00</span></strong></div>
+                        <div class="col-6 col-md-3 mb-25 text-success">Bonus: <strong>+৳<span id="histBonus">0.00</span></strong></div>
+                        <div class="col-6 col-md-3 mb-25 text-danger">Other Ded.: <strong>-৳<span id="histDed">0.00</span></strong></div>
+                        <div class="col-6 col-md-3 mb-25 text-danger">Loan Ded.: <strong>-৳<span id="histLoanDed">0.00</span></strong></div>
+                    </div>
+                    <div id="histLoanBreakdownBox" class="mt-50 pt-50 border-top text-danger" style="display:none;"></div>
+                </div>
                 <div class="row mb-2">
                     <div class="col-4">Net Salary: <strong>৳<span id="histNet">0.00</span></strong></div>
                     <div class="col-4 text-success">Total Paid: <strong>৳<span id="histPaid">0.00</span></strong></div>
@@ -309,6 +358,7 @@ $(function() {
         processing: true,
         serverSide: true,
         searching: false,
+        autoWidth: false,
         pageLength: 25,
         ajax: {
             url: "{{ route('admin.hr.payroll.index') }}",
@@ -327,6 +377,7 @@ $(function() {
             { data: 'base_salary', orderable: false, className: 'text-right text-nowrap' },
             { data: 'bonus_col', orderable: false, className: 'text-right text-nowrap' },
             { data: 'deduction_col', orderable: false, className: 'text-right' },
+            { data: 'loan_deduction_col', orderable: false, className: 'text-right' },
             { data: 'net_salary', orderable: false, className: 'text-right text-nowrap' },
             { data: 'paid_amount', orderable: false, className: 'text-right text-nowrap' },
             { data: 'due_amount', orderable: false, className: 'text-right text-nowrap' },
@@ -341,6 +392,15 @@ $(function() {
                 $('#kpiTotalPaid').text(json.summary.total_paid);
                 $('#kpiTotalDue').text(json.summary.total_due);
                 $('#kpiPaidCount').text(json.summary.paid_count);
+
+                var pendingLoans = parseInt(json.summary.pending_loan_count || 0, 10);
+                var pendingLoanTotal = json.summary.pending_loan_total || '0.00';
+                $('#pendingLoanBadge').text(pendingLoans);
+                if (pendingLoans > 0) {
+                    $('#adjustAllLoansBtn').attr('style', 'gap: 6px;').data('count', pendingLoans).data('total', pendingLoanTotal);
+                } else {
+                    $('#adjustAllLoansBtn').attr('style', 'gap: 6px; display: none !important;');
+                }
             }
             var mText = $('#filter_month option:selected').text();
             var yText = $('#filter_year').val();
@@ -406,6 +466,86 @@ $(function() {
             .always(function() { btn.prop('disabled', false).text('Confirm Payment'); });
     });
 
+    // Bulk One-Click Loan Adjustment for Selected Month
+    $('#adjustAllLoansBtn').on('click', function() {
+        var cnt = $(this).data('count') || 0;
+        var total = $(this).data('total') || '0.00';
+        var mText = $('#filter_month option:selected').text();
+        var yText = $('#filter_year').val();
+
+        var proceed = function() {
+            var btn = $('#adjustAllLoansBtn').prop('disabled', true);
+            $.post("{{ route('admin.hr.payroll.adjust-all-loans') }}", {
+                _token: "{{ csrf_token() }}",
+                month: $('#filter_month').val(),
+                year: $('#filter_year').val(),
+                branch_id: $('#filter_branch_id').val()
+            }).done(function(res) {
+                if (window.toastr) toastr.success(res.message || 'Loans adjusted.');
+                table.ajax.reload(null, false);
+            }).fail(function(xhr) {
+                var msg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Failed to adjust loans.';
+                if (window.toastr) toastr.error(msg); else alert(msg);
+            }).always(function() { btn.prop('disabled', false); });
+        };
+
+        if (window.Swal) {
+            Swal.fire({
+                title: 'Adjust Active Loans for ' + mText + ' ' + yText + '?',
+                html: 'This will deduct active unpaid loan installments for <strong>' + cnt + ' employee(s)</strong> (Total: <strong class="text-danger">৳' + total + '</strong>) from their salary.<br><small class="text-muted">Already paid (manual/adjusted) months will be skipped automatically.</small>',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, Deduct from Salary',
+                confirmButtonColor: '#ff9f43'
+            }).then(function(r) { if (r.isConfirmed) proceed(); });
+        } else if (confirm('Adjust active loans for ' + cnt + ' employee(s) (Total: ৳' + total + ')?')) {
+            proceed();
+        }
+    });
+
+    // Single-Row One-Click Loan Adjustment
+    $(document).on('click', '.adjustLoanBtn', function() {
+        var id = $(this).data('id');
+        var emp = $(this).data('employee');
+        var loanAmt = parseFloat($(this).data('loan-amount')) || 0;
+        var breakdown = $(this).data('loan-breakdown') || '';
+        var curNet = parseFloat($(this).data('net')) || 0;
+        var curDue = parseFloat($(this).data('due')) || 0;
+        var newNet = Math.max(0, curNet - loanAmt);
+        var newDue = Math.max(0, curDue - loanAmt);
+
+        var proceed = function() {
+            $.post("{{ url('admin/hr/payroll') }}/" + id + "/adjust-loan", { _token: "{{ csrf_token() }}" })
+                .done(function(res) {
+                    if (window.toastr) toastr.success(res.message || 'Loan adjusted from salary.');
+                    table.ajax.reload(null, false);
+                })
+                .fail(function(xhr) {
+                    var msg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Failed to adjust loan.';
+                    if (window.toastr) toastr.error(msg); else alert(msg);
+                });
+        };
+
+        if (window.Swal) {
+            Swal.fire({
+                title: 'Deduct Loan from Salary?',
+                html: '<div class="text-left small">'
+                    + '<div><strong>Employee:</strong> ' + emp + '</div>'
+                    + '<div><strong>Deduction Reason:</strong> <span class="text-danger">' + breakdown + '</span></div>'
+                    + '<hr class="my-1">'
+                    + '<div>Current Net Salary: <strong>৳' + curNet.toFixed(2) + '</strong> &rarr; New Net: <strong class="text-primary">৳' + newNet.toFixed(2) + '</strong></div>'
+                    + '<div>Current Payable Due: <strong>৳' + curDue.toFixed(2) + '</strong> &rarr; New Due: <strong class="text-danger">৳' + newDue.toFixed(2) + '</strong></div>'
+                    + '</div>',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Confirm Deduction (-৳' + loanAmt.toFixed(2) + ')',
+                confirmButtonColor: '#ff9f43'
+            }).then(function(r) { if (r.isConfirmed) proceed(); });
+        } else if (confirm('Deduct ৳' + loanAmt.toFixed(2) + ' from ' + emp + ' salary for: ' + breakdown + '?')) {
+            proceed();
+        }
+    });
+
     // Open Adjust Modal
     $(document).on('click', '.adjustSalaryBtn', function() {
         $('#adjPayrollId').val($(this).data('id'));
@@ -416,6 +556,13 @@ $(function() {
         $('#adjBonus').val(parseFloat($(this).data('bonus')).toFixed(2));
         $('#adjDeduction').val(parseFloat($(this).data('deduction')).toFixed(2));
         $('#adjNote').val($(this).data('note') || '');
+        var loanDed = parseFloat($(this).data('loan-deduction')) || 0;
+        if (loanDed > 0) {
+            $('#adjLoanDeduction').text(loanDed.toFixed(2));
+            $('#adjLoanInfoRow').show();
+        } else {
+            $('#adjLoanInfoRow').hide();
+        }
         $('#adjustSalaryModal').modal('show');
     });
 
@@ -452,9 +599,22 @@ $(function() {
 
         $.get("{{ url('admin/hr/payroll') }}/" + id + "/payments", function(res) {
             $('#histPeriod').text(res.period || '');
+            $('#histBase').text(res.base_salary || '0.00');
+            $('#histBonus').text(res.bonus_amount || '0.00');
+            $('#histDed').text(res.deduction_amount || '0.00');
+            $('#histLoanDed').text(res.loan_deduction || '0.00');
             $('#histNet').text(res.net_salary || '0.00');
             $('#histPaid').text(res.paid_amount || '0.00');
             $('#histDue').text(res.due_amount || '0.00');
+
+            if (res.loan_deductions && res.loan_deductions.length > 0) {
+                var loanItems = $.map(res.loan_deductions, function(ld) {
+                    return '<strong>' + ld.loan_no + '</strong> (Inst. #' + ld.installment_no + (ld.total_months ? '/' + ld.total_months : '') + ': -৳' + ld.amount + ')';
+                });
+                $('#histLoanBreakdownBox').html('<strong>Loan Deduction Breakdown:</strong> ' + loanItems.join(', ')).show();
+            } else {
+                $('#histLoanBreakdownBox').hide();
+            }
 
             if (!res.payments || res.payments.length === 0) {
                 $('#histTableBody').html('<tr><td colspan="7" class="text-center text-muted">No salary payments recorded yet for this month.</td></tr>');

@@ -30,6 +30,7 @@ class HrPayroll extends Model
         'deduction_amount',
         'deduction_note',
         'deduction_overridden',
+        'loan_deduction',
         'net_salary',
         'paid_amount',
         'due_amount',
@@ -42,6 +43,7 @@ class HrPayroll extends Model
         'base_salary'      => 'decimal:2',
         'bonus_amount'     => 'decimal:2',
         'deduction_amount' => 'decimal:2',
+        'loan_deduction'   => 'decimal:2',
         'net_salary'       => 'decimal:2',
         'paid_amount'      => 'decimal:2',
         'due_amount'       => 'decimal:2',
@@ -82,6 +84,11 @@ class HrPayroll extends Model
     public function payments()
     {
         return $this->hasMany(HrPayrollPayment::class, 'payroll_id');
+    }
+
+    public function loanInstallments()
+    {
+        return $this->hasMany(HrLoanInstallment::class, 'payroll_id');
     }
 
     public function creator()

@@ -236,6 +236,9 @@
                     <li class="{{ Route::is('admin.hr.bonuses.*') ? 'active' : '' }}">
                         <a class="d-flex align-items-center" href="{{ route('admin.hr.bonuses.index') }}"><i data-feather="circle"></i><span class="menu-item">Bonuses</span></a>
                     </li>
+                    <li class="{{ Route::is('admin.hr.loans.*') ? 'active' : '' }}">
+                        <a class="d-flex align-items-center" href="{{ route('admin.hr.loans.index') }}"><i data-feather="circle"></i><span class="menu-item">Employee Loans</span></a>
+                    </li>
                     <li class="{{ Route::is('admin.hr.payroll.*') ? 'active' : '' }}">
                         <a class="d-flex align-items-center" href="{{ route('admin.hr.payroll.index') }}"><i data-feather="circle"></i><span class="menu-item">Payroll &amp; Payslips</span></a>
                     </li>

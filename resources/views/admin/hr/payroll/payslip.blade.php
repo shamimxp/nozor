@@ -268,14 +268,21 @@
                         @endif
                     </td>
                     <td class="text-right"><strong>{{ number_format((float) $payroll->bonus_amount, 2) }}</strong></td>
-                    <td>Other Deductions</td>
-                    <td class="text-right">0.00</td>
+                    <td>
+                        Loan Installment Deduction
+                        @if(isset($loanInstallments) && $loanInstallments->isNotEmpty())
+                            <div style="font-size:9px; color:#64748b;">
+                                ({{ $loanInstallments->map(fn($li) => ($li->loan?->loan_no ?? 'Loan') . ' Inst. #' . $li->installment_no . ($li->loan?->total_months ? '/' . $li->loan->total_months : '') . ': ৳' . number_format((float)$li->paid_amount, 2))->implode(', ') }})
+                            </div>
+                        @endif
+                    </td>
+                    <td class="text-right"><strong>{{ number_format((float) $payroll->loan_deduction, 2) }}</strong></td>
                 </tr>
                 <tr style="background:#f8fafc;">
                     <td><strong>Gross Earnings</strong></td>
                     <td class="text-right"><strong>{{ number_format((float) $payroll->base_salary + (float) $payroll->bonus_amount, 2) }}</strong></td>
                     <td><strong>Total Deductions</strong></td>
-                    <td class="text-right"><strong>{{ number_format((float) $payroll->deduction_amount, 2) }}</strong></td>
+                    <td class="text-right"><strong>{{ number_format((float) $payroll->deduction_amount + (float) $payroll->loan_deduction, 2) }}</strong></td>
                 </tr>
             </tbody>
         </table>

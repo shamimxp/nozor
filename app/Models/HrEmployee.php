@@ -79,6 +79,11 @@ class HrEmployee extends Model
         return $this->hasMany(HrPayroll::class, 'employee_id');
     }
 
+    public function loans()
+    {
+        return $this->hasMany(HrLoan::class, 'employee_id');
+    }
+
     /**
      * Compute leave quota, used (approved), pending, and remaining balance per leave type for a year.
      *
