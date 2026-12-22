@@ -248,12 +248,14 @@ class HrPayrollController extends Controller
                     $emp = $r->employee;
                     $branch = $emp?->branch?->name ?? 'Main Branch';
 
-                    return '<strong>' . e($emp?->name ?? 'Deleted') . '</strong>'
-                        . ' <span class="badge badge-light-primary">' . e($emp?->employee_code ?? '-') . '</span>'
-                        . '<div class="small text-muted">' . e($emp?->designation ?: 'Staff') . ' &bull; ' . e($branch) . '</div>';
+                    return '<div class="d-flex align-items-center flex-nowrap" style="gap: 4px;">'
+                        . '<strong class="text-nowrap">' . e($emp?->name ?? 'Deleted') . '</strong>'
+                        . '<span class="badge badge-light-primary text-nowrap" style="font-size: 10px;">' . e($emp?->employee_code ?? '-') . '</span>'
+                        . '</div>'
+                        . '<div class="small text-muted text-nowrap" style="font-size: 11px;">' . e($emp?->designation ?: 'Staff') . ' &bull; ' . e($branch) . '</div>';
                 })
                 ->addColumn('attendance_summary', function ($r) {
-                    $html = '<div class="d-inline-flex flex-wrap" style="gap:3px;">'
+                    $html = '<div class="payroll-att-grid">'
                         . '<span class="badge badge-light-success">P:' . (int) $r->present_days . '</span>'
                         . '<span class="badge badge-light-warning">L:' . (int) $r->late_days . '</span>'
                         . '<span class="badge badge-light-danger">A:' . (int) $r->absent_days . '</span>'
@@ -270,15 +272,15 @@ class HrPayrollController extends Controller
                 })
                 ->editColumn('base_salary', fn ($r) => '৳' . number_format((float) $r->base_salary, 2))
                 ->addColumn('bonus_col', fn ($r) => (float) $r->bonus_amount > 0
-                    ? '<strong class="text-success">+ ৳' . number_format((float) $r->bonus_amount, 2) . '</strong>'
-                    : '<span class="text-muted small">৳0.00</span>')
+                    ? '<strong class="text-success text-nowrap">+৳' . number_format((float) $r->bonus_amount, 2) . '</strong>'
+                    : '<span class="text-muted small text-nowrap">৳0.00</span>')
                 ->addColumn('deduction_col', function ($r) {
                     if ((float) $r->deduction_amount <= 0) {
-                        return '<span class="text-muted small">৳0.00</span>';
+                        return '<span class="text-muted small text-nowrap">৳0.00</span>';
                     }
-                    $html = '<strong class="text-danger">- ৳' . number_format((float) $r->deduction_amount, 2) . '</strong>';
+                    $html = '<strong class="text-danger text-nowrap">-৳' . number_format((float) $r->deduction_amount, 2) . '</strong>';
                     if ($r->deduction_note) {
-                        $html .= '<div class="small text-muted" style="font-size:10.5px;">' . e($r->deduction_note) . '</div>';
+                        $html .= '<div class="small text-muted text-truncate ml-auto" style="font-size:10.5px; max-width: 120px;" title="' . e($r->deduction_note) . '">' . e($r->deduction_note) . '</div>';
                     }
 
                     return $html;
@@ -294,11 +296,11 @@ class HrPayrollController extends Controller
                             $loanNo = $inst->loan?->loan_no ?? ('LN#' . $inst->loan_id);
                             $totalM = (int) ($inst->loan?->total_months ?? 0);
 
-                            return e($loanNo) . ' (Inst. ' . (int) $inst->installment_no . ($totalM > 0 ? '/' . $totalM : '') . ')';
+                            return e($loanNo) . ' (' . (int) $inst->installment_no . ($totalM > 0 ? '/' . $totalM : '') . ')';
                         })->implode(', ');
 
-                        $parts[] = '<strong class="text-danger">- ৳' . number_format((float) $r->loan_deduction, 2) . '</strong>'
-                            . '<div class="small text-muted" style="font-size:10.5px;">Loan: ' . ($subLines ?: 'Adjusted from Salary') . '</div>';
+                        $parts[] = '<strong class="text-danger text-nowrap">-৳' . number_format((float) $r->loan_deduction, 2) . '</strong>'
+                            . '<div class="small text-muted text-nowrap" style="font-size:10.5px;" title="' . e($subLines) . '">' . ($subLines ?: 'Salary Adjusted') . '</div>';
                     }
 
                     if ($unpaidInsts->isNotEmpty()) {
@@ -310,15 +312,15 @@ class HrPayrollController extends Controller
                             return e($loanNo) . ' (' . (int) $inst->installment_no . ($totalM > 0 ? '/' . $totalM : '') . ')';
                         })->implode(', ');
 
-                        $parts[] = '<span class="badge badge-light-warning font-weight-bold">Pending: ৳' . number_format($dueLoanAmt, 2) . '</span>'
-                            . '<div class="small text-muted" style="font-size:10.5px;">' . $dueLines . '</div>';
+                        $parts[] = '<span class="badge badge-light-warning font-weight-bold text-nowrap">Due: ৳' . number_format($dueLoanAmt, 2) . '</span>'
+                            . '<div class="small text-muted text-nowrap" style="font-size:10.5px;">' . $dueLines . '</div>';
                     } elseif ((float) $r->loan_deduction <= 0 && $manualInsts->isNotEmpty()) {
                         $manualAmt = round((float) $manualInsts->sum('amount'), 2);
-                        $parts[] = '<span class="badge badge-light-success">Paid Manually</span>'
-                            . '<div class="small text-muted" style="font-size:10.5px;">৳' . number_format($manualAmt, 2) . ' (Skipped)</div>';
+                        $parts[] = '<span class="badge badge-light-success text-nowrap">Paid Manually</span>'
+                            . '<div class="small text-muted text-nowrap" style="font-size:10.5px;">৳' . number_format($manualAmt, 2) . ' (Skipped)</div>';
                     }
 
-                    return !empty($parts) ? implode('<div class="mt-25"></div>', $parts) : '<span class="text-muted small">৳0.00</span>';
+                    return !empty($parts) ? implode('<div class="mt-25"></div>', $parts) : '<span class="text-muted small text-nowrap">৳0.00</span>';
                 })
                 ->editColumn('net_salary', fn ($r) => '<strong>৳' . number_format((float) $r->net_salary, 2) . '</strong>')
                 ->editColumn('paid_amount', function ($r) {
@@ -339,7 +341,7 @@ class HrPayrollController extends Controller
                         ? round(((float) $r->base_salary / $daysInMonth) * $deductDays, 2)
                         : 0.0;
 
-                    $html = '<div class="d-inline-flex align-items-center flex-wrap justify-content-end" style="gap: 4px;">';
+                    $html = '<div class="d-inline-flex align-items-center flex-nowrap justify-content-end payroll-action-group" style="gap: 4px;">';
 
                     $unpaidInsts = $unpaidLoanByEmp->get($r->employee_id, collect());
                     if ($canPayroll && $unpaidInsts->isNotEmpty() && (float) $r->due_amount > 0) {

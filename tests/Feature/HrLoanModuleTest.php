@@ -206,5 +206,26 @@ class HrLoanModuleTest extends TestCase
             ->assertOk();
         $this->assertEquals('Salary Adjustment', $loanHist->json('installments.0.source'));
         $this->assertEquals('Manual Payment', $loanHist->json('installments.1.source'));
+
+        // Verify DataTables AJAX responses for both Loans and Payroll contain zero escaped HTML tags
+        $payrollDt = $this->actingAs($this->admin, 'admin')
+            ->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])
+            ->getJson(route('admin.hr.payroll.index', ['year' => 2027, 'month' => 1]))
+            ->assertOk();
+        $payrollBody = $payrollDt->getContent();
+        $this->assertStringNotContainsString('&lt;span', $payrollBody);
+        $this->assertStringNotContainsString('&lt;div', $payrollBody);
+        $this->assertStringNotContainsString('&lt;strong', $payrollBody);
+        $this->assertStringNotContainsString('&lt;button', $payrollBody);
+
+        $loansDt = $this->actingAs($this->admin, 'admin')
+            ->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])
+            ->getJson(route('admin.hr.loans.index'))
+            ->assertOk();
+        $loansBody = $loansDt->getContent();
+        $this->assertStringNotContainsString('&lt;span', $loansBody);
+        $this->assertStringNotContainsString('&lt;div', $loansBody);
+        $this->assertStringNotContainsString('&lt;strong', $loansBody);
+        $this->assertStringNotContainsString('&lt;button', $loansBody);
     }
 }

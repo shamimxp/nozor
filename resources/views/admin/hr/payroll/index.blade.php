@@ -2,23 +2,23 @@
 @section('title', 'Payroll & Payslips')
 
 @section('content-header-right')
-<div class="d-inline-flex align-items-center flex-wrap justify-content-end" style="gap: 8px;">
-    <a href="{{ route('admin.hr.loans.index') }}" class="btn btn-outline-warning d-inline-flex align-items-center text-nowrap" style="gap: 6px;">
-        <i data-feather="credit-card" style="width: 15px; height: 15px; flex-shrink: 0;"></i>
-        <span>Employee Loans</span>
+<div class="d-inline-flex align-items-center flex-wrap justify-content-end" style="gap: 6px;">
+    <a href="{{ route('admin.hr.loans.index') }}" class="btn btn-sm btn-outline-warning d-inline-flex align-items-center text-nowrap" style="gap: 5px;">
+        <i data-feather="credit-card" style="width: 14px; height: 14px; flex-shrink: 0;"></i>
+        <span>Loans</span>
     </a>
-    <a href="{{ route('admin.hr.bonuses.index') }}" class="btn btn-outline-success d-inline-flex align-items-center text-nowrap" style="gap: 6px;">
-        <i data-feather="gift" style="width: 15px; height: 15px; flex-shrink: 0;"></i>
-        <span>Manage Bonuses</span>
+    <a href="{{ route('admin.hr.bonuses.index') }}" class="btn btn-sm btn-outline-success d-inline-flex align-items-center text-nowrap" style="gap: 5px;">
+        <i data-feather="gift" style="width: 14px; height: 14px; flex-shrink: 0;"></i>
+        <span>Bonuses</span>
     </a>
     @can('hr.payroll')
-    <button type="button" id="adjustAllLoansBtn" class="btn btn-warning d-inline-flex align-items-center text-nowrap" style="gap: 6px; display: none !important;">
-        <i data-feather="check-square" style="width: 15px; height: 15px; flex-shrink: 0;"></i>
-        <span>Adjust Active Loans (<span id="pendingLoanBadge">0</span>)</span>
+    <button type="button" id="adjustAllLoansBtn" class="btn btn-sm btn-warning d-inline-flex align-items-center text-nowrap" style="gap: 5px; display: none !important;">
+        <i data-feather="check-square" style="width: 14px; height: 14px; flex-shrink: 0;"></i>
+        <span>Adjust Loans (<span id="pendingLoanBadge">0</span>)</span>
     </button>
-    <button type="button" id="generatePayrollBtn" class="btn btn-primary d-inline-flex align-items-center text-nowrap" style="gap: 6px;">
-        <i data-feather="refresh-cw" style="width: 15px; height: 15px; flex-shrink: 0;"></i>
-        <span>Generate / Sync Month Payroll</span>
+    <button type="button" id="generatePayrollBtn" class="btn btn-sm btn-primary d-inline-flex align-items-center text-nowrap" style="gap: 5px;">
+        <i data-feather="refresh-cw" style="width: 14px; height: 14px; flex-shrink: 0;"></i>
+        <span>Generate / Sync</span>
     </button>
     @endcan
 </div>
@@ -26,8 +26,14 @@
 
 @section('content')
 <style>
+    .payroll-table-wrap {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
     #payrollTable {
         width: 100% !important;
+        table-layout: auto;
         margin-bottom: 0;
     }
     #payrollTable thead th {
@@ -38,14 +44,35 @@
         vertical-align: middle;
     }
     #payrollTable tbody td {
-        padding: 9px 8px;
+        padding: 8px 8px;
         vertical-align: middle;
         font-size: 12.5px;
+    }
+    #payrollTable th.col-fit,
+    #payrollTable td.col-fit {
+        width: 1%;
+        white-space: nowrap;
+    }
+    .payroll-att-grid {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 3px;
+        max-width: 120px;
+    }
+    .payroll-att-grid .badge {
+        font-size: 10.5px;
+        padding: 2px 5px;
+        font-weight: 600;
     }
     #payrollTable .btn-sm {
         padding: 4px 7px;
         font-size: 11.5px;
         line-height: 1.25;
+    }
+    #payrollTable .btn-sm svg {
+        width: 12px !important;
+        height: 12px !important;
+        flex-shrink: 0;
     }
     #payrollTable .payslip-btn::after,
     #payrollTable .payslip-btn::before {
@@ -171,23 +198,23 @@
 
 <!-- Payroll Table -->
 <div class="card">
-    <div class="card-body">
-        <div class="table-responsive">
-            <table id="payrollTable" class="table table-hover table-bordered w-100">
+    <div class="card-body p-1 p-md-2">
+        <div class="table-responsive payroll-table-wrap">
+            <table id="payrollTable" class="table table-hover table-bordered align-middle w-100">
                 <thead>
                     <tr>
-                        <th style="width: 40px;">#</th>
+                        <th class="text-center col-fit">#</th>
                         <th>Employee</th>
-                        <th>Attendance</th>
-                        <th class="text-right">Base Salary</th>
-                        <th class="text-right">Bonus</th>
-                        <th class="text-right">Deduction</th>
-                        <th class="text-right">Loan Ded.</th>
-                        <th class="text-right">Net Salary</th>
-                        <th class="text-right">Paid</th>
-                        <th class="text-right">Due</th>
-                        <th class="text-center">Status</th>
-                        <th class="text-right">Action</th>
+                        <th class="col-fit">Attendance</th>
+                        <th class="text-right col-fit">Base</th>
+                        <th class="text-right col-fit">Bonus</th>
+                        <th class="text-right col-fit">Deduction</th>
+                        <th class="text-right col-fit">Loan Ded.</th>
+                        <th class="text-right col-fit">Net Salary</th>
+                        <th class="text-right col-fit">Paid</th>
+                        <th class="text-right col-fit">Due</th>
+                        <th class="text-center col-fit">Status</th>
+                        <th class="text-right col-fit">Action</th>
                     </tr>
                 </thead>
             </table>
@@ -371,18 +398,18 @@ $(function() {
             }
         },
         columns: [
-            { data: 'DT_RowIndex', orderable: false, searchable: false, className: 'text-center' },
+            { data: 'DT_RowIndex', orderable: false, searchable: false, className: 'text-center col-fit' },
             { data: 'employee_info', orderable: false },
-            { data: 'attendance_summary', orderable: false, searchable: false },
-            { data: 'base_salary', orderable: false, className: 'text-right text-nowrap' },
-            { data: 'bonus_col', orderable: false, className: 'text-right text-nowrap' },
-            { data: 'deduction_col', orderable: false, className: 'text-right' },
-            { data: 'loan_deduction_col', orderable: false, className: 'text-right' },
-            { data: 'net_salary', orderable: false, className: 'text-right text-nowrap' },
-            { data: 'paid_amount', orderable: false, className: 'text-right text-nowrap' },
-            { data: 'due_amount', orderable: false, className: 'text-right text-nowrap' },
-            { data: 'status_badge', orderable: false, className: 'text-center' },
-            { data: 'action', orderable: false, searchable: false, className: 'text-right text-nowrap' }
+            { data: 'attendance_summary', orderable: false, searchable: false, className: 'col-fit' },
+            { data: 'base_salary', orderable: false, className: 'text-right col-fit' },
+            { data: 'bonus_col', orderable: false, className: 'text-right col-fit' },
+            { data: 'deduction_col', orderable: false, className: 'text-right col-fit' },
+            { data: 'loan_deduction_col', orderable: false, className: 'text-right col-fit' },
+            { data: 'net_salary', orderable: false, className: 'text-right col-fit' },
+            { data: 'paid_amount', orderable: false, className: 'text-right col-fit' },
+            { data: 'due_amount', orderable: false, className: 'text-right col-fit' },
+            { data: 'status_badge', orderable: false, className: 'text-center col-fit' },
+            { data: 'action', orderable: false, searchable: false, className: 'text-right col-fit' }
         ],
         drawCallback: function(settings) {
             if (window.feather) feather.replace({ width: 14, height: 14 });
