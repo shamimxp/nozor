@@ -545,7 +545,7 @@ class ProductController extends Controller
     public function sticker($id)
     {
         $product = Product::findOrFail($id);
-        $productDetailsUrl = 'https://woodmachinery.com.bd/product/' . $product->id;
+        $productDetailsUrl = 'https://woodmachinerybd.com/product/' . $product->id;
         $qrSvg = $this->generateQrSvg($productDetailsUrl);
         $toolImage = $this->getProcessedToolImage($product, 'rct', false);
 
@@ -568,7 +568,7 @@ class ProductController extends Controller
         $customName = trim((string) $request->query('name', ''));
         $productName = $customName !== '' ? $customName : $product->name;
 
-        $productDetailsUrl = 'https://woodmachinery.com.bd/product/' . $product->id;
+        $productDetailsUrl = 'https://woodmachinerybd.com/product/' . $product->id;
         $qrSvg = $this->generateQrSvg($productDetailsUrl);
         $toolImage = $this->getProcessedToolImage($product, $brand, true);
 

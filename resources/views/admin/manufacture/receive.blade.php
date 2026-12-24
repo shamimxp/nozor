@@ -132,6 +132,17 @@
         color: #7367f0 !important;
     }
 
+    #receive_worker_container .select2-selection--single {
+        border-radius: 0.357rem !important;
+    }
+    #receive_worker_container .select2-selection__rendered {
+        display: block !important;
+        text-overflow: ellipsis;
+    }
+    #receive_worker_container .select2-results__option {
+        overflow-wrap: anywhere;
+    }
+
     /* Buttons & Barcode Input */
     #btn-add-manual, #btn-add-barcode {
         flex-shrink: 0 !important;
@@ -287,6 +298,26 @@
             </div>
 
             <div class="card-body mt-2">
+                <div class="row mb-1">
+                    <div class="col-12 col-lg-6">
+                        <label for="receive_worker" class="font-weight-bold text-dark">Worker</label>
+                        <div class="select-container" id="receive_worker_container">
+                            <select id="receive_worker" class="form-control">
+                                <option value=""></option>
+                                @foreach($workers as $worker)
+                                    <option value="{{ $worker->id }}">{{ $worker->name }}@if(filled($worker->phone)) · {{ $worker->phone }}@endif</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <small id="receive-worker-batch-hint" class="form-text text-muted d-none">
+                            Remove the orders in this batch to select a different worker.
+                        </small>
+                        @if($workers->isEmpty())
+                            <small class="form-text text-muted">No workers have pending orders to receive.</small>
+                        @endif
+                    </div>
+                </div>
+
                 <!-- Top Scan & Manual Selection Toolbar -->
                 <div class="row align-items-stretch">
                     <!-- Scan Barcode Box -->
@@ -300,9 +331,9 @@
                                     <div class="input-group-prepend">
                                         <span class="input-group-text bg-white"><i data-feather="camera"></i></span>
                                     </div>
-                                    <input type="text" id="barcode_input" class="form-control" placeholder="Scan or type Invoice No..." autofocus>
+                                    <input type="text" id="barcode_input" class="form-control" placeholder="Scan or type Invoice No..." disabled>
                                     <div class="input-group-append">
-                                        <button class="btn custom-dark-btn px-2" type="button" id="btn-add-barcode">
+                                        <button class="btn custom-dark-btn px-2" type="button" id="btn-add-barcode" disabled>
                                             <i data-feather="plus" class="mr-25"></i> Add
                                         </button>
                                     </div>
@@ -323,7 +354,7 @@
                                 </label>
                                 <div class="input-select-group">
                                     <div class="select-container" id="manual_select_container">
-                                        <select id="manual_select" class="form-control select2">
+                                        <select id="manual_select" class="form-control select2" disabled>
                                             <option value="">-- Choose a Confirmed Order with Pending Qty --</option>
                                             @foreach($pending_orders as $order)
                                                 @php
@@ -367,6 +398,7 @@
                                                     data-invoice="{{ $order->invoice_no }}" 
                                                     data-product="{{ $prodName }}" 
                                                     data-worker="{{ $workerName }}"
+                                                    data-worker-id="{{ $order->worker?->id }}"
                                                     data-order-qty="{{ $orderQty }}"
                                                     data-received-qty="{{ $receivedQty }}"
                                                     data-pending-qty="{{ $pendingQty }}"
@@ -381,7 +413,7 @@
                                             @endforeach
                                         </select>
                                     </div>
-                                    <button class="btn custom-dark-btn px-2" type="button" id="btn-add-manual" style="border-top-left-radius: 0; border-bottom-left-radius: 0;">
+                                    <button class="btn custom-dark-btn px-2" type="button" id="btn-add-manual" style="border-top-left-radius: 0; border-bottom-left-radius: 0;" disabled>
                                         <i data-feather="plus" class="mr-25"></i> Add
                                     </button>
                                 </div>
@@ -506,8 +538,19 @@
 @push('scripts')
 <script>
     $(document).ready(function() {
+        const $workerSelect = $('#receive_worker');
+        const $manualSelect = $('#manual_select');
+        const $orderOptions = $manualSelect.find('option[data-worker-id]').detach();
+
+        $workerSelect.select2({
+            width: '100%',
+            dropdownParent: $('#receive_worker_container'),
+            placeholder: 'Search by name or phone',
+            allowClear: true
+        });
+
         // Initialize Select2 with strict container attachment and custom templates
-        $('#manual_select').select2({
+        $manualSelect.select2({
             width: '100%',
             dropdownParent: $('#manual_select_container'),
             placeholder: '-- Choose a Confirmed Order with Pending Qty --',
@@ -563,6 +606,21 @@
 
         let addedIds = [];
 
+        $workerSelect.on('change', function() {
+            const workerId = $workerSelect.val();
+            $manualSelect.find('option[data-worker-id]').detach();
+
+            if (workerId) {
+                $manualSelect.append($orderOptions.filter(function() {
+                    return this.dataset.workerId === workerId;
+                }));
+            }
+
+            $manualSelect.val('').prop('disabled', !workerId).trigger('change');
+            $('#barcode_input').val('');
+            $('#barcode_input, #btn-add-barcode, #btn-add-manual').prop('disabled', !workerId);
+        }).trigger('change');
+
         function renderFeather() {
             if (typeof feather !== 'undefined') {
                 feather.replace({ width: 14, height: 14 });
@@ -587,6 +645,8 @@
 
             $('#batchTotalUnits').text(totalUnits);
             $('#batchTotalPayment').text('৳ ' + totalPayment.toFixed(2));
+            $workerSelect.prop('disabled', addedIds.length > 0);
+            $('#receive-worker-batch-hint').toggleClass('d-none', addedIds.length === 0);
 
             if (addedIds.length > 0 && totalUnits > 0) {
                 $('#receiveTableFooter').removeClass('d-none');
@@ -684,13 +744,15 @@
             calculateTotals();
         }
 
-        // Add from manual select
-        $('#btn-add-manual').click(function() {
-            let option = $('#manual_select').find(':selected');
-            let id = option.val();
-            
+        function addSelectedOrder(option) {
+            const id = option.val();
             if (!id) {
                 toastr.error('Please select an order from the list first.');
+                return;
+            }
+
+            if (!$workerSelect.val() || option.attr('data-worker-id') !== $workerSelect.val()) {
+                toastr.error('This order does not belong to the selected worker.');
                 return;
             }
 
@@ -707,7 +769,12 @@
             let partType = option.data('part-type') || '';
 
             addOrderToTable(id, invoice, product, worker, orderQty, receivedQty, pendingQty, unitPrice, mfgImg, allImages, printUrl, partType);
-            $('#manual_select').val('').trigger('change');
+        }
+
+        // Add from manual select
+        $('#btn-add-manual').click(function() {
+            addSelectedOrder($manualSelect.find(':selected'));
+            $manualSelect.val('').trigger('change');
         });
 
         // Add from barcode input
@@ -720,38 +787,23 @@
 
         $('#btn-add-barcode').click(function() {
             let query = $('#barcode_input').val().trim();
-            if (!query) return;
+            if (!query || !$workerSelect.val()) return;
 
             let matchedOption = null;
-            $('#manual_select option').each(function() {
-                let optVal = $(this).val();
-                let optInvoice = $(this).data('invoice');
-                if (optVal == query || (optInvoice && optInvoice.toLowerCase() === query.toLowerCase())) {
+            $manualSelect.find('option[data-worker-id]').each(function() {
+                const optInvoice = this.dataset.invoice;
+                if (this.value === query || (optInvoice && optInvoice.toLowerCase() === query.toLowerCase())) {
                     matchedOption = $(this);
                     return false;
                 }
             });
 
-            if (matchedOption && matchedOption.val()) {
-                let id = matchedOption.val();
-                let invoice = matchedOption.data('invoice');
-                let product = matchedOption.data('product');
-                let worker = matchedOption.data('worker');
-                let orderQty = parseInt(matchedOption.data('order-qty')) || 0;
-                let receivedQty = parseInt(matchedOption.data('received-qty')) || 0;
-                let pendingQty = parseInt(matchedOption.data('pending-qty')) || 0;
-                let unitPrice = parseFloat(matchedOption.data('unit-price')) || 0;
-                let mfgImg = matchedOption.data('mfg-img');
-                let allImages = matchedOption.data('all-images');
-                let printUrl = matchedOption.data('print-url');
-                let partType = matchedOption.data('part-type') || '';
-
-                addOrderToTable(id, invoice, product, worker, orderQty, receivedQty, pendingQty, unitPrice, mfgImg, allImages, printUrl, partType);
-                $('#barcode_input').val('').focus();
+            if (matchedOption) {
+                addSelectedOrder(matchedOption);
             } else {
-                toastr.error('Order "' + query + '" not found or has no pending units to receive.');
-                $('#barcode_input').val('').focus();
+                toastr.error('No pending order matches this barcode or invoice for the selected worker.');
             }
+            $('#barcode_input').val('').focus();
         });
 
         // Manufacture Image Popup Preview
@@ -840,7 +892,8 @@
 
         // Process Receiving
         $('#btn-process-receive').click(function() {
-            if (addedIds.length === 0) return;
+            const workerId = $workerSelect.val();
+            if (addedIds.length === 0 || !workerId) return;
 
             let ordersPayload = [];
             let hasError = false;
@@ -883,6 +936,7 @@
                         type: 'POST',
                         data: {
                             _token: "{{ csrf_token() }}",
+                            worker_id: workerId,
                             orders: ordersPayload
                         },
                         success: function(response) {

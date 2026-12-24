@@ -22,38 +22,63 @@
     }
     @media (max-width: 1199.98px) { .pq-layout { grid-template-columns:1fr; } }
     .pq-grid {
-        display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:.85rem;
+        display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%, 206px),1fr)); gap:1rem;
     }
     .pq-card {
-        background:#fff; border:1px solid var(--pq-border); border-radius:12px; overflow:hidden;
-        transition:border-color .15s ease, box-shadow .15s ease; cursor:pointer; height:100%;
-        display:flex; flex-direction:column;
+        appearance:none; display:flex; flex-direction:column; width:100%; min-width:0;
+        padding:0; text-align:left; font:inherit; color:inherit; cursor:pointer;
+        background:#fff; border:1px solid #dce3ee; border-radius:14px;
+        box-shadow:0 2px 6px rgba(17,28,56,.045);
+        transition:border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
     }
-    .pq-card:hover { border-color:#c9cede; box-shadow:0 6px 18px rgba(17,28,56,.07); }
-    .pq-card.is-selected { border-color:var(--pq-navy); box-shadow:0 0 0 2px rgba(17,28,56,.12); }
+    .pq-card:hover { border-color:#a2b0c6; box-shadow:0 7px 18px rgba(17,28,56,.10); }
+    .pq-card:focus-visible { outline:2px solid #42649e; outline-offset:3px; }
+    .pq-card.is-selected { border-color:#243a5e; box-shadow:inset 0 0 0 1px #243a5e; background:#f6f9fe; }
     .pq-card-img {
-        height:140px; background:var(--pq-bg); position:relative; overflow:hidden;
+        position:relative; align-self:stretch; height:clamp(120px, 11vw, 170px);
+        margin:.5rem .5rem 0; padding:.65rem; overflow:hidden; border-radius:9px;
+        background:radial-gradient(ellipse at center, #fff 0%, #f0f3f8 100%);
     }
-    .pq-card-img img { width:100%; height:100%; object-fit:cover; display:block; }
+    .pq-card-img img { width:100%; height:100%; object-fit:contain; display:block; border-radius:5px; }
     .pq-card-check {
-        position:absolute; top:8px; left:8px; width:22px; height:22px; border-radius:6px;
-        background:rgba(255,255,255,.95); border:1px solid #d1d5db; display:flex; align-items:center;
-        justify-content:center; z-index:2;
+        position:absolute; top:.5rem; left:.5rem; width:1.65rem; height:1.65rem;
+        display:grid; place-items:center; background:#fff; border:1px solid #b3bfd0;
+        border-radius:7px; box-shadow:0 2px 5px rgba(17,28,56,.10);
     }
-    .pq-card.is-selected .pq-card-check { background:var(--pq-navy); border-color:var(--pq-navy); color:#fff; }
-    .pq-badge {
-        position:absolute; top:8px; right:8px; background:rgba(17,28,56,.88); color:#fff;
-        font-size:.65rem; font-weight:700; padding:.2rem .45rem; border-radius:999px; z-index:2;
+    .pq-card-check::after {
+        content:""; width:.4rem; height:.7rem; margin-top:-.15rem;
+        border:solid #fff; border-width:0 2px 2px 0; transform:rotate(45deg); opacity:0;
     }
-    .pq-card-body { padding:.85rem .9rem 1rem; flex:1; display:flex; flex-direction:column; }
-    .pq-card-name { font-weight:700; color:var(--pq-navy); font-size:.9rem; line-height:1.3; margin-bottom:.35rem; }
-    .pq-card-cat { font-size:.72rem; color:var(--pq-muted); margin-bottom:.55rem; }
-    .pq-price-row { margin-top:auto; }
-    .pq-price-final { font-size:1.05rem; font-weight:800; color:var(--pq-navy); }
-    .pq-price-old { font-size:.78rem; color:#9ca3af; text-decoration:line-through; margin-right:.35rem; }
+    .pq-card.is-selected .pq-card-check { background:#243a5e; border-color:#243a5e; }
+    .pq-card.is-selected .pq-card-check::after { opacity:1; }
+    .pq-card-mfg {
+        position:absolute; top:.5rem; right:.5rem; padding:.22rem .46rem;
+        border-radius:5px; background:var(--pq-navy); color:#fff;
+        font-size:.65rem; font-weight:700; line-height:1.3; letter-spacing:.035em;
+    }
+    .pq-card-body { align-self:stretch; flex:1; display:flex; flex-direction:column; padding:.8rem .85rem .75rem; }
+    .pq-card-name {
+        display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden;
+        overflow-wrap:anywhere; color:var(--pq-navy); font-size:.95rem; font-weight:700; line-height:1.3;
+    }
+    .pq-card-cat {
+        display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+        color:#526079; font-size:.75rem; margin:.28rem 0 .7rem;
+    }
+    .pq-price-row {
+        display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:.3rem .55rem;
+        min-height:3.35rem; margin-top:auto; padding-top:.6rem; border-top:1px solid #e5eaf2;
+        font-variant-numeric:tabular-nums;
+    }
+    .pq-price-final { display:block; font-size:1.13rem; line-height:1.2; font-weight:800; color:var(--pq-navy); }
+    .pq-price-old { display:block; margin-top:.18rem; font-size:.74rem; line-height:1.15; color:#5e6b80; }
     .pq-disc {
-        display:inline-block; background:#FEE2E2; color:#B91C1C; font-size:.68rem; font-weight:700;
-        border-radius:999px; padding:.15rem .45rem; margin-top:.35rem;
+        align-self:center; display:inline-block; padding:.22rem .43rem; border-radius:5px; background:#e6f4ee;
+        color:#146047; font-size:.69rem; font-weight:700; white-space:nowrap;
+    }
+    @media (max-width:575.98px) {
+        .pq-grid { grid-template-columns:repeat(auto-fill,minmax(min(100%, 155px),1fr)); gap:.65rem; }
+        .pq-card-body { padding:.65rem; }
     }
     .pq-empty, .pq-loading {
         text-align:center; padding:2.5rem 1rem; color:var(--pq-muted);
@@ -293,23 +318,27 @@
 
     function cardHtml(p) {
         var selected = !!state.selected[p.id];
+        var name = escapeHtml(p.name);
+        var details = escapeHtml((p.category_name || 'Uncategorized') + (p.model_no ? ' · ' + p.model_no : ''));
         return '' +
-            '<div class="pq-card' + (selected ? ' is-selected' : '') + '" data-id="' + p.id + '">' +
-                '<div class="pq-card-img">' +
-                    '<div class="pq-card-check">' + (selected ? '✓' : '') + '</div>' +
-                    (p.is_manufacturer ? '<span class="pq-badge">MFG</span>' : '') +
-                    '<img src="' + escapeHtml(p.image_url) + '" alt="" loading="lazy" onerror="this.src=\'{{ asset('images/no-image.png') }}\'">' +
-                '</div>' +
-                '<div class="pq-card-body">' +
-                    '<div class="pq-card-name">' + escapeHtml(p.name) + '</div>' +
-                    '<div class="pq-card-cat">' + escapeHtml(p.category_name || 'Uncategorized') + (p.model_no ? ' · ' + escapeHtml(p.model_no) : '') + '</div>' +
-                    '<div class="pq-price-row">' +
-                        (p.has_discount && p.base_price !== null ? '<span class="pq-price-old">' + money(p.base_price) + '</span>' : '') +
-                        '<div class="pq-price-final">' + money(p.final_price) + '</div>' +
+            '<button type="button" class="pq-card' + (selected ? ' is-selected' : '') + '" data-id="' + p.id + '" aria-pressed="' + selected + '">' +
+                '<span class="pq-card-img">' +
+                    '<img src="' + escapeHtml(p.image_url) + '" alt="" loading="lazy" onerror="this.onerror=null;this.src=\'{{ asset('images/no-image.png') }}\'">' +
+                    '<span class="pq-card-check" aria-hidden="true"></span>' +
+                    (p.is_manufacturer ? '<span class="pq-card-mfg" aria-label="Manufactured product">MFG</span>' : '') +
+                '</span>' +
+                '<span class="pq-card-body">' +
+                    '<span class="pq-card-name" title="' + name + '">' + name + '</span>' +
+                    '<span class="pq-card-cat" title="' + details + '">' + details + '</span>' +
+                    '<span class="pq-price-row">' +
+                        '<span>' +
+                            '<span class="pq-price-final">' + escapeHtml(money(p.final_price)) + '</span>' +
+                            (p.has_discount && p.base_price !== null ? '<s class="pq-price-old">' + escapeHtml(money(p.base_price)) + '</s>' : '') +
+                        '</span>' +
                         (p.has_discount && p.discount_label ? '<span class="pq-disc">' + escapeHtml(p.discount_label) + '</span>' : '') +
-                    '</div>' +
-                '</div>' +
-            '</div>';
+                    '</span>' +
+                '</span>' +
+            '</button>';
     }
 
     function renderGrid(replace) {
@@ -359,8 +388,8 @@
         }).join('');
     }
 
-    function toggleProduct(id) {
-        id = String(id);
+    function toggleProduct(card) {
+        var id = card.getAttribute('data-id');
         var product = state.products.find(function (p) { return String(p.id) === id; });
         if (!product) return;
         if (state.selected[id]) {
@@ -368,7 +397,9 @@
         } else {
             state.selected[id] = product;
         }
-        renderGrid(true);
+        var selected = !!state.selected[id];
+        card.classList.toggle('is-selected', selected);
+        card.setAttribute('aria-pressed', String(selected));
         renderSelected();
     }
 
@@ -409,7 +440,7 @@
     qs('#pqGrid').addEventListener('click', function (e) {
         var card = e.target.closest('.pq-card');
         if (!card) return;
-        toggleProduct(card.getAttribute('data-id'));
+        toggleProduct(card);
     });
 
     qs('#pqSelectedList').addEventListener('click', function (e) {

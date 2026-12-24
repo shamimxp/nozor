@@ -769,6 +769,7 @@ class ManufactureController extends Controller
     public function receiveUI()
     {
         $pending_orders = Manufacture::with(['items.product.recipe', 'items.costSetting', 'product.recipe', 'worker'])
+            ->where('manufacture_qty', '>', 0)
             ->where(function ($q) {
                 $q->where('is_confirm', 1)->orWhere('status', '>=', 1);
             })
@@ -779,11 +780,17 @@ class ManufactureController extends Controller
             ->latest('id')
             ->get();
 
-        return view('admin.manufacture.receive', compact('pending_orders'));
+        $workers = $pending_orders->pluck('worker')->filter()->unique('id')->sortBy('name');
+
+        return view('admin.manufacture.receive', compact('pending_orders', 'workers'));
     }
 
     public function receiveProcess(Request $request)
     {
+        $workerId = $request->validate([
+            'worker_id' => ['sometimes', 'required', 'integer', 'min:1'],
+        ])['worker_id'] ?? null;
+
         $ordersInput = [];
 
         if ($request->has('orders') && is_array($request->orders)) {
@@ -824,6 +831,13 @@ class ManufactureController extends Controller
                 $order = Manufacture::with(['items', 'worker'])->lockForUpdate()->find($orderId);
                 if (!$order) {
                     continue;
+                }
+
+                if ($workerId !== null && (int) $order->worker_id !== (int) $workerId) {
+                    DB::rollBack();
+                    return response()->json([
+                        'error' => "Order {$order->invoice_no} does not belong to the selected worker."
+                    ], 422);
                 }
 
                 if (!$order->is_confirm && $order->status < 1) {

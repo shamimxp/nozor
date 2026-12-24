@@ -268,6 +268,12 @@
         object-fit: contain;
         display: block;
     }
+    .sticker-tiger-shark.tiger-combined-logo {
+        width: 17.3mm;
+        height: 15mm;
+        max-width: 100%;
+        max-height: none;
+    }
     .tiger-brand-text {
         font-family: Arial, sans-serif;
         font-size: var(--brand-font-size, 7pt);
@@ -440,7 +446,8 @@
 <script>
     const qrSvgDataUri = @json($qrSvg);
     const rctLogoSrc = "{{ asset('images/stickers/rct_logo.png') }}";
-    const tigerSharkSrc = "{{ asset('images/stickers/tiger_shark.png') }}";
+    const useCombinedTigerLogo = @json((int) $product->id === 68);
+    const tigerSharkSrc = "{{ asset((int) $product->id === 68 ? 'images/stickers/tiger_bd_logo.png' : 'images/stickers/tiger_shark.png') }}";
     const toolImageSrc = "{{ $toolImage }}";
     const stickerPdfUrl = @json(route('admin.product.sticker.pdf', $product->id));
 
@@ -561,8 +568,8 @@
                         <div class="sticker-main-col">
                             <div class="sticker-header-row">
                                 <div class="sticker-brand-center">
-                                    <img src="${tigerSharkSrc}" class="sticker-tiger-shark" alt="Tiger Shark">
-                                    <div class="tiger-brand-text">TIGER-BD</div>
+                                    <img src="${tigerSharkSrc}" class="sticker-tiger-shark${useCombinedTigerLogo ? ' tiger-combined-logo' : ''}" alt="${useCombinedTigerLogo ? 'TIGER-BD' : 'Tiger Shark'}">
+                                    ${useCombinedTigerLogo ? '' : '<div class="tiger-brand-text">TIGER-BD</div>'}
                                 </div>
                                 <div class="sticker-qr-anchor">
                                     <img src="${qrSvgDataUri}" class="sticker-qr-img" alt="QR Code">
